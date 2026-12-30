@@ -50,7 +50,7 @@ public sealed partial class GameMenuView : UserControl
     }
 
     public bool IsOpen => _chrome.IsOpen;
-    public Game? Game { get; private set; }
+    internal Game? Game { get; private set; }
 
     public void Open(Game game)
     {

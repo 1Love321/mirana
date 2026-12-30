@@ -335,11 +335,12 @@ public sealed partial class OptionsList : UserControl
     private static Border CreateRow(OptionRow row, bool compact)
     {
         var dim = !row.Enabled || (row.Activate is null && row.Adjust is null && row.Value is null && row.Fraction is null);
+        var ink = row.Primary ? Accent.Ink : TypeScale.Primary; // #456: on the accent
         var text = new StackPanel { Spacing = 4, VerticalAlignment = VerticalAlignment.Center };
         if (!string.IsNullOrEmpty(row.Label) && row.TrailingStore is { } trailing)
-            text.Children.Add(LabelWithLogo(row.Label, trailing, compact ? 19 : 20, dim ? TypeScale.Disabled : TypeScale.Primary));
+            text.Children.Add(LabelWithLogo(row.Label, trailing, compact ? 19 : 20, dim ? TypeScale.Disabled : ink));
         else if (!string.IsNullOrEmpty(row.Label))
-            text.Children.Add(Ui(row.Label, compact ? 19 : 20, dim ? TypeScale.Disabled : TypeScale.Primary));
+            text.Children.Add(Ui(row.Label, compact ? 19 : 20, dim ? TypeScale.Disabled : ink));
         if (row.Modified)
         {
             var mark = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 6 };
@@ -395,7 +396,7 @@ public sealed partial class OptionsList : UserControl
             {
                 Glyph = row.Glyph,
                 FontSize = TypeScale.Scaled(22),
-                Foreground = new SolidColorBrush(dim ? TypeScale.Disabled : row.GlyphColor ?? TypeScale.Primary),
+                Foreground = new SolidColorBrush(dim ? TypeScale.Disabled : row.GlyphColor ?? ink),
                 VerticalAlignment = VerticalAlignment.Center,
                 Margin = new Thickness(0, 0, 16, 0),
             };
@@ -414,7 +415,7 @@ public sealed partial class OptionsList : UserControl
             var value = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 10, VerticalAlignment = VerticalAlignment.Center };
             var off = row.Value == "Off";
             if (adjustable) value.Children.Add(Ui("‹", 26, TypeScale.OverlineColor));
-            var v = Ui(row.Value, 18, !row.Enabled || off ? TypeScale.SecondaryColor : TypeScale.Primary);
+            var v = Ui(row.Value, 18, !row.Enabled || off ? TypeScale.SecondaryColor : ink);
             v.TextWrapping = TextWrapping.NoWrap;
             TypeScale.Tabular(v);
             value.Children.Add(v);
@@ -523,7 +524,7 @@ public sealed partial class OptionsList : UserControl
             label.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
             var dot = new Grid { Width = 18, Height = 18, VerticalAlignment = VerticalAlignment.Center };
             dot.Children.Add(new Ellipse { Stroke = new SolidColorBrush(on ? Accent.Fill : TypeScale.SecondaryColor), StrokeThickness = 2 });
-            if (on) dot.Children.Add(new Ellipse { Width = 8, Height = 8, Fill = new SolidColorBrush(Microsoft.UI.Colors.White) });
+            if (on) dot.Children.Add(new Ellipse { Width = 8, Height = 8, Fill = new SolidColorBrush(Accent.Ink) });
             if (on) ((Ellipse)dot.Children[0]).Fill = new SolidColorBrush(Accent.Fill);
             label.Children.Add(dot);
             var name = Ui(choices[i], 16, on || looked ? TypeScale.Primary : TypeScale.SecondaryColor);
@@ -561,7 +562,7 @@ public sealed partial class OptionsList : UserControl
             g.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
             var on = i == chosen;
             // The fill and white text mark the chosen one; no check mark, so "Performance" fits in a narrow drawer.
-            var t = Ui(choices[i], 14, on ? Microsoft.UI.Colors.White : TypeScale.SecondaryColor); // white on the fill accent (#232)
+            var t = Ui(choices[i], 14, on ? Accent.Ink : TypeScale.SecondaryColor);
             t.TextWrapping = TextWrapping.NoWrap;
             t.TextTrimming = TextTrimming.CharacterEllipsis;
             t.HorizontalAlignment = HorizontalAlignment.Center;

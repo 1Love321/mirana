@@ -41,7 +41,7 @@ public sealed partial class LibraryMenuView : UserControl
     public bool IsOpen { get; private set; }
     /// <summary>The focused row while the menu is open.</summary>
     public int Index { get; private set; }
-    public MenuRow? Focused => Index >= 0 && Index < _menu.Count ? _menu[Index] : null;
+    internal MenuRow? Focused => Index >= 0 && Index < _menu.Count ? _menu[Index] : null;
 
     public LibraryMenuView()
     {
@@ -222,14 +222,14 @@ public sealed partial class LibraryMenuView : UserControl
         {
             RailKind.Installed => (0x1F7A6B, 0x5FD6B4, "\uE896"),
             RailKind.Updates => (0x1F5A9A, 0x5FA8E6, "\uE895"),
-            RailKind.Favourites => (0x7A5CFF, 0xF06BB0, "\uEB52"),
+            RailKind.Favourites => (Rgb(Accent.Fill), 0xF06BB0, "\uEB52"),
             RailKind.OtherPlatforms => (0x5A3B86, 0x5A3B86, "\uE7FC"),
             RailKind.Platform => (0x3A2E57, 0x3A2E57, "\uE7FC"),
             RailKind.Progress => item.Name == LibraryRail.Label(LibraryProgress.Beaten) ? (0x8A6A1F, 0xE8C15F, "\uE73E")
                 : item.Name == LibraryRail.Label(LibraryProgress.InProgress) ? (0x2F6FA8, 0x6BC4F0, "\uE768") : (0x3A4252, 0x6B7688, "\uE823"),
             RailKind.Collection => Shade(item.Name),
             RailKind.Store => (StoreFill(item.Filter.Store), StoreFill(item.Filter.Store), ""),
-            _ => (0x5B3FD6, 0xA893FF, "\uE80A"),
+            _ => (Rgb(Accent.Fill), Rgb(Accent.Line), "\uE80A"),
         };
         var tile = new Grid
         {
@@ -324,6 +324,8 @@ public sealed partial class LibraryMenuView : UserControl
         }
         catch (Exception ex) { CrashLog.Write("Categories", ex); } // cosmetic only
     }
+
+    private static int Rgb(Color c) => c.R << 16 | c.G << 8 | c.B;
 
     private static Color C(int rgb) => Color.FromArgb(0xFF, (byte)(rgb >> 16), (byte)(rgb >> 8), (byte)rgb);
 }

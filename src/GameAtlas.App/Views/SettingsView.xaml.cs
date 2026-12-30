@@ -104,6 +104,10 @@ public sealed partial class SettingsView : UserControl, IInputView
     public event Action<GameAtlas.Core.OtherPlatforms.Launcher>? LauncherOptionsRequested;
     /// <summary>Demo only (CI screenshots): The game page as it opens when you come back mid-game (#112).</summary>
     public event Action? NowPlayingPreviewRequested;
+    /// <summary>#457: Settings › Appearance › Sidebar: the window that sorts and hides its pages.</summary>
+    public event Action? SidebarRequested;
+    /// <summary>#462: Settings › Appearance › Hidden games.</summary>
+    public event Action? HiddenGamesRequested;
     /// <summary>Settings › Notifications › Show test notifications (#110).</summary>
     public event Action? TestNotificationsRequested;
     /// <summary>Window handle, needed to show Store update prompts and the file picker.</summary>
@@ -241,6 +245,7 @@ public sealed partial class SettingsView : UserControl, IInputView
         _category = index;
         var category = Categories[index];
         PaneIcon.Glyph = category.Glyph;
+        PaneIconBox.Background = new SolidColorBrush(Accent.FillAt(0x2E)); // #456
         PaneTitle.Text = category.Name;
         PaneText.Text = category.Text;
         var updates = category.Name == "Updates";
@@ -727,6 +732,20 @@ public sealed partial class SettingsView : UserControl, IInputView
             Activate = () => Change(s with { StoreIconsOnHome = !s.StoreIconsOnHome }),
             Adjust = _ => Change(s with { StoreIconsOnHome = !s.StoreIconsOnHome }),
         };
+        // #456: six swatches, applied as you move over them.
+        void Pick(int i) { if (i >= 0 && i < AccentColours.All.Count && AccentColours.All[i].Id != s.Accent) Change(s with { Accent = AccentColours.All[i].Id }); }
+        var accent = AccentColours.All.ToList().FindIndex(a => a.Id == AccentColours.Get(s.Accent).Id);
+        yield return new OptionRow("accent", "Accent colour")
+        {
+            Section = "Home screen",
+            Detail = "The page you're on, the glow around games, bars, toggles and buttons.",
+            Choices = AccentColours.Names,
+            ChoiceIndex = accent,
+            CardPreview = i => AccentSwatch.Draw(AccentColours.All[i]),
+            CardTapped = Pick,
+            Adjust = d => Pick(accent + Math.Sign(d)),
+            Activate = () => Pick((accent + 1) % AccentColours.All.Count),
+        };
         // #447: how many tiles fit in a row, on the device's own screen and on a TV or monitor. Each can be set at any time.
         OptionRow Tiles(string id, string name, string where, TileSize size, Func<TileSize, GameAtlasSettings> with) => new(id, name)
         {
@@ -739,6 +758,23 @@ public sealed partial class SettingsView : UserControl, IInputView
         };
         yield return Tiles("tileSize", "Tile size", "On this device's own screen", s.TileSize, size => s with { TileSize = size });
         yield return Tiles("tileSizeExternal", "Tile size on an external display", "On a TV or monitor plugged into a handheld", s.ExternalTileSize, size => s with { ExternalTileSize = size });
+        var tabs = GameAtlas.Core.Navigation.AppSidebar.Order(s.SidebarOrder).Where(i => !s.SidebarHidden.Contains(i.ToString())).Select(GameAtlas.Core.Navigation.AppSidebar.Name);
+        yield return new OptionRow("sidebar", "Sidebar")
+        {
+            Section = "Home screen",
+            Detail = $"Put the pages in your own order and hide the ones you don't use. Now: {string.Join(", ", tabs.Prepend("Home"))}.",
+            Opens = true,
+            Activate = () => SidebarRequested?.Invoke(),
+        };
+        var hiddenGames = _library.Games.Count(g => s.HiddenFromHome.Contains(g.Id));
+        yield return new OptionRow("hiddenGames", "Hidden games")
+        {
+            Section = "Home screen",
+            Detail = hiddenGames == 0 ? "None. Hide a game from Home and For You in its menu; it stays in the Library." : "Games you hid from Home and For You. Show them again here.",
+            Value = hiddenGames == 0 ? null : $"{hiddenGames}",
+            Opens = true,
+            Activate = () => HiddenGamesRequested?.Invoke(),
+        };
         // #334: the info ticker in Home's bottom-left: a main switch and one per card. Activity and problems always show.
         GameAtlasSettings WithTicker(Action<GameAtlas.Core.HomeInfo.TickerSettings> change) { var t = s.Ticker.Copy(); change(t); return s with { Ticker = t }; }
         yield return new OptionRow("ticker", "Info ticker")

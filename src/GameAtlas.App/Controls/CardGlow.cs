@@ -25,7 +25,8 @@ public sealed class CardGlow
     private ShapeVisual? _visual;
     private LayerVisual? _layer;
     private bool _lifted;
-    private Color _color = Services.Accent.Fill; // #232
+    private Color? _own;
+    private Color _color => _own ?? Services.Accent.Fill; // #232, #456: the accent as it is now
 
     public CardGlow(FrameworkElement host, float radius)
     {
@@ -39,7 +40,7 @@ public sealed class CardGlow
     public Color Color
     {
         get => _color;
-        set { _color = value; if (_lifted && _shadow is not null) _shadow.Color = value; }
+        set { _own = value; if (_lifted && _shadow is not null) _shadow.Color = value; }
     }
 
     private void Setup()

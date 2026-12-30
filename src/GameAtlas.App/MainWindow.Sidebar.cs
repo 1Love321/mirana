@@ -10,7 +10,7 @@ namespace GameAtlas.App;
 
 /// <summary>
 /// #382: the sidebar on Home, Library, Apps, For You and Settings: it replaces the top bar's tabs, cog and picture.
-/// LB/RB switch between the first four; a new ◀ on a page's first column moves the focus into it (<see cref="SidebarFocus"/>).
+/// LB/RB switch between the pages at the top, in the player's order (#457); a new ◀ on a page's first column moves the focus into it (<see cref="SidebarFocus"/>).
 /// It isn't shown on first run, the launch splash or the pause screen, or while a page has a panel of its own open.
 /// </summary>
 public sealed partial class MainWindow
@@ -24,14 +24,14 @@ public sealed partial class MainWindow
         UpdateSidebar();
     }
 
-    /// <summary>The main pages, in the sidebar's order.</summary>
+    /// <summary>The main pages, in <see cref="SidebarItem"/>'s order (the player's own is Sidebar.Items).</summary>
     private IInputView[] Sections => [Home, Library, Apps, Analytics, Settings];
 
     private bool IsSection(IInputView view) => Array.IndexOf(Sections, view) >= 0;
 
     /// <summary>Something over the pages has the input: a dialog, the terms, the pause screen, a launch, Game options.</summary>
     private bool InputTaken => _dialog is not null || TermsOpen || SteamInstall.IsOpen || UninstallConfirm.IsOpen || Collections.IsOpen ||
-        ChooseDisc.IsOpen || QuitAsk.IsOpen || TextSheet.IsOpen || _paused is not null || _launching || GameOptions.IsOpen || GameMenuPanel.IsOpen;
+        ChooseDisc.IsOpen || QuitAsk.IsOpen || TextSheet.IsOpen || _paused is not null || _launching || GameOptions.IsOpen || GameMenuPanel.IsOpen || ListWindow.IsOpen;
 
     private bool SidebarShown => IsSection(_current) && !SidebarFocus.IsCovered(_current);
 
@@ -131,7 +131,7 @@ public sealed partial class MainWindow
     private void StepPage(int by)
     {
         if (!IsSection(_current)) return;
-        if (AppSidebar.StepPage((SidebarItem)Array.IndexOf(Sections, _current), by) is not { } next) { _services.Sounds.Play(UiSound.Bump); return; }
+        if (AppSidebar.StepPage(Sidebar.Items, (SidebarItem)Array.IndexOf(Sections, _current), by) is not { } next) { _services.Sounds.Play(UiSound.Bump); return; }
         SwitchSection(Sections[(int)next]);
     }
 
@@ -139,7 +139,8 @@ public sealed partial class MainWindow
     {
         if (ReferenceEquals(target, _current)) return;
         _services.Sounds.Play(UiSound.Page);
-        var direction = Array.IndexOf(Sections, target) > Array.IndexOf(Sections, _current) ? 1 : -1;
+        int Place(IInputView view) => Sidebar.Items.ToList().IndexOf((SidebarItem)Array.IndexOf(Sections, view));
+        var direction = Place(target) > Place(_current) ? 1 : -1;
         var from = _current;
         _history.Clear(); // the pages are peers: B from the Library goes Home, not "back"
         if (ReferenceEquals(target, Settings)) _history.Push(from); // Settings is left again with B, to the page it was opened from

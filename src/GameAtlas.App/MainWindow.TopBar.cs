@@ -63,6 +63,22 @@ public sealed partial class MainWindow
     }
 
     /// <summary>#447: the tile size set for the screen in use, in every grid at once, with the same game focused.</summary>
+    /// <summary>#456: the accent colour: the pages redraw, and the tiles' glows take the new colour.</summary>
+    private void ApplyAccent(GameAtlasSettings settings)
+    {
+        if (!Accent.Set(settings.Accent)) return;
+        TypeScale.Redraw();
+        Library.RefreshCategories();
+        foreach (var view in AllViews) RecolourTiles(view);
+    }
+
+    private static void RecolourTiles(DependencyObject parent)
+    {
+        if (parent is Controls.GameTile tile) { tile.RefreshAccent(); return; }
+        for (var i = 0; i < Microsoft.UI.Xaml.Media.VisualTreeHelper.GetChildrenCount(parent); i++)
+            RecolourTiles(Microsoft.UI.Xaml.Media.VisualTreeHelper.GetChild(parent, i));
+    }
+
     private void ApplyTileSize(GameAtlasSettings settings)
     {
         var size = settings.TileSizeFor(DockState.Docked);

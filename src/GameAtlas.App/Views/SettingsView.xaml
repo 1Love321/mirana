@@ -37,7 +37,7 @@
                     <RowDefinition Height="*" />
                 </Grid.RowDefinitions>
                 <StackPanel Orientation="Horizontal" Spacing="18" Margin="0,0,0,26">
-                    <Border x:Name="PaneIconBox" Width="60" Height="60" CornerRadius="14" Background="#2E7A5CFF" VerticalAlignment="Center">
+                    <Border x:Name="PaneIconBox" Width="60" Height="60" CornerRadius="14" VerticalAlignment="Center">
                         <FontIcon x:Name="PaneIcon" FontSize="28" Foreground="{StaticResource AccentLineBrush}" />
                     </Border>
                     <StackPanel VerticalAlignment="Center">

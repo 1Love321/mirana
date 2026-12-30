@@ -227,6 +227,8 @@ public sealed record GameAtlasSettings
     public bool StoreIconsOnHome { get; set; } = true;
     /// <summary>#331: Settings › Appearance › Home screen › Home layout. Top Shelf by default.</summary>
     public HomeLayout HomeLayout { get; set; } = HomeLayout.TopShelf;
+    /// <summary>#456: Settings › Appearance › Accent colour. Violet by default.</summary>
+    public AccentColour Accent { get; set; } = AccentColour.Violet;
     /// <summary>#447: Settings › Appearance › Tile size, on the device's own screen. Large by default.</summary>
     public Navigation.TileSize TileSize { get; set; } = Navigation.TileSize.Large;
     /// <summary>#447: the same on a TV or monitor plugged into a handheld. Medium by default.</summary>
@@ -310,6 +312,10 @@ public sealed record GameAtlasSettings
     public List<Library.GameCollection> Collections { get; set; } = [];
     /// <summary>Games left off Home (Game options › Hide from Home, #62). They stay in the Library.</summary>
     public List<string> HiddenFromHome { get; set; } = [];
+    /// <summary>#457: the sidebar's pages in the player's order, by name (<see cref="Navigation.SidebarItem"/>); empty is the usual order.</summary>
+    public List<string> SidebarOrder { get; set; } = [];
+    /// <summary>#457: the sidebar's pages that are hidden, by name.</summary>
+    public List<string> SidebarHidden { get; set; } = [];
 
     /// <summary>"Move to Apps" / "Move to Games" (#73), per game id; kept across syncs.</summary>
     public Dictionary<string, GameKind> KindOverrides { get; set; } = [];

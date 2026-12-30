@@ -64,7 +64,7 @@ public sealed partial class LibraryView : UserControl, IInputView, IGameMenuPage
     public event Action<string>? AddToCollectionRequested;
 
     /// <summary>#383: a game's genres, from what's on the device (MainWindow sets it).</summary>
-    public Func<Game, IReadOnlyList<int>> GenresOf { get; set; } = g => GameAtlas.Core.Details.GameGenres.Of(g.Tags);
+    internal Func<Game, IReadOnlyList<int>> GenresOf { get; set; } = g => GameAtlas.Core.Details.GameGenres.Of(g.Tags);
 
     private static bool IsAdd(Game g) => GameAtlas.Core.OtherPlatforms.AddedGames.IsAddTile(g);
 
@@ -162,7 +162,7 @@ public sealed partial class LibraryView : UserControl, IInputView, IGameMenuPage
     /// <summary>The highlighted game (Game options apply to it).</summary>
     internal Game? Selected => SelectionFollow.At(_shown, _index) is { } g && !IsAdd(g) ? g : null;
 
-    public Game? MenuGame => _zone == Zone.Grid ? Selected : null; // #448
+    Game? IGameMenuPage.MenuGame => _zone == Zone.Grid ? Selected : null; // #448
 
     /// <summary>A drawer is open: the focused tile drops to a faint outline (#18).</summary>
     public void SetCovered(bool covered)

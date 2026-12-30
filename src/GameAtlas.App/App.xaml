@@ -10,8 +10,8 @@
             <Color x:Key="GameAtlasBg">#FF101218</Color>
             <Color x:Key="GameAtlasSurface">#FF181B23</Color>
             <Color x:Key="GameAtlasPanel">#FF1F232D</Color>
-            <!-- #232: the Ultraviolet pair. AccentFill for surfaces (white text on it), AccentLine for thin lines, links,
-                 small icons and small text. Services/Accent.cs has the same colours for code. -->
+            <!-- #232: the Ultraviolet pair. The start-up colours: Services/Accent.cs recolours the two brushes (#456). AccentFill for surfaces, AccentLine for thin lines, links,
+                 small icons and small text. Use the brushes, never the colours. -->
             <Color x:Key="AccentFill">#FF7A5CFF</Color>
             <Color x:Key="AccentLine">#FFA893FF</Color>
             <Color x:Key="GameAtlasMuted">#FF9AA6B5</Color>

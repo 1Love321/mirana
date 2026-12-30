@@ -121,6 +121,21 @@ This replaces DE and CO. Stay online for a few minutes first, so the genres of y
 2. With **Down** to Play. **Check:** the selected game is still bright. The Library isn't darkened.
 3. **Settings › Appearance › Reduce motion** on. **Check:** the change is instant.
 
+### DX. Accent colour (#456)
+1. **Settings › Appearance › Accent colour**, **Left/Right** through the six colours. **Check:** the page changes at once: the sidebar, the frame of the choices, toggles.
+2. Choose **Amber**, then go through **Home** (also Stage Left), **Library**, **Apps**, a game's page and menu, and the pause screen in a game. **Check:** no violet left, and the
+   text on amber is dark and easy to read. The white focus ring, and green, yellow and red for states, are as before.
+3. Start Game Atlas again. **Check:** the colour stayed.
+
+### DY. Sort and hide the sidebar's pages (#457)
+1. **Settings › Appearance › Sidebar.** **A** hides or shows a page. **X** picks one up, **Up/Down** move it, **A** drops it, **B** puts it back.
+2. Close the window. **Check:** the sidebar follows, and so do **LB/RB**, without the hidden pages. Hide all three. **Check:** Home, Settings and your picture are left.
+3. With touch: tap the lines at the end of a row, then tap where it should go. Start again. **Check:** the order stayed.
+
+### DZ. Hidden games (#462)
+1. **Home**, **Menu** on a game, **Hide from Home**. **Check:** it's gone, the game beside it has the focus, and it's still in the Library but not on For You.
+2. **Settings › Appearance › Hidden games.** **Check:** it's in the list, with games you hid in earlier builds. **A** shows one again; **Show all** shows every one.
+
 Older steps that say **Game options** now mean the **game page** (X).
 
 ## New in 0.29.825: the Game Bar widget is gone (#378)

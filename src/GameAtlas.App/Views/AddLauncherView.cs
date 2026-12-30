@@ -222,7 +222,7 @@ public sealed partial class AddLauncherView : UserControl, IInputView
             {
                 Text = done ? "✓" : ((int)step + 1).ToString(),
                 FontSize = 12,
-                Foreground = new SolidColorBrush(Microsoft.UI.Colors.White),
+                Foreground = new SolidColorBrush(done ? Accent.Ink : Microsoft.UI.Colors.White),
                 HorizontalAlignment = HorizontalAlignment.Center,
                 VerticalAlignment = VerticalAlignment.Center,
             };

@@ -73,7 +73,7 @@ public sealed partial class GameOptionsView
                 Background = new SolidColorBrush(icon.On ? Accent.Fill : Color.FromArgb(0x99, 0x0B, 0x0F, 0x14)),
                 BorderBrush = new SolidColorBrush(focused ? IconWhite : Color.FromArgb(0x33, 0xFF, 0xFF, 0xFF)),
                 BorderThickness = new Thickness(focused ? 3 : 1),
-                Child = new FontIcon { Glyph = icon.Glyph, FontSize = 18, Foreground = new SolidColorBrush(IconWhite) },
+                Child = new FontIcon { Glyph = icon.Glyph, FontSize = 18, Foreground = new SolidColorBrush(icon.On ? Accent.Ink : IconWhite) },
             };
             AutomationProperties.SetName(button, icon.Label);
             var index = i;

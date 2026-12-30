@@ -26,7 +26,7 @@ public enum TileShape { Square, Poster }
 public sealed partial class GameTile : UserControl
 {
     /// <summary>Glow when the art has no clear colour: the app accent.</summary>
-    private static readonly Color DefaultGlow = Accent.Fill; // #232
+    private static Color DefaultGlow => Accent.Fill; // #232
 
     private Game? _game;
     private TileFocus _focus;
@@ -278,6 +278,15 @@ public sealed partial class GameTile : UserControl
         _shadow.StartAnimation(nameof(_shadow.BlurRadius), b);
         _shadow.StartAnimation(nameof(_shadow.Opacity), a);
         _shadow.StartAnimation(nameof(_shadow.Color), k);
+    }
+
+    /// <summary>#456: the accent colour changed while this tile was on a page.</summary>
+    public void RefreshAccent()
+    {
+        PaintGlow();
+        if (_shadow is null || _focus != TileFocus.Focused) return;
+        _shadow.StopAnimation(nameof(_shadow.Color));
+        _shadow.Color = Accent.Fill;
     }
 
     /// <summary>The 6 px glow ring in the art's colour (#61), at 55 % so the white ring stays the brightest edge.</summary>

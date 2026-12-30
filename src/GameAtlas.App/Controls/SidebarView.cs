@@ -29,6 +29,7 @@ public sealed partial class SidebarView : UserControl
     private string _profileName = "Profile";
     private ImageSource? _picture;
     private int _unread;
+    private IReadOnlyList<SidebarItem> _items = AppSidebar.Items([], []);
 
     /// <summary>An item was tapped or clicked.</summary>
     public event Action<SidebarItem>? Chosen;
@@ -60,6 +61,17 @@ public sealed partial class SidebarView : UserControl
         Build();
     }
 
+    /// <summary>#457: the pages in the player's order, without the hidden ones.</summary>
+    internal IReadOnlyList<SidebarItem> Items => _items;
+
+    public void SetItems(IReadOnlyList<SidebarItem> items)
+    {
+        if (items.SequenceEqual(_items)) return;
+        _items = items;
+        if (!items.Contains(Focused)) Focused = SidebarItem.Home;
+        Build();
+    }
+
     public void SetCurrent(SidebarItem page)
     {
         if (page == _current) return;
@@ -87,7 +99,7 @@ public sealed partial class SidebarView : UserControl
     {
         if (IsOpen == open) return;
         IsOpen = open;
-        Focused = _current;
+        Focused = _items.Contains(_current) ? _current : SidebarItem.Home;
         Paint();
         if (open) Announce();
     }
@@ -95,7 +107,7 @@ public sealed partial class SidebarView : UserControl
     /// <summary>▲▼: false at either end.</summary>
     public bool Move(int by)
     {
-        var next = AppSidebar.Items[AppSidebar.Move((int)Focused, by)];
+        var next = AppSidebar.Move(_items, Focused, by);
         if (next == Focused) return false;
         Focused = next;
         Paint();
@@ -114,7 +126,7 @@ public sealed partial class SidebarView : UserControl
         try
         {
             if (!IsOpen || !IsLoaded) return;
-            var button = _buttons[(int)Focused];
+            var button = _buttons[_items.ToList().IndexOf(Focused)];
             var peer = FrameworkElementAutomationPeer.FromElement(button) ?? FrameworkElementAutomationPeer.CreatePeerForElement(button);
             peer?.RaiseNotificationEvent(AutomationNotificationKind.Other, AutomationNotificationProcessing.MostRecent, Spoken(Focused), "GameAtlasSidebar");
         }
@@ -133,12 +145,13 @@ public sealed partial class SidebarView : UserControl
         var top = new StackPanel { Spacing = K(AppSidebar.Gap) };
         var bottom = new StackPanel { Spacing = K(AppSidebar.Gap) };
         Grid.SetRow(bottom, 2);
-        top.Children.Add(StepGlyph("LB", -1));
-        for (var i = 0; i < AppSidebar.Items.Count; i++)
+        var pages = _items.Count - AppSidebar.BottomItems;
+        if (pages > 1) top.Children.Add(StepGlyph("LB", -1)); // Home alone: nothing to step to
+        for (var i = 0; i < _items.Count; i++)
         {
-            var item = AppSidebar.Items[i];
-            if (i == AppSidebar.TopItems) top.Children.Add(StepGlyph("RB", +1));
-            (i < AppSidebar.TopItems ? top : bottom).Children.Add(Entry(item));
+            var item = _items[i];
+            if (i == pages && pages > 1) top.Children.Add(StepGlyph("RB", +1));
+            (i < pages ? top : bottom).Children.Add(Entry(item));
         }
         _body.Children.Add(top);
         _body.Children.Add(bottom);
@@ -159,7 +172,7 @@ public sealed partial class SidebarView : UserControl
     {
         var size = K(AppSidebar.Item);
         var on = item == _current;
-        var ink = new SolidColorBrush(on ? Colors.White : Idle);
+        var ink = new SolidColorBrush(on ? Accent.Ink : Idle);
         FrameworkElement icon = item == SidebarItem.Profile ? Picture() : new FontIcon
         {
             Glyph = item switch
@@ -215,7 +228,7 @@ public sealed partial class SidebarView : UserControl
                 Child = new TextBlock
                 {
                     Text = GameAtlas.Core.Notifications.NoticeBadge.Text(_unread), FontFamily = TypeScale.UiFont, FontSize = TypeScale.Smallest,
-                    Foreground = new SolidColorBrush(Colors.White),
+                    Foreground = new SolidColorBrush(Accent.Ink),
                     HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center,
                 },
             });
@@ -227,7 +240,7 @@ public sealed partial class SidebarView : UserControl
         for (var i = 0; i < _frames.Count; i++)
         {
             var (glow, frame) = _frames[i];
-            var item = AppSidebar.Items[i];
+            var item = _items[i];
             var focused = IsOpen && item == Focused;
             var on = item == _current;
             frame.BorderBrush = new SolidColorBrush(focused ? Colors.White : Colors.Transparent);

@@ -67,7 +67,8 @@ public sealed partial class HomeView : UserControl, IInputView, IGameMenuPage
     public event Action<Game>? OptionsRequested;
     /// <summary>#448: a right-click or a long press on a game: its short menu.</summary>
     public event Action<Game>? MenuRequested;
-    public Game? MenuGame => _games.Count > 0 ? Selected : null;
+    // Not public on the view: the XAML compiler makes a constructor call for every public property's type, and Game has required members.
+    Game? IGameMenuPage.MenuGame => _games.Count > 0 ? Selected : null;
     /// <summary>Y: search the library.</summary>
     public event Action? SearchRequested;
     /// <summary>The highlighted game changed (null when there are no games).</summary>
@@ -714,7 +715,7 @@ public sealed partial class HomeView : UserControl, IInputView, IGameMenuPage
             Child = new TextBlock
             {
                 Text = button, FontFamily = TypeScale.UiFont, FontSize = TypeScale.Scaled(14),
-                Foreground = new SolidColorBrush(primary ? Accent.Fill : Microsoft.UI.Colors.White),
+                Foreground = new SolidColorBrush(primary ? Accent.OnWhite : Microsoft.UI.Colors.White),
                 HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center,
             },
         };
@@ -722,7 +723,7 @@ public sealed partial class HomeView : UserControl, IInputView, IGameMenuPage
         row.Children.Add(new TextBlock
         {
             Text = label, FontFamily = TypeScale.UiFont, FontSize = TypeScale.Scaled(20),
-            Foreground = new SolidColorBrush(Microsoft.UI.Colors.White), VerticalAlignment = VerticalAlignment.Center,
+            Foreground = new SolidColorBrush(primary ? Accent.Ink : Microsoft.UI.Colors.White), VerticalAlignment = VerticalAlignment.Center,
         });
         var pill = new Border
         {

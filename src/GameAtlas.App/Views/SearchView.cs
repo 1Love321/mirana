@@ -57,7 +57,7 @@ public sealed partial class SearchView : UserControl, IInputView, IGameMenuPage,
     public event Action<Game>? OptionsRequested;
     /// <summary>#448: ☰, a right-click or a long press on a result: the game's short menu.</summary>
     public event Action<Game>? MenuRequested;
-    public Game? MenuGame => _inResults && _result < _found.Count ? _found[_result] : null;
+    Game? IGameMenuPage.MenuGame => _inResults && _result < _found.Count ? _found[_result] : null;
     public event Action? BackRequested;
 
     public SearchView()

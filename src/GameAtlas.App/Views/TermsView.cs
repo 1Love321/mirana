@@ -270,7 +270,7 @@ public sealed partial class TermsView : UserControl, IInputView
             Width = 32, Height = 32, CornerRadius = new CornerRadius(6), VerticalAlignment = VerticalAlignment.Center,
             Background = new SolidColorBrush(_model.Agreed ? Accent.Fill : Colors.Transparent),
             BorderBrush = new SolidColorBrush(_model.Agreed ? Accent.Fill : Text2), BorderThickness = new Thickness(2),
-            Child = _model.Agreed ? Words("✓", 20, Colors.White, center: true) : null,
+            Child = _model.Agreed ? Words("✓", 20, Accent.Ink, center: true) : null,
         };
         // Separate pieces, so a tap on a link opens it without ticking the box.
         var label = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center };
@@ -324,7 +324,7 @@ public sealed partial class TermsView : UserControl, IInputView
             Width = 32, Height = 32, CornerRadius = new CornerRadius(6), VerticalAlignment = VerticalAlignment.Center,
             Background = new SolidColorBrush(on ? Accent.Fill : Colors.Transparent),
             BorderBrush = new SolidColorBrush(on ? Accent.Fill : Text2), BorderThickness = new Thickness(2),
-            Child = on ? Words("✓", 20, Colors.White, center: true) : null,
+            Child = on ? Words("✓", 20, Accent.Ink, center: true) : null,
         };
         var text = new StackPanel { VerticalAlignment = VerticalAlignment.Center };
         text.Children.Add(Words(BetaTerms.CrashReportsText, 22, Text));
@@ -352,7 +352,7 @@ public sealed partial class TermsView : UserControl, IInputView
         var on = _model.CanGo;
         var content = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 12, VerticalAlignment = VerticalAlignment.Center };
         content.Children.Add(Glyph("A", on ? GreenA : OffGlyph));
-        content.Children.Add(Words("Let’s go", 22, on ? Colors.White : OffText));
+        content.Children.Add(Words("Let’s go", 22, on ? Accent.Ink : OffText));
         var button = new Border
         {
             Height = 72, Padding = new Thickness(32, 0, 32, 0), CornerRadius = new CornerRadius(10), Child = content,

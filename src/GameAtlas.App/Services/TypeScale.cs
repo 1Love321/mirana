@@ -149,6 +149,9 @@ public static class TypeScale
 
     public static event Action? Changed;
 
+    /// <summary>#456: the accent colour changed: everything that redraws for a font redraws for it too.</summary>
+    public static void Redraw() => Changed?.Invoke();
+
     public static void SetFactor(double factor)
     {
         factor = Math.Clamp(factor, 1.0, 1.5);

@@ -107,6 +107,7 @@ public sealed partial class MainWindow : Window
         Library.BackRequested += GoBack;
         InitCollections(); // #372
         InitGameMenu(); // #448
+        InitListWindows(); // #457, #462
         Library.GenresOf = _services.Synopses.Genres; // #383
         Library.SearchRequested += OpenSearch;
         Apps.SearchRequested += OpenSearch;
@@ -472,7 +473,7 @@ public sealed partial class MainWindow : Window
             if (Collections.IsTyping ? Collections.OnKey(e.Key) : _input.HandleKey(e.Key, e.KeyStatus.WasKeyDown)) e.Handled = true;
             return;
         }
-        if (TermsOpen || UninstallConfirm.IsOpen || SteamInstall.IsOpen || ChooseDisc.IsOpen || QuitAsk.IsOpen || TextSheet.IsOpen || GameMenuPanel.IsOpen || _paused is not null) { if (_input.HandleKey(e.Key, e.KeyStatus.WasKeyDown)) e.Handled = true; return; } // #261, #267, #308
+        if (TermsOpen || UninstallConfirm.IsOpen || SteamInstall.IsOpen || ChooseDisc.IsOpen || QuitAsk.IsOpen || TextSheet.IsOpen || GameMenuPanel.IsOpen || ListWindow.IsOpen || _paused is not null) { if (_input.HandleKey(e.Key, e.KeyStatus.WasKeyDown)) e.Handled = true; return; } // #261, #267, #308
         if (_current is ITextInputView text && text.OnKey(e.Key)) { e.Handled = true; return; }
         if (_input.HandleKey(e.Key, e.KeyStatus.WasKeyDown)) e.Handled = true;
     }
@@ -515,6 +516,11 @@ public sealed partial class MainWindow : Window
         if (ChooseDisc.IsOpen)
         {
             ChooseDisc.OnAction(action); // #308: Choose disc keeps the input until A or B
+            return;
+        }
+        if (ListWindow.IsOpen)
+        {
+            ListWindow.OnAction(action); // #457, #462
             return;
         }
         if (TextSheet.IsOpen)
@@ -721,7 +727,8 @@ public sealed partial class MainWindow : Window
         if (hide) list.Add(game.Id);
         await ChangeSettingsAsync(_settings with { HiddenFromHome = list });
         RefreshHomeRow();
-        ShowToast(hide ? $"{game.Title} is hidden from Home. It's still in the Library." : $"{game.Title} is back on Home");
+        RefreshAnalytics(); // #462: and off For You
+        ShowToast(hide ? $"{game.Title} is hidden from Home and For You. It's still in the Library." : $"{game.Title} is back on Home");
     }
 
     /// <summary>#343: Game options › Launch directly for a Steam non-Steam shortcut: the program itself instead of through Steam.</summary>
@@ -768,9 +775,11 @@ public sealed partial class MainWindow : Window
         try
         {
             var games = AppsCatalog.Games(AllGames, _settings.KindOverrides);
+            // #462: a game hidden from Home isn't on For You either.
             var input = _services.Analytics.Input(games, _settings);
-            Analytics.SetData(input, _services.Analytics.Problem);
-            RefreshLibraryStatuses(input); // #371: the Library's chips
+            var shown = _settings.HiddenFromHome.Count == 0 ? input : _services.Analytics.Input([.. games.Where(g => !_settings.HiddenFromHome.Contains(g.Id))], _settings);
+            Analytics.SetData(shown, _services.Analytics.Problem);
+            RefreshLibraryStatuses(input); // #371: the Library's categories, hidden games too
         }
         catch (Exception ex) { CrashLog.Write("Analytics", ex); }
     }
@@ -832,6 +841,8 @@ public sealed partial class MainWindow : Window
     private void ApplyLook(GameAtlasSettings s)
     {
         Motion.Reduced = s.ReduceMotion;
+        ApplyAccent(s); // #456
+        Sidebar.SetItems(AppSidebar.Items(s.SidebarOrder, s.SidebarHidden)); // #457
         // #336: the on-device artwork switches.
         AiArtwork.SmartCrops = s.Artwork.SmartCrops;
         AiArtwork.LogoCutouts = s.Artwork.LogoCutouts;

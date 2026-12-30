@@ -19,6 +19,8 @@ public static class AboutTexts
         "The Library is all covers, with one row of genres above them. Choose Library in the sidebar again, or tap the heading, for the categories, the sort and Update all.",
         "Menu (☰) on a game opens a short menu: play, favourite, add to collection, hide from Home or uninstall. X opens the game's page and Y searches, on Home and in the Library alike.",
         "Tiles are easier to read: a small sign shows when a game isn't installed or has an update, the percentage while it installs, and on Home the selected game stands out.",
+        "Make it yours: six accent colours, and a sidebar in your own order without the pages you don't use (Settings › Appearance).",
+        "Games you hide from Home are in one list, where you can show them again (Settings › Appearance › Hidden games).",
         "Pause screen: while a game you started from Game Atlas is running, hold View and Menu (Create and Options) for half a second, or press the Library button on a ROG Xbox Ally. The game minimises and Game Atlas shows Resume and Quit. Online games keep running while minimised.",
         "Each game's description, genre, release year and artwork now come from its own store: Steam or the Microsoft Store. A game without artwork shows a card with its name.",
         "Epic Games and GOG aren't supported for now. Your games are still installed, and you can add one from its program: Library, Installed, Add a game.",

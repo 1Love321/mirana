@@ -79,6 +79,7 @@ public sealed partial class MainWindow
             if (_launching) EndLaunch();
             if (GameOptions.IsOpen) CloseGameOptions();
             GameMenuPanel.Close();
+            ListWindow.Close();
             PauseScreen.Open(_services.Library.Find(game.Id) ?? game, _services.Analytics.SessionStart(game.Id) ?? _playStarted,
                 _holds?.UsesLibrary == true, _settings.InGameShortcuts);
             if (curtain)
