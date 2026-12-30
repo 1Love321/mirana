@@ -217,7 +217,7 @@ public sealed partial class MainWindow
             view.MinimiseRequested += () => _ = MinimiseGameAsync();
             view.QuitRequested += () => _ = QuitFromDrawerAsync(game);
             view.Adjusted += (id, by) => DrawerChange(m => m.Adjust(id, by));
-            view.Pressed += id => DrawerChange(m => m.Press(id) == WidgetPress.Changed);
+            view.Pressed += id => DrawerChange(m => m.Press(id) == ImprovementPress.Changed);
             view.HoldConfirmed += () => DrawerChange(m => m.ConfirmHold());
             view.Sound += sound => _services.Sounds.Play(sound);
             _drawerView = view;
@@ -340,7 +340,7 @@ public sealed partial class MainWindow
 
     // ---- Improvements (#370) ------------------------------------------------------------------------------------------------
 
-    private WidgetModel? _drawerModel;
+    private ImprovementsModel? _drawerModel;
     /// <summary>What LS's profile for the game holds, as far as known: an On/Off alone then needs no write (#202).</summary>
     private FrameGenSettings? _drawerLsHas;
     private bool _drawerWasOn, _drawerWrote, _drawerPending;
@@ -350,11 +350,7 @@ public sealed partial class MainWindow
     {
         _drawerModel = null;
         _drawerPending = _drawerWrote = false;
-        if (!IsDemo)
-        {
-            await TakeWidgetProfilesAsync(); // the widget may have saved since Play
-            await RefreshLsAsync();
-        }
+        if (!IsDemo) await RefreshLsAsync();
         if (!ReferenceEquals(_drawerView, view)) return;
         var status = LsNow;
         var saved = _settings.FrameGenByGame.GetValueOrDefault(game.Id);
@@ -362,7 +358,7 @@ public sealed partial class MainWindow
         var snapshot = status.Read?.Settings;
         var has = LsScaling.ForGame(snapshot, game.Id);
         _drawerLsHas = saved is not null && !follows ? LsScaling.Fill(saved, has).Normalized() : null;
-        _drawerModel = new WidgetModel(game.Title, follows ? null : saved, AntiCheat.Uses(saved?.AntiCheat ?? AntiCheatSetting.Auto, AntiCheatIn(game)),
+        _drawerModel = new ImprovementsModel(game.Title, follows ? null : saved, AntiCheat.Uses(saved?.AntiCheat ?? AntiCheatSetting.Auto, AntiCheatIn(game)),
             status.Availability == LsAvailability.UnsupportedVersion, DisplayInfo.Environment(_drawerOver).RefreshRate is var hz and > 1 ? hz : null,
             LsScaling.ChoicesFrom(snapshot), has);
         _drawerWasOn = _drawerModel.Current.IsOn;
@@ -374,11 +370,11 @@ public sealed partial class MainWindow
         if (_drawerView is not { } view || _drawerModel is not { } model) return;
         var message = ImprovementsMessage(game);
         view.SetImprovements(new DrawerImprovementsState(message.ShowsControls ? DrawerImprovements.Rows(model) : [],
-            message.State == WidgetState.Controls ? null : message.Title, message.Text, DrawerImprovements.Footer(game)));
+            message.State == ImprovementState.Controls ? null : message.Title, message.Text, DrawerImprovements.Footer(game)));
     }
 
     /// <summary>What stands in the way of Lossless Scaling for this game, if anything.</summary>
-    private WidgetMessage ImprovementsMessage(Game game)
+    private ImprovementMessage ImprovementsMessage(Game game)
     {
         var status = LsNow;
         var saved = _settings.FrameGenByGame.GetValueOrDefault(game.Id);
@@ -387,13 +383,13 @@ public sealed partial class MainWindow
             ? LsProfileSync.Followed(snapshot, saved, filter)?.Title ?? saved.LsProfileKey : null;
         var (manual, manualProfile) = status.Availability == LsAvailability.UnsupportedVersion
             ? LsManualSetup.Check(status.Read?.Settings, filter) : (LsManualState.NotSetUp, null);
-        return WidgetStates.Resolve(new WidgetFacts(BrokerStarting: false, GameRunning: true, ControlsEnabled: true, Availability: status.Availability,
-            SettingsDamaged: status.Corrupt, LsVersion: status.Version, UserProfileName: theirs, ExeKnown: IsDemo || StoredExe(game) is not null, SaveFailed: false,
-            BorderlessHintDue: false, FirstRun: false, Manual: manual, Filter: filter, ManualProfile: manualProfile?.Title));
+        return ImprovementStates.Resolve(new ImprovementFacts(Availability: status.Availability,
+            SettingsDamaged: status.Corrupt, LsVersion: status.Version, UserProfileName: theirs, ExeKnown: IsDemo || StoredExe(game) is not null,
+            Manual: manual, Filter: filter, ManualProfile: manualProfile?.Title));
     }
 
     /// <summary>◀, ▶, A or a held A on a row: shown and stored at once, and in Lossless Scaling a moment after the last press.</summary>
-    private void DrawerChange(Func<WidgetModel, bool> change)
+    private void DrawerChange(Func<ImprovementsModel, bool> change)
     {
         if (_drawerGame is not { } game || _drawerModel is not { } model) return;
         if (!change(model)) { _services.Sounds.Play(UiSound.Bump); return; }
@@ -402,7 +398,7 @@ public sealed partial class MainWindow
         _ = StoreDrawerChangeAsync(game, model, ++_drawerChange);
     }
 
-    private async Task StoreDrawerChangeAsync(Game game, WidgetModel model, int change)
+    private async Task StoreDrawerChangeAsync(Game game, ImprovementsModel model, int change)
     {
         try
         {
@@ -414,7 +410,7 @@ public sealed partial class MainWindow
         catch (Exception ex) { CrashLog.Write("In-game improvements", ex); }
     }
 
-    private async Task StoreImprovementsAsync(Game game, WidgetModel model)
+    private async Task StoreImprovementsAsync(Game game, ImprovementsModel model)
     {
         var stored = DrawerImprovements.ToStore(model, _settings.FrameGenByGame.GetValueOrDefault(game.Id));
         model.MarkSaved(stored);
@@ -424,13 +420,13 @@ public sealed partial class MainWindow
         QueueFrameGen(game); // written after the game too, in case it can't be now
     }
 
-    /// <summary>The values into the game's LS profile, as the widget's helper does. <paramref name="keepFront"/>: the window LS mustn't take the front from.</summary>
-    private async Task ApplyDrawerChangeAsync(Game game, WidgetModel model, nint keepFront)
+    /// <summary>The values into the game's LS profile. <paramref name="keepFront"/>: the window LS mustn't take the front from.</summary>
+    private async Task ApplyDrawerChangeAsync(Game game, ImprovementsModel model, nint keepFront)
     {
         if (!_drawerPending || IsDemo || _lsBusy) return;
         _drawerPending = false;
         var values = model.Current;
-        if (WidgetModel.OnlyOnOff(_drawerLsHas, values)) return; // #202: the Scale hotkey does it when the game is back
+        if (ImprovementsModel.OnlyOnOff(_drawerLsHas, values)) return; // #202: the Scale hotkey does it when the game is back
         if (!Ls.Status.CanWrite || Ls.Writer is not { } writer) return;
         var target = new FrameGenTarget(game.Id, game.Title, LsFilter.For(game.Id, _settings.GameExes), values, _settings.LsProfileTitles.GetValueOrDefault(game.Id));
         _lsBusy = true;
@@ -498,7 +494,7 @@ public sealed partial class MainWindow
         await LoadDrawerImprovementsAsync(game, PauseScreen);
         if (Has("--demo-ingame-improvements"))
         {
-            DrawerChange(m => m.Adjust(WidgetModel.FrameGenId, 1));
+            DrawerChange(m => m.Adjust(ImprovementsModel.FrameGenId, 1));
             for (var i = 0; i < 3; i++) PauseScreen.OnAction(GameAction.Down); // Multiplier
         }
         if (Has("--demo-ingame-quit")) await QuitAsk.AskAsync(new QuitMessageCard(QuitMessage.For(QuitResult.StillRunning, game.Title)!));

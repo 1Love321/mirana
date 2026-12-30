@@ -113,12 +113,12 @@ public class FontStyleTests
         finally { dir.Delete(true); }
     }
 
-    /// <summary>#235: a style chosen in Game Atlas survives the broker's own saves and a fresh start.</summary>
+    /// <summary>#235: a style chosen in Game Atlas survives another save and a fresh start.</summary>
     [Theory]
     [InlineData(FontStyleId.Famicom, false)]
     [InlineData(FontStyleId.Atlas, false)]
     [InlineData(FontStyleId.Bitcount, true)]
-    public async Task ChosenStyleSurvivesTheBrokerAndARestart(FontStyleId id, bool easyRead)
+    public async Task ChosenStyleSurvivesASaveAndARestart(FontStyleId id, bool easyRead)
     {
         var dir = Directory.CreateTempSubdirectory();
         try
@@ -127,11 +127,12 @@ public class FontStyleTests
             var app = new SettingsStore(file);
             var s = await app.LoadAsync();
             await app.SaveAsync(s with { FontStyle = id, EasyReadText = easyRead });
-            await new SettingsStore(file).UpdateAsync(latest => latest with { WidgetTipShown = true }); // the broker
+            var other = new SettingsStore(file);
+            await other.SaveAsync(await other.LoadAsync() with { LsLegacyCleaned = true });
             var back = await new SettingsStore(file).LoadAsync();
             Assert.Equal(id, back.FontStyle);
             Assert.Equal(easyRead, back.EasyReadText);
-            Assert.True(back.WidgetTipShown);
+            Assert.True(back.LsLegacyCleaned);
         }
         finally { dir.Delete(true); }
     }

@@ -154,7 +154,7 @@ public static class TestBuilds
         return code switch
         {
             0x80073CFB => "This build is already installed.",
-            0x80073D02 => "Close Game Atlas's Game Bar widget, then try again.",
+            0x80073D02 => "Part of Game Atlas is still in use. Close Game Atlas, then try again.",
             0x80073CF9 or 0x80073D05 or 0x80073CF6 => "Windows couldn't install it. Restart the device and try again.",
             _ => $"Windows couldn't install it (0x{code:X8}). {message}".Trim(),
         };

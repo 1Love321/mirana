@@ -13,7 +13,7 @@ namespace GameAtlas.Core.FrameGen;
 /// </summary>
 public sealed class LosslessService : ILsProcess
 {
-    /// <summary>Where notes go (Game Atlas: its crash log; the broker: its own log). Area, message.</summary>
+    /// <summary>Where notes go (the crash log). Area, message.</summary>
     public static Action<string, string>? Note { get; set; }
     /// <summary>Where failures go. Area, exception.</summary>
     public static Action<string, Exception>? Error { get; set; }
@@ -131,9 +131,9 @@ public sealed class LosslessService : ILsProcess
     }
 
     /// <summary>
-    /// Starts LS unless it's running: at app start (a game has frame generation on), before a game launches, and from the
-    /// widget. <paramref name="gameWindow"/> (#241): a game in front behind Game Bar, which gets the front back once Game
-    /// Bar closes.
+    /// Starts LS unless it's running: at app start (a game has frame generation on), before a game launches, and for a
+    /// change made while playing. <paramref name="gameWindow"/> (#241): the game's window, which the task's script gives
+    /// the front back to.
     /// </summary>
     public async Task EnsureRunningAsync(long gameWindow = 0)
     {

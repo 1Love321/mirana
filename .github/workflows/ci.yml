@@ -93,14 +93,6 @@ jobs:
           Write-Host "Build version: $($manifest.Package.Identity.Version)"
           "BUILD_VERSION=$($manifest.Package.Identity.Version)" >> $env:GITHUB_ENV
 
-      # The Game Bar widget (Native AOT) and the Atlas Broker ship inside the same package (#170).
-      - name: Publish the Game Bar widget and broker (x64)
-        shell: pwsh
-        run: |
-          dotnet publish src/GameAtlas.Widget/GameAtlas.Widget.csproj -c Release -r win-x64 -p:Platform=x64 -o src/GameAtlas.App/obj/widget/win-x64
-          dotnet publish src/GameAtlas.Broker/GameAtlas.Broker.csproj -c Release -r win-x64 -p:Platform=x64 --self-contained -o src/GameAtlas.App/obj/broker/win-x64
-          Get-ChildItem src/GameAtlas.App/obj/widget/win-x64, src/GameAtlas.App/obj/broker/win-x64 -Filter GameAtlas.* | ForEach-Object { Write-Host "$($_.Name) $($_.Length)" }
-
       - name: Build MSIX (x64)
         shell: pwsh
         env:
@@ -116,7 +108,6 @@ jobs:
           /p:AppxPackageDir="$PWD\artifacts\"
           /p:AppxPackageSigningEnabled=true
           /p:PackageCertificateThumbprint=$env:CERT_THUMBPRINT
-          /p:GameBarPrebuilt=true
 
       - name: Check online services are built in
         shell: pwsh
@@ -172,34 +163,10 @@ jobs:
           Write-Host "$($msix.Name): $($sig.Status) by $($sig.SignerCertificate.Subject)"
           if (-not $sig.SignerCertificate) { throw "$($msix.Name) is not signed" }
 
-      # #204: the Game Bar widget's grey icon (#177) must be in the package and in its resource index, with the manifest
-      # pointing at it; otherwise Windows falls back to another logo.
-      - name: Check the widget icon is packaged
+      # #378: the Game Bar widget and its helper are gone, and nothing left needs the C++ runtime they brought.
+      - name: Check the Game Bar widget is gone from the package
         shell: pwsh
-        run: |
-          $msix = Get-ChildItem artifacts -Recurse -Filter *.msix | Select-Object -First 1
-          $dir = Join-Path $env:RUNNER_TEMP 'msix-check'
-          Remove-Item $dir -Recurse -Force -ErrorAction SilentlyContinue
-          Copy-Item $msix.FullName "$dir.zip" -Force
-          Expand-Archive -LiteralPath "$dir.zip" -DestinationPath $dir -Force
-          [xml]$manifest = Get-Content "$dir\AppxManifest.xml"
-          $ns = New-Object Xml.XmlNamespaceManager $manifest.NameTable
-          $ns.AddNamespace('m', 'http://schemas.microsoft.com/appx/manifest/foundation/windows10')
-          $ns.AddNamespace('uap', 'http://schemas.microsoft.com/appx/manifest/uap/windows10')
-          $widget = $manifest.SelectSingleNode("//m:Application[@Id='Widget']/uap:VisualElements", $ns)
-          Write-Host "Widget logos: $($widget.Square44x44Logo), $($widget.Square150x150Logo)"
-          if ($widget.Square44x44Logo -notlike 'Assets\Widget\*') { throw 'The widget does not use its own icon' }
-          $files = Get-ChildItem "$dir\Assets\Widget" -Filter *.png | ForEach-Object Name
-          Write-Host "Widget icon files in the package: $($files.Count)"
-          if ($files.Count -lt 20) { throw 'The widget icon files are missing from the package' }
-          $makepri = Get-ChildItem "${env:ProgramFiles(x86)}\Windows Kits\10\bin" -Recurse -Filter makepri.exe |
-            Where-Object FullName -like '*x64*' | Sort-Object FullName -Descending | Select-Object -First 1
-          & $makepri.FullName dump /if "$dir\resources.pri" /of "$dir\pri.xml" /dt detailed /o | Out-Null
-          $pri = Get-Content "$dir\pri.xml" -Raw
-          $indexed = ([regex]::Matches($pri, 'Assets\\Widget\\Square44x44Logo[^<"]*\.png')).Value | Sort-Object -Unique
-          Write-Host "In resources.pri: $($indexed.Count) widget icon variants"
-          $indexed | Select-Object -First 8 | ForEach-Object { Write-Host "  $_" }
-          if ($indexed.Count -lt 10) { Write-Host '::warning::The widget icon variants were not found in resources.pri' }
+        run: .\scripts\Check-WidgetGone.ps1 -Paths artifacts
 
       # The Lossless Scaling task's script (#123), run for real with a stand-in exe: starts and minimises, then stops.
       - name: Lossless Scaling task script
@@ -214,11 +181,6 @@ jobs:
         shell: pwsh
         run: |
           Copy-Item scripts\Install-GameAtlas.ps1, scripts\Collect-GameAtlasLogs.ps1 artifacts\
-          # The Game Bar SDK needs the app-container C++ runtime (#170); Install-GameAtlas.ps1 installs it if missing.
-          $vclibs = "${env:ProgramFiles(x86)}\Microsoft SDKs\Windows Kits\10\ExtensionSDKs\Microsoft.VCLibs\14.0\Appx\Retail\x64\Microsoft.VCLibs.x64.14.00.appx"
-          if (-not (Test-Path $vclibs)) { throw "No VCLibs package at $vclibs" }
-          New-Item -ItemType Directory -Force artifacts\Dependencies | Out-Null
-          Copy-Item $vclibs artifacts\Dependencies\
           Copy-Item docs\test-build-notes.md artifacts\WHATS-NEW.md
 
       # Screenshots of the main screens with a demo library, so UI changes can be reviewed without a Windows PC.
@@ -228,7 +190,7 @@ jobs:
         shell: pwsh
         run: |
           $msix = Get-ChildItem artifacts -Recurse -Filter *.msix | Select-Object -First 1
-          ./scripts/Capture-Screenshots.ps1 -Package $msix.FullName -Certificate artifacts\GameAtlas-Test.cer -Dependencies (Get-ChildItem artifacts\Dependencies -Filter *.appx).FullName -Out screenshots
+          ./scripts/Capture-Screenshots.ps1 -Package $msix.FullName -Certificate artifacts\GameAtlas-Test.cer -Out screenshots
 
       - uses: actions/upload-artifact@v5
         if: always() && steps.shots.outcome != 'skipped'
@@ -262,7 +224,6 @@ jobs:
             artifacts/**/*.msix
             artifacts/*.cer
             artifacts/Install-GameAtlas.ps1
-            artifacts/Dependencies/*.appx
             artifacts/WHATS-NEW.md
 
       # #227: every screen follows the font style (Famicom, Bitcount, Easy-read text). After the test package is
@@ -271,7 +232,7 @@ jobs:
         shell: pwsh
         run: |
           $msix = Get-ChildItem artifacts -Recurse -Filter *.msix | Select-Object -First 1
-          ./scripts/Check-Fonts.ps1 -Package $msix.FullName -Certificate artifacts\GameAtlas-Test.cer -Dependencies (Get-ChildItem artifacts\Dependencies -Filter *.appx).FullName
+          ./scripts/Check-Fonts.ps1 -Package $msix.FullName -Certificate artifacts\GameAtlas-Test.cer
 
       # In-app test updates: every pushed test build becomes a GitHub pre-release (test-<version>) with its package and
       # WHATS-NEW.md. Test builds installed once check these and update themselves; the repo is public, so the app
@@ -358,13 +319,6 @@ jobs:
           $manifest.Save((Resolve-Path $path))
           Write-Host "Build version: $($manifest.Package.Identity.Version) (Native AOT trial)"
 
-      - name: Publish the Game Bar widget and broker (x64, broker as Native AOT)
-        shell: pwsh
-        run: |
-          dotnet publish src/GameAtlas.Widget/GameAtlas.Widget.csproj -c Release -r win-x64 -p:Platform=x64 -o src/GameAtlas.App/obj/widget/win-x64
-          dotnet publish src/GameAtlas.Broker/GameAtlas.Broker.csproj -c Release -r win-x64 -p:Platform=x64 -p:PublishAot=true -p:TrimmerSingleWarn=false -o src/GameAtlas.App/obj/broker/win-x64 2>&1 | Tee-Object -FilePath artifacts\broker-aot.log
-          if (-not (Test-Path src/GameAtlas.App/obj/broker/win-x64/GameAtlas.Broker.exe)) { throw "The broker didn't publish as Native AOT" }
-
       - name: Build MSIX (x64, Native AOT)
         shell: pwsh
         env:
@@ -380,7 +334,6 @@ jobs:
           /p:AppxPackageDir="$PWD\artifacts\"
           /p:AppxPackageSigningEnabled=true
           /p:PackageCertificateThumbprint=$env:CERT_THUMBPRINT
-          /p:GameBarPrebuilt=true
           "/flp:warningsonly;logfile=$PWD\artifacts\aot-warnings.log"
 
       # Whether the package really holds a native GameAtlas.exe (no .NET runtime, no managed GameAtlas.dll), and the
@@ -400,12 +353,12 @@ jobs:
           Write-Host "AOT package: $($msix.Name), $([math]::Round($msix.Length / 1MB, 1)) MB; GameAtlas.exe $([math]::Round($exe.Length / 1MB, 1)) MB"
           Write-Host "Managed GameAtlas.dll in the package: $managed · .NET runtime (coreclr.dll): $runtime"
           if ($managed) { Write-Host "::warning::The AOT trial package still holds GameAtlas.dll: the app wasn't compiled ahead of time" }
-          $warnings = Get-Content artifacts\aot-warnings.log, artifacts\broker-aot.log -ErrorAction SilentlyContinue |
+          $warnings = Get-Content artifacts\aot-warnings.log -ErrorAction SilentlyContinue |
             Select-String -Pattern 'warning (IL\d+)' -AllMatches | ForEach-Object { $_.Matches[0].Groups[1].Value }
           $summary = $warnings | Group-Object | Sort-Object Count -Descending | ForEach-Object { "$($_.Name): $($_.Count)" }
           Write-Host "Trimming/AOT warnings: $($warnings.Count)"
           $summary | ForEach-Object { Write-Host "  $_" }
-          Get-Content artifacts\aot-warnings.log, artifacts\broker-aot.log -ErrorAction SilentlyContinue |
+          Get-Content artifacts\aot-warnings.log -ErrorAction SilentlyContinue |
             Select-String 'warning IL' | Select-Object -First 60 | ForEach-Object { Write-Host $_.Line.Trim() }
           # #317: a class XAML can't cast under AOT ("No such interface supported" at start) fails the trial here.
           $winrt = Get-Content artifacts\aot-warnings.log -ErrorAction SilentlyContinue | Select-String 'warning CsWinRT\d+' |
@@ -418,9 +371,6 @@ jobs:
         shell: pwsh
         run: |
           Copy-Item scripts\Install-GameAtlas.ps1, scripts\Collect-GameAtlasLogs.ps1 artifacts\
-          $vclibs = "${env:ProgramFiles(x86)}\Microsoft SDKs\Windows Kits\10\ExtensionSDKs\Microsoft.VCLibs\14.0\Appx\Retail\x64\Microsoft.VCLibs.x64.14.00.appx"
-          New-Item -ItemType Directory -Force artifacts\Dependencies | Out-Null
-          Copy-Item $vclibs artifacts\Dependencies\
           Copy-Item docs\test-build-notes.md artifacts\WHATS-NEW.md
 
       - uses: actions/upload-artifact@v5
@@ -430,7 +380,6 @@ jobs:
             artifacts/**/*.msix
             artifacts/*.cer
             artifacts/Install-GameAtlas.ps1
-            artifacts/Dependencies/*.appx
             artifacts/WHATS-NEW.md
             artifacts/*.log
 
@@ -475,16 +424,6 @@ jobs:
           $manifest.Save((Resolve-Path $path))
           Write-Host "Build version: $($manifest.Package.Identity.Version)"
 
-      - name: Publish the Game Bar widget and broker (x64 + ARM64)
-        shell: pwsh
-        run: |
-          foreach ($p in @(@{ Rid = 'win-x64'; Platform = 'x64' }, @{ Rid = 'win-arm64'; Platform = 'ARM64' })) {
-            dotnet publish src/GameAtlas.Widget/GameAtlas.Widget.csproj -c Release -r $p.Rid "-p:Platform=$($p.Platform)" -o "src/GameAtlas.App/obj/widget/$($p.Rid)"
-            if ($LASTEXITCODE) { exit $LASTEXITCODE }
-            dotnet publish src/GameAtlas.Broker/GameAtlas.Broker.csproj -c Release -r $p.Rid "-p:Platform=$($p.Platform)" --self-contained -o "src/GameAtlas.App/obj/broker/$($p.Rid)"
-            if ($LASTEXITCODE) { exit $LASTEXITCODE }
-          }
-
       # Unsigned on purpose: the Store signs the package after certification.
       - name: Build .msixupload
         shell: pwsh
@@ -500,7 +439,6 @@ jobs:
           /p:AppxBundle=Always /p:AppxBundlePlatforms="x64|ARM64"
           /p:AppxPackageSigningEnabled=false
           /p:AppxPackageDir="$PWD\store\"
-          /p:GameBarPrebuilt=true
 
       - name: Check the upload package
         shell: pwsh
@@ -508,6 +446,10 @@ jobs:
           $upload = Get-ChildItem store -Recurse -Filter *.msixupload | Select-Object -First 1
           if (-not $upload) { throw 'No .msixupload was produced' }
           Write-Host "$($upload.Name) ($([math]::Round($upload.Length / 1MB)) MB)"
+
+      - name: Check the Game Bar widget is gone from the package
+        shell: pwsh
+        run: .\scripts\Check-WidgetGone.ps1 -Paths store
 
       # The Lossless Scaling task's script (#123), run for real with a stand-in exe: starts and minimises, then stops.
       - name: Lossless Scaling task script

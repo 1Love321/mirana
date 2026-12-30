@@ -62,6 +62,7 @@ Paste into the submission's *What's new in this version* field:
 • A sidebar on every page: Home, Library, Apps, For You, Settings and your profile picture. Press Left from the first column to open it with names, or LB and RB (L1 and R1) to change page from anywhere, Settings included.
 • The Library has more room: the categories open when you need them. LT and RT (L2 and R2) step through them, with the previous and next shown beside the heading; choose Library in the sidebar again, or tap the heading, for the whole list with your collections.
 • Pause screen: while a game you started from Game Atlas is running, hold View and Menu (Create and Options) for half a second, or press the Library button on a ROG Xbox Ally. The game minimises and Game Atlas shows Resume, its frame generation and scaling settings, and Quit. Online games keep running while minimised.
+• The Game Bar widget is gone: the pause screen has a game's frame generation and scaling settings, and works on every device. Its picture (brightness, contrast, colour) controls are in AMD Software.
 • In-game shortcuts: hold View and RB (Create and R1) to turn frame generation on or off, or View and LB (Create and L1) for the sound, without leaving the game. Frame generation uses Lossless Scaling (sold separately).
 • Collections: make your own groups of games. Name one with the controller, tick the games in it, or use Add to collection in Game options.
 • Xbox games are uninstalled in Windows Settings: Game Atlas opens the game's page there and you confirm. Add app lists every app in Windows' own app list.
@@ -234,9 +235,7 @@ Game Atlas is a desktop game launcher built with WinUI 3 and the Windows App SDK
 the packaged desktop (Win32) app model, and to read the install records that Steam, Epic Games, GOG and the
 Xbox app keep in the registry and in their own data folders, then launch those games through their store
 clients. Game Atlas reads only game install information, stores everything locally and collects no personal data.
-The package also contains a Game Bar widget (a UWP app) and its headless helper, Atlas Broker, which
-the widget starts with FullTrustProcessLauncher (windows.fullTrustProcess). The broker needs full trust for the same
-reasons: to find the running game's program and to change the player's own Lossless Scaling settings, when they ask.
+It also finds the running game's program and changes the player's own Lossless Scaling settings, when they ask.
 
 ## Before resubmitting (0.29)
 
@@ -250,6 +249,10 @@ reasons: to find the running game's program and to change the player's own Lossl
 
 We removed the packageQuery, packageManagement and unvirtualizedResources capabilities that were denied in the previous
 submission. Xbox games are now uninstalled by the player in Windows Settings.
+
+We also removed the Xbox Game Bar widget and its full trust helper process. The package now has one application, and an
+update takes the widget out of Game Bar. While a game started from Game Atlas runs, hold View and Menu for half a second
+for the pause screen that replaces it.
 
 Game Atlas is a launcher for games the user already has installed. To see a populated library, install any free
 game from Steam, Epic Games, GOG or the Xbox app before testing; with no stores installed the app shows an empty

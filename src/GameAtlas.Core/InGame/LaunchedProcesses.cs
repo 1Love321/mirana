@@ -14,7 +14,7 @@ public sealed class LaunchedProcesses
     private static readonly HashSet<string> Never = new(StringComparer.OrdinalIgnoreCase)
     {
         // Game Atlas and what it uses
-        "GameAtlas", "GameAtlas.Broker", "GameAtlas.Widget", "LosslessScaling",
+        "GameAtlas", "LosslessScaling",
         // Stores
         "steam", "steamwebhelper", "steamservice", "gameoverlayui", "gameoverlayui64", "EpicGamesLauncher", "EpicWebHelper", "EpicOnlineServicesUserHelper",
         "GalaxyClient", "GalaxyClient Helper", "GalaxyClientService", "GalaxyCommunication", "GOG Galaxy Notifications Renderer",

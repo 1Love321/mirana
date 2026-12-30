@@ -53,17 +53,6 @@ public class TermsConsentTests
     }
 
     [Fact]
-    public async Task Broker_update_keeps_the_backup_current()
-    {
-        using var dir = new TempDir();
-        var file = Path.Combine(dir.Path, "settings.json");
-        await new SettingsStore(file).SaveAsync(new GameAtlasSettings());
-        await new SettingsStore(file).UpdateAsync(_ => Agreed());
-        File.WriteAllText(file, "{ broken");
-        Assert.False(BetaTerms.NeedsConsent(await new SettingsStore(file).LoadAsync()));
-    }
-
-    [Fact]
     public void Marker_puts_the_agreement_back_when_settings_lost_it()
     {
         using var dir = new TempDir();

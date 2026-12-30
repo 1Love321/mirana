@@ -30,6 +30,11 @@ public sealed partial class MainWindow : Window
     private readonly nint _hwnd;
     private readonly ForegroundWatcher _foreground;
     private GameAtlasSettings _settings = new();
+    /// <summary>
+    /// Set once StartAsync has read the settings file. Before that, the window can already be active (the foreground
+    /// watcher), and <see cref="_settings"/> holds only the defaults.
+    /// </summary>
+    private bool _settingsLoaded;
     private bool _syncing;
     private bool _launching;
     private bool _preparingLaunch;
@@ -222,7 +227,7 @@ public sealed partial class MainWindow : Window
         InitGameExe();
         _foreground.ForegroundWindowChanged += OnForegroundForFront; // #194
         InitFrameGen();
-        InitInGameControls();
+        Settings.LsWithEveryGameToggled += on => _ = SetLsWithEveryGameAsync(on);
         InitInGameDrawer(); // #366-#370
         InitTerms(); // #261
         Closed += (_, _) =>
@@ -257,7 +262,7 @@ public sealed partial class MainWindow : Window
         _foreground.TakeForeground(); // #33: at sign-in Windows may not hand over the foreground on the first try
         _settings = await _services.Settings.LoadAsync();
         _settingsLoaded = true;
-        Step("In-game controls", RestoreInGameControls); // #214
+        Step("Lossless Scaling with every game", RestoreLsWithEveryGame); // #214
         Step("Beta Terms", RestoreTermsConsent); // #289
         Step("Square artwork", RestoreSquareTiles); // #302
         if (!_settings.AppsSeeded || _services.Settings.Restored is not null)
@@ -296,7 +301,7 @@ public sealed partial class MainWindow : Window
             return;
         }
         // #261: first run: the Beta Terms come first. The library loads behind them; nothing that changes anything
-        // (Lossless Scaling, crash reports, sync, the widget's hand-off) starts before the player agrees.
+        // (Lossless Scaling, crash reports, sync) starts before the player agrees.
         var terms = AskForTermsAsync();
         // #314: each step on its own, so one that fails at sign-in doesn't skip the rest (the Apps tab, the sync).
         try { ApplyLibrary(await _services.Library.LoadAsync()); }
@@ -307,7 +312,7 @@ public sealed partial class MainWindow : Window
         Step("Activity", () => _ = InitActivityAsync()); // #237
         Step("Frame generation", () => _ = CatchUpFrameGenAsync()); // #122/#123: find LS, retry unwritten changes, start it if a game uses it
         Step("Crash report", MaybeOfferCrashReport);
-        Step("Widget", () => _ = BackFromWidgetAsync()); // #163: started from the widget's "Open in Game Atlas"
+        Step("Widget leftovers", () => _ = CleanUpWidgetAsync()); // #378
         Step("Sync", () => _ = SyncAsync(announce: false)); // refresh in the background on every start
         Step("Updates", MaybeCheckForUpdates);
         Step("Reminders", () => _ = DueRemindersAsync());
@@ -452,7 +457,6 @@ public sealed partial class MainWindow : Window
             UpdateClock();
             Shell.Focus(FocusState.Programmatic);
             StartActivityPolling(); // #237: catch up on what the stores did meanwhile
-            _ = BackFromWidgetAsync(); // #163: take the widget's saves, and go where it asked
             if (_launchedSinceActive && !_launching)
             {
                 // #194: back before the game settled in front is Windows' doing, not the player's.
@@ -573,7 +577,7 @@ public sealed partial class MainWindow : Window
         _current.OnAction(action);
     }
 
-    private IEnumerable<UIElement> AllViews => [Home, Library, Apps, Analytics, Settings, ArtPicker, Updates, Search, CrashReport, FontStylePage, TuningPage, InGameControls, AddLauncherPage, AddGamePage, CleanupPage];
+    private IEnumerable<UIElement> AllViews => [Home, Library, Apps, Analytics, Settings, ArtPicker, Updates, Search, CrashReport, FontStylePage, TuningPage, AddLauncherPage, AddGamePage, CleanupPage];
 
     /// <summary>#277: Home's prompts sit on the backdrop's bottom fade; other pages (or no backdrop) keep their bar's scrim.</summary>
     private void UpdateHintsScrim() => Home.BackdropShades = _settings.Backdrop != BackdropMode.Off;
@@ -581,10 +585,8 @@ public sealed partial class MainWindow : Window
     private void Show(IInputView view)
     {
         CloseSidebar(); // #382: a new page starts with its own focus
-        // #171: the in-game controls card sits over the page the player was on (dimmed), so that page stays visible.
-        var under = ReferenceEquals(view, InGameControls) ? _current : null;
         foreach (var v in AllViews)
-            v.Visibility = ReferenceEquals(v, view) || ReferenceEquals(v, under) ? Visibility.Visible : Visibility.Collapsed;
+            v.Visibility = ReferenceEquals(v, view) ? Visibility.Visible : Visibility.Collapsed;
         _current = view;
         if (GameOptions.IsOpen) CloseGameOptions();
         CrashReporter.Add("view", view.GetType().Name.Replace("View", ""));
@@ -602,13 +604,12 @@ public sealed partial class MainWindow : Window
         if (view is HomeView) DimForHome(_settings.HomeLayout); // #331: dimmed so the wall reads
         else { Backdrop.DimLevel = 0.72; Backdrop.Dimmed = true; }
         UpdateHintsScrim();
-        if (under is null)
-            Backdrop.Show(view switch
-            {
-                HomeView => Home.Selected,
-                ArtPickerView => _gamePageFor,
-                _ => null,
-            }, immediately: !ReferenceEquals(view, Home));
+        Backdrop.Show(view switch
+        {
+            HomeView => Home.Selected,
+            ArtPickerView => _gamePageFor,
+            _ => null,
+        }, immediately: !ReferenceEquals(view, Home));
         view.OnShown();
         // #226: text built since the last style change. #235: always walked, as a page rebuilds its content (Settings
         // rows, Home tiles) after it was last restyled.

@@ -105,7 +105,7 @@ public static class LsScaling
 
     /// <summary>
     /// A game's settings with the upscaling fields it hasn't set taken from LS: its Atlas profile if it has one, else LS's
-    /// default profile (which a new Atlas profile copies). So the widget shows what LS will really use.
+    /// default profile (which a new Atlas profile copies). So the rows show what LS will really use.
     /// </summary>
     public static FrameGenSettings Fill(FrameGenSettings fg, LsScalingValues? fromLs)
     {

@@ -5,6 +5,28 @@
 installer's last lines ("Installed Game Atlas 0.29.x.0"). If it still says 0.28, the install didn't take: run
 `Install-GameAtlas.ps1` again from this folder and read its last lines. This build installs over the last one and keeps your settings.
 
+## New in this build: the Game Bar widget is gone (#378)
+
+### DK. The Game Bar widget is gone (#378)
+Install over the build you have, so the update itself is tested. Before that, note the frame generation settings of one game (Game options).
+1. **First start after the update.** **Check:** a message says the Game Bar widget is gone and to hold View and Menu in a game. Close Game Atlas and
+   start it again. **Check:** the message doesn't come back.
+2. Press the **Xbox button** to open Game Bar and look through its widget list, also in compact mode and with favourites. **Check:** no Game Atlas.
+   **Restart the device** and look again.
+3. Task Manager › Details. **Check:** no GameAtlas.Widget.exe or GameAtlas.Broker.exe.
+4. **Game options** of the game from before. **Check:** its frame generation settings are the same. Then open **Lossless Scaling**: its profile is still there.
+5. Start that game from Game Atlas and hold **View + Menu** (or press Library). Change **Multiplier**, then **A** on Resume game. **Check:** the
+   pause screen shows the game's settings, and Lossless Scaling uses the new value. This matters more now: it's the only way to change them while you play.
+6. **Settings › Game improvements.** **Check:** the first row points to the pause screen, nothing mentions Game Bar, and **Start Lossless Scaling with
+   every game** is as you had In-game controls (On if it was on). Turn it on, start a game with frame generation **off**, turn it on from the
+   pause screen and Resume. **Check:** it starts without a long wait.
+7. **If you had changed the picture on the widget's Image tab:** those values stay in the AMD driver. Change or reset them in AMD Software › Display.
+- **Not visible:** the package no longer has the widget, its helper or the C++ runtime they needed, so `Install-GameAtlas.ps1` no longer installs it and the
+  Dependencies folder is gone. The files the widget left (widget.log, broker.log) are deleted. The "Turn on in-game controls?" question is gone;
+  on a new install, Lossless Scaling's own setup is offered straight after the Beta Terms.
+
+Steps further down that use the Game Bar widget no longer apply.
+
 ## New in 0.29: the sidebar and the Store changes (#373–#377, #382–#384)
 
 Where older steps below say "the cog", "the top bar" or "Up from Home", use the sidebar.
@@ -53,8 +75,8 @@ Where older steps below say "the cog", "the top bar" or "Up from Home", use the 
 - When the next test build is out: Settings › **Updates**. Without the old permission Windows may not let Game Atlas install it by itself; its own
   installer then opens, and you choose **Update** there. **Please note** which of the two happens.
 
-**Not visible:** the app no longer asks Windows for the three permissions the Microsoft Store denied. Still in the build: the Game Bar widget (#378) and the old
-drawer's code (#379); both go after you've passed the pause screen (CZ).
+**Not visible:** the app no longer asks Windows for the three permissions the Microsoft Store denied. Still in the build: the old drawer's code (#379);
+it goes after you've passed the pause screen (CZ).
 
 ## New in 0.28: pause screen, in-game shortcuts, Library rail and collections (#366–#372, #379–#381)
 

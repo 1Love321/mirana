@@ -9,7 +9,6 @@
 param(
     [Parameter(Mandatory)] [string] $Package,
     [Parameter(Mandatory)] [string] $Certificate,
-    [string[]] $Dependencies = @(),
     [string] $Out = 'screenshots'
 )
 
@@ -146,7 +145,7 @@ try { Set-DisplayResolution -Width 1920 -Height 1080 -Force -ErrorAction Stop; S
 catch { Write-Host "Display resolution unchanged: $($_.Exception.Message)" }
 
 Import-Certificate -FilePath $Certificate -CertStoreLocation Cert:\LocalMachine\TrustedPeople | Out-Null
-if ($Dependencies) { Add-AppxPackage -Path $Package -DependencyPath $Dependencies } else { Add-AppxPackage -Path $Package }
+Add-AppxPackage -Path $Package
 $pkg = Get-AppxPackage -Name 'mshroom.GameAtlas'
 $aumid = "$($pkg.PackageFamilyName)!App"
 Write-Host "Installed $($pkg.PackageFullName)"
@@ -390,27 +389,16 @@ Save-Screen '71-settings-duotone-grain'
 Send '{LEFT}' 400
 Send '{LEFT}' 1500               # back to Game duotone for the rest of the run
 Send '{ESC}' 800                 # B: back to the categories
-1..5 | ForEach-Object { Send '{DOWN}' 250 }  # down the rail to Controller (#120)
-Send '{RIGHT}' 1200              # Buttons: what each button does in Game Atlas (#164: no handheld button bindings)
+1..3 | ForEach-Object { Send '{DOWN}' 250 }  # down the rail from Appearance to System (#327)
+Send '{RIGHT}' 1200              # Controls, first in System: what each button does (#164: no handheld button bindings)
 Save-Screen '66-settings-controller'
 Send '{ESC}' 800                 # B: back to the categories
-Send '{DOWN}' 250                # down the rail to Game improvements (#171)
-Send '{RIGHT}' 1500              # into the pane: In-game controls, Off
+Send '{UP}' 250                  # up the rail to Game improvements
+Send '{RIGHT}' 1500              # into the pane: the pause screen row; the demo shows Lossless Scaling as ready
 Save-Screen '85-settings-game-improvements'
-Send '{DOWN}' 300
-Send '{DOWN}' 300                # "Preview: Turn on in-game controls?" (demo only)
-Send '~' 2000                    # A: the card over Settings, Turn on focused
-Save-Screen '86-in-game-controls-ask'
-Send '~' 2000                    # A: Turn on (the demo skips Windows' permission prompt): In-game controls are on
-Save-Screen '87-in-game-controls-on'
-Send '~' 1500                    # A: Got it, back to Settings: In-game controls now On
-1..3 | ForEach-Object { Send '{UP}' 250 }
-Save-Screen '88-settings-in-game-controls-on'
-Send '{ESC}' 800                 # B: back to the categories
-Send '{DOWN}' 250                # down the rail to Frame Generation (#129, #136)
-Send '{RIGHT}' 1500              # into the pane: the demo shows Lossless Scaling as ready
+Send '{DOWN}' 400                # Lossless Scaling is ready (#129, #136)
 Save-Screen '72-settings-frame-gen-ready'
-1..3 | ForEach-Object { Send '{DOWN}' 250 }  # to "Preview: Lossless Scaling state" (demo only)
+1..4 | ForEach-Object { Send '{DOWN}' 250 }  # to "Preview: Lossless Scaling state" (demo only)
 Send '{RIGHT}' 1200              # Not installed: the card with the Steam logo
 Save-Screen '73-settings-frame-gen-not-installed'
 Send '{RIGHT}' 1200              # Setup needed
@@ -505,10 +493,10 @@ if (Test-Path $crashFile) { Write-Host '--- crash.txt ---'; Get-Content $crashFi
 
 Stop-Process -Id $appPid -ErrorAction SilentlyContinue
 
-# ---- Real start and the widget (#163, #170) -------------------------------------------------------------------------
-# Everything above runs the demo library. These start Game Atlas for real, with a stand-in Lossless Scaling "install"
-# (a Steam library with LS's manifest and a placeholder exe), then the widget app on its own, and report whether each
-# stays running, with the logs and any Windows crash records. Reported as warnings, never thrown.
+# ---- Real start -------------------------------------------------------------------------------------------------------
+# Everything above runs the demo library. This starts Game Atlas for real, with a stand-in Lossless Scaling "install"
+# (a Steam library with LS's manifest and a placeholder exe) and the files the Game Bar widget left (#378), and reports
+# whether it stays running and cleans them up, with the logs and any Windows crash records. Warnings, never thrown.
 $state = Join-Path $env:LOCALAPPDATA "Packages\$($pkg.PackageFamilyName)\LocalState"
 function Show-Logs([string[]] $names) {
     foreach ($n in $names) {
@@ -537,6 +525,10 @@ try {
     New-Item -Path 'HKCU:\Software\Valve\Steam' -Force | Out-Null
     Set-ItemProperty -Path 'HKCU:\Software\Valve\Steam' -Name SteamPath -Value $steam
 
+    New-Item -ItemType Directory -Force $state | Out-Null
+    $leftovers = 'widget.log', 'broker.log', 'widget-request.json', 'overlay-notice.json'
+    foreach ($n in $leftovers) { Set-Content (Join-Path $state $n) 'left by the widget' }
+
     $appPid = [GaActivator]::Start($aumid, '')
     Write-Host "Started Game Atlas for real (pid $appPid), with a stand-in Lossless Scaling"
     Start-Sleep 40
@@ -554,48 +546,23 @@ try {
         Send '{RIGHT}' 600
         Send '~' 3000           # A on Let's go: agreed, Home
         Save-Screen '90-real-start'
-        Send '{ESC}' 1500        # B: Not now, if the in-game controls card is up
-        Save-Screen '91-real-start-not-now'
-        if (-not (Get-Process -Id $appPid -ErrorAction SilentlyContinue)) { Write-Host '::warning::Real start: Game Atlas exited after Not now' }
+        Start-Sleep 5
+        if (-not (Get-Process -Id $appPid -ErrorAction SilentlyContinue)) { Write-Host '::warning::Real start: Game Atlas exited after the terms' }
+        $left = $leftovers | Where-Object { Test-Path (Join-Path $state $_) }
+        if ($left) { Write-Host "::warning::The widget's files are still there: $($left -join ', ')" } else { Write-Host "The widget's files were cleaned up" }
     }
     else { Write-Host '::warning::Real start: Game Atlas exited within 40 s' }
     Show-Logs 'crash.txt', 'log.txt'
     Stop-Process -Id $appPid -ErrorAction SilentlyContinue
     Start-Sleep 2
 
-    $widgetPid = 0
-    try {
-        $widgetPid = [GaActivator]::Start("$($pkg.PackageFamilyName)!Widget", '')
-        Write-Host "Started the widget on its own (pid $widgetPid)"
-    }
-    catch { Write-Host "::warning::Widget: Windows couldn't start it: $($_.Exception.Message)" }
-    Start-Sleep 25
-    $widget = if ($widgetPid) { Get-Process -Id $widgetPid -ErrorAction SilentlyContinue } else { Get-Process -Name 'GameAtlas.Widget' -ErrorAction SilentlyContinue | Select-Object -First 1 }
-    if ($widget) {
-        Write-Host 'Widget: still running after 25 s'
-        Save-Screen '93-widget-standalone'
-    }
-    else { Write-Host '::warning::Widget: exited within 25 s' }
-    $broker = Get-Process -Name 'GameAtlas.Broker' -ErrorAction SilentlyContinue
-    Write-Host "Broker: $(if ($broker) { "running (pid $($broker.Id -join ', '))" } else { 'not running' })"
-    Show-Logs 'widget.log', 'broker.log'
     Show-CrashRecords
-    # Why Windows didn't start it: the app model's own logs.
-    foreach ($logName in 'Microsoft-Windows-AppModel-Runtime/Admin', 'Microsoft-Windows-TWinUI/Operational', 'Microsoft-Windows-Immersive-Shell/Operational') {
-        # A log this Windows doesn't have throws ("The parameter is incorrect") even with SilentlyContinue: skip it.
-        try {
-            Get-WinEvent -FilterHashtable @{ LogName = $logName; StartTime = $smokeStart } -ErrorAction Stop |
-                Where-Object { $_.Message -match 'GameAtlas|Widget' -or $_.LevelDisplayName -in 'Error', 'Warning' } | Select-Object -First 8 |
-                ForEach-Object { Write-Host "[$logName $($_.Id) $($_.LevelDisplayName)] $(($_.Message -split "`n" | Select-Object -First 6) -join ' ')" }
-        }
-        catch { }
-    }
 }
-catch { Write-Host "::warning::Real start and widget checks: $($_.Exception.Message)" }
+catch { Write-Host "::warning::Real start checks: $($_.Exception.Message)" }
 finally {
     Remove-ItemProperty -Path 'HKCU:\Software\Valve\Steam' -Name SteamPath -ErrorAction SilentlyContinue
     # Nothing from these checks may stay running: the demo screenshots below start Game Atlas again.
-    Get-Process -Name 'GameAtlas', 'GameAtlas.App', 'GameAtlas.Widget', 'GameAtlas.Broker' -ErrorAction SilentlyContinue | Stop-Process -Force -ErrorAction SilentlyContinue
+    Get-Process -Name 'GameAtlas', 'GameAtlas.App' -ErrorAction SilentlyContinue | Stop-Process -Force -ErrorAction SilentlyContinue
     Start-Sleep 2
 }
 

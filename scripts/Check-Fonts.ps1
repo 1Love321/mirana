@@ -10,8 +10,7 @@
 #>
 param(
     [Parameter(Mandatory)] [string] $Package,
-    [Parameter(Mandatory)] [string] $Certificate,
-    [string[]] $Dependencies = @()
+    [Parameter(Mandatory)] [string] $Certificate
 )
 
 $ErrorActionPreference = 'Stop'
@@ -44,7 +43,7 @@ public static class GaFontCheck
 $pkg = Get-AppxPackage -Name 'mshroom.GameAtlas'
 if (-not $pkg) {
     Import-Certificate -FilePath $Certificate -CertStoreLocation Cert:\LocalMachine\TrustedPeople | Out-Null
-    if ($Dependencies) { Add-AppxPackage -Path $Package -DependencyPath $Dependencies } else { Add-AppxPackage -Path $Package }
+    Add-AppxPackage -Path $Package
     $pkg = Get-AppxPackage -Name 'mshroom.GameAtlas'
 }
 Get-Process -Name 'GameAtlas' -ErrorAction SilentlyContinue | Stop-Process -Force

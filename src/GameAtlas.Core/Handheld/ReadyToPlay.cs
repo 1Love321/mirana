@@ -54,7 +54,7 @@ public static class ReadyToPlay
         "explorer", "dwm", "csrss", "winlogon", "services", "lsass", "svchost", "sihost", "ctfmon", "fontdrvhost", "searchhost",
         "startmenuexperiencehost", "shellexperiencehost", "textinputhost", "runtimebroker", "applicationframehost", "systemsettings",
         "securityhealthsystray", "msmpeng", "gamebar", "gamebarftserver", "gamebarpresencewriter", "xboxgamebarwidgets", "audiodg", "smartscreen",
-        "gameatlas", "gameatlas.broker", "losslessscaling",
+        "gameatlas", "losslessscaling",
         "armourycrate", "armourycrateservice", "armourysocketserver", "asusoptimization", "legionspace", "legionzone", "lenovovantage",
         "msi center", "msicenter", "msi.centralserver",
     ];

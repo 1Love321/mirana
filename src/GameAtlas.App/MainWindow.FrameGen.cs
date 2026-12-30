@@ -45,7 +45,6 @@ public sealed partial class MainWindow
         Settings.FrameGenPreviewRequested += () => { if (AllGames.FirstOrDefault(g => g.IsInstalled) is { } g) PreviewFrameGen(g); };
         Settings.LsPreviewRequested += d => { _lsDemoState = ((_lsDemoState + Math.Sign(d)) % 5 + 5) % 5; ShowLsState(); };
         Settings.DeveloperMode = File.Exists(Path.Combine(_services.DataDir, "developer"));
-        WatchOverlayNotices(); // #196
         Ls.Changed += _ => _dispatcher.TryEnqueue(() =>
         {
             ShowLsState();
@@ -223,15 +222,14 @@ public sealed partial class MainWindow
     /// </summary>
     /// <summary>
     /// Lossless Scaling is installed but not set up, and Game Atlas has never shown the setup on its own: show it now,
-    /// once. Never over a game or the in-game controls card (whose Turn on runs the same setup); never again after.
+    /// once. Never over a game, the Beta Terms or another page; never again after.
     /// </summary>
     private void MaybeOfferLsSetup()
     {
         if (IsDemo || !_settingsLoaded || _lsSetupRunning) return;
         var offered = _settings.LsSetupPromptShown || OnceMarker.Has(_services.DataDir, OnceMarker.LsSetup); // #211: once per install
         if (!LsSetupPrompt.ShouldShow(Ls.Status, offered)) return;
-        if (_launching || _launchedSinceActive || !_windowActive || _current is InGameControlsView) return;
-        if (!_settings.InGameControlsAsked && !OnceMarker.Has(_services.DataDir, OnceMarker.InGameControls)) return; // the card comes first; its answer brings this back
+        if (TermsOpen || _launching || _launchedSinceActive || !_windowActive || _current is not (HomeView or LibraryView) || GameOptions.IsOpen) return; // #261: after the terms
         CrashLog.Note("Lossless Scaling", "Setup: not set up and never offered; showing it once");
         _ = RunLsSetupAsync();
     }
@@ -265,8 +263,8 @@ public sealed partial class MainWindow
     }
 
     /// <summary>
-    /// Before a launch: LS must be running for a game with frame generation on (#123). #241: with in-game controls on, it
-    /// starts hidden for every game, so turning frame gen on from the widget later never has to start it over the game.
+    /// Before a launch: LS must be running for a game with frame generation on (#123). #241: with Start Lossless
+    /// Scaling with every game on, it starts hidden for all of them, so turning frame generation on from the pause screen never waits for it.
     /// </summary>
     private async Task PrepareFrameGenAsync(Game game)
     {
@@ -274,6 +272,34 @@ public sealed partial class MainWindow
         if (!_lsBatch.IsEmpty) await FlushFrameGenAsync();
         var start = Ls.EnsureRunningAsync();
         await Task.WhenAny(start, Task.Delay(TimeSpan.FromSeconds(3)));
+    }
+
+    /// <summary>
+    /// Settings › Game improvements › Start Lossless Scaling with every game. #214: kept in settings.json and beside the
+    /// once-only marker, so a settings file that loses it gets it back at the next start.
+    /// </summary>
+    private async Task SetLsWithEveryGameAsync(bool on)
+    {
+        OnceMarker.SetChoice(_services.DataDir, OnceMarker.InGameControls, on);
+        CrashLog.Note("Lossless Scaling", $"Start with every game: {(on ? "On" : "Off")}");
+        await ChangeSettingsAsync(_settings with { InGameControlsEnabled = on, InGameControlsAsked = true });
+        if (on && !IsDemo && Ls.Status.Install is not null && _settings.LsSetupVersion < LsTask.SetupVersion) await RunLsSetupAsync();
+    }
+
+    /// <summary>At start: puts the player's choice back if the settings file lost it.</summary>
+    private void RestoreLsWithEveryGame()
+    {
+        if (IsDemo) return;
+        var choice = OnceMarker.Choice(_services.DataDir, OnceMarker.InGameControls);
+        CrashLog.Note("Lossless Scaling", $"Start with every game: {(_settings.InGameControlsEnabled ? "On" : "Off")}{(choice is { } c ? $" (last choice: {(c ? "On" : "Off")})" : "")}");
+        if (choice is null && _settings.InGameControlsAsked) // answered on a build that didn't keep the choice: keep it now
+            OnceMarker.SetChoice(_services.DataDir, OnceMarker.InGameControls, _settings.InGameControlsEnabled);
+        if (choice is { } chosen && chosen != _settings.InGameControlsEnabled)
+        {
+            CrashLog.Note("Lossless Scaling", $"The settings file had lost the choice; back to {(chosen ? "On" : "Off")}");
+            _settings = _settings with { InGameControlsEnabled = chosen, InGameControlsAsked = true };
+            _ = _services.Settings.SaveAsync(_settings).ContinueWith(t => CrashLog.Write("Saving settings", t.Exception), TaskContinuationOptions.OnlyOnFaulted);
+        }
     }
 
     /// <summary>The launch the hotkey was last tried for (its start time), so it's pressed once per launch.</summary>
@@ -345,41 +371,6 @@ public sealed partial class MainWindow
             (_overlay ??= new()).Show(message, GameAtlas.Core.Notifications.ToastKind.Info, _settings.NotificationPosition, TimeSpan.FromSeconds(4));
         }
         catch (Exception ex) { CrashLog.Write("Overlay toast", ex); }
-    }
-
-    private FileSystemWatcher? _noticeWatcher;
-    private DateTimeOffset _lastNotice;
-
-    /// <summary>
-    /// #196: the background helper (no window of its own) leaves overlay-notice.json when Game Bar closes and frame
-    /// generation is about to start; Game Atlas shows it over the game.
-    /// </summary>
-    private void WatchOverlayNotices()
-    {
-        if (IsDemo) return;
-        try
-        {
-            var watcher = new FileSystemWatcher(_services.DataDir, OverlayNotice.FileName)
-            {
-                NotifyFilter = NotifyFilters.LastWrite | NotifyFilters.FileName | NotifyFilters.CreationTime,
-            };
-            void Changed(object? _, FileSystemEventArgs __) => _dispatcher.TryEnqueue(ShowOverlayNotice);
-            watcher.Changed += Changed;
-            watcher.Created += Changed;
-            watcher.Renamed += (_, _) => _dispatcher.TryEnqueue(ShowOverlayNotice);
-            watcher.EnableRaisingEvents = true;
-            _noticeWatcher = watcher;
-            Closed += (_, _) => watcher.Dispose();
-        }
-        catch (Exception ex) { CrashLog.Write("Overlay notices", ex); }
-    }
-
-    private void ShowOverlayNotice()
-    {
-        if (OverlayNotice.ReadFresh(Path.Combine(_services.DataDir, OverlayNotice.FileName), DateTimeOffset.Now) is not { } note) return;
-        if (note.At <= _lastNotice) return; // the watcher reports one write more than once
-        _lastNotice = note.At;
-        ShowOverGame(note.Message);
     }
 
     /// <summary>#127 → #126: a launch taught the exe of a game with frame generation on; written once the game closes.</summary>

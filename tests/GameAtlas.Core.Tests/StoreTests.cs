@@ -313,7 +313,7 @@ public class LibraryServiceTests
     [Fact]
     public async Task SettingsSaveWaitsOutAReaderAndOverlappingSavesAllLand()
     {
-        // A save while another program reads settings.json (the broker, a virus scan) used to be refused with "Access
+        // A save while another program reads settings.json (a virus scan) used to be refused with "Access
         // to the path is denied", and that ended Game Atlas. It now waits for the reader; saves and loads take turns.
         using var t = new TempDir();
         var file = System.IO.Path.Combine(t.Path, "settings.json");
@@ -340,25 +340,25 @@ public class LibraryServiceTests
     [Fact]
     public async Task SettingsLoadSeesAnotherWriter()
     {
-        // Game Atlas and the widget's broker share settings.json: one's save must not bring back the other's old copy.
+        // Another writer of settings.json: one's save must not bring back the other's old copy.
         using var t = new TempDir();
         var file = System.IO.Path.Combine(t.Path, "settings.json");
         var app = new SettingsStore(file);
-        var broker = new SettingsStore(file);
+        var other = new SettingsStore(file);
         await app.SaveAsync(new GameAtlasSettings());
-        var brokerCopy = await broker.LoadAsync();
-        Assert.False(brokerCopy.InGameControlsAsked);
+        var otherCopy = await other.LoadAsync();
+        Assert.False(otherCopy.InGameControlsAsked);
 
         await Task.Delay(30);
         await app.SaveAsync(await app.LoadAsync() with { InGameControlsAsked = true, LsSetupVersion = 1 });
-        var latest = await broker.LoadAsync();
+        var latest = await other.LoadAsync();
         Assert.True(latest.InGameControlsAsked);
         Assert.Equal(1, latest.LsSetupVersion);
 
         await Task.Delay(30);
-        await broker.SaveAsync(latest with { WidgetTipShown = true });
+        await other.SaveAsync(latest with { LsLegacyCleaned = true });
         var back = await app.LoadAsync();
-        Assert.True(back.WidgetTipShown);
+        Assert.True(back.LsLegacyCleaned);
         Assert.True(back.InGameControlsAsked);
     }
 }

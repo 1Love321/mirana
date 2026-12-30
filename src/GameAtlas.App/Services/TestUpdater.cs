@@ -84,7 +84,7 @@ public static class TestUpdater
     }
 
     /// <summary>
-    /// Asks Windows to install the package as an update. Windows closes Game Atlas (and its widget and broker) to
+    /// Asks Windows to install the package as an update. Windows closes Game Atlas to
     /// install it, then opens it again because it's registered for restart. Returns only when the install didn't
     /// happen; the text says why.
     /// </summary>

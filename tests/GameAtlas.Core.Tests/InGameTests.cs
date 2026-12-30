@@ -295,11 +295,11 @@ public class InGameTests
     // ---- Improvements ---------------------------------------------------------------------------------------------------
 
     [Fact]
-    public void Improvements_are_the_widgets_rows_without_save_and_tuning()
+    public void Improvements_are_the_games_rows_under_two_headings()
     {
-        var model = new WidgetModel("Hades", null, antiCheat: false);
+        var model = new ImprovementsModel("Hades", null, antiCheat: false);
         var rows = DrawerImprovements.Rows(model);
-        Assert.Equal(model.Rows.Select(r => r.Id).Where(i => i is not ("save" or "tuning")), rows.Select(r => r.Row.Id));
+        Assert.Equal(model.Rows.Select(r => r.Id), rows.Select(r => r.Row.Id));
         Assert.Equal(DrawerImprovements.FrameGeneration, rows[0].Section);
         Assert.Contains(rows, r => r.Section == DrawerImprovements.Scaling);
     }
@@ -308,8 +308,8 @@ public class InGameTests
     public void A_change_keeps_the_anti_cheat_answer_and_delay()
     {
         var previous = FrameGenSettings.Defaults with { AntiCheat = AntiCheatSetting.No, AutoScaleDelay = 4 };
-        var model = new WidgetModel("Hades", previous, antiCheat: false);
-        model.Press(WidgetModel.FrameGenId);
+        var model = new ImprovementsModel("Hades", previous, antiCheat: false);
+        model.Press(ImprovementsModel.FrameGenId);
         var stored = DrawerImprovements.ToStore(model, previous);
         Assert.True(stored.IsOn);
         Assert.Equal((AntiCheatSetting.No, 4), (stored.AntiCheat, stored.AutoScaleDelay));

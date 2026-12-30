@@ -25,8 +25,7 @@ public static class LsFilter
     public static string? For(string gameId, IReadOnlyDictionary<string, ResolvedExe> exes, IEnumerable<string>? extraGeneric = null) =>
         For(gameId, exes.GetValueOrDefault(gameId), exes, extraGeneric);
 
-    /// <summary>As above, with the game's exe given (the broker's, just learned at this launch).</summary>
-    public static string? For(string gameId, ResolvedExe? exe, IReadOnlyDictionary<string, ResolvedExe> exes, IEnumerable<string>? extraGeneric = null)
+    private static string? For(string gameId, ResolvedExe? exe, IReadOnlyDictionary<string, ResolvedExe> exes, IEnumerable<string>? extraGeneric = null)
     {
         if (exe is null) return null;
         var shared = exes.Any(kv => kv.Key != gameId && kv.Value.Name.Equals(exe.Name, StringComparison.OrdinalIgnoreCase));

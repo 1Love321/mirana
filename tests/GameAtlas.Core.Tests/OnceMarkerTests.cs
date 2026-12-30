@@ -4,7 +4,7 @@ using Xunit;
 
 namespace GameAtlas.Core.Tests;
 
-/// <summary>#211: the in-game controls card and the LS setup offer show once per install, whatever happens to settings.json.</summary>
+/// <summary>#211: a once-only prompt shows once per install, whatever happens to settings.json.</summary>
 public class OnceMarkerTests
 {
     private static readonly DateTimeOffset Now = new(2026, 12, 9, 10, 0, 0, TimeSpan.Zero);
@@ -68,7 +68,7 @@ public class OnceMarkerTests
         var stale = await new SettingsStore(file).LoadAsync(); // another process read it before the answer
         await app.SaveAsync(await app.LoadAsync() with { InGameControlsAsked = true });
         OnceMarker.Set(dir.Path, OnceMarker.InGameControls, Now);
-        await new SettingsStore(file).SaveAsync(stale with { WidgetTipShown = true }); // and saved its old copy back
+        await new SettingsStore(file).SaveAsync(stale with { LsLegacyCleaned = true }); // and saved its old copy back
 
         var next = await new SettingsStore(file).LoadAsync(); // the next start
         Assert.False(next.InGameControlsAsked);

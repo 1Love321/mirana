@@ -28,7 +28,7 @@ public sealed partial class SettingsView : UserControl, IInputView
         new("Library", "\uF0E2", "Stores, sync and Other platforms.", ["Library", "Other platforms", "Your launchers", "Good to know"]),
         new("Appearance", "\uE790", "Home screen, artwork, text and motion.", ["Home screen", "Artwork", "Text & motion", "Accessibility"], KeepFirstHeader: true),
         new("For You", "\uE734", "Suggestions, release reminders and where For You's numbers come from. Worked out on this handheld.", ["For You", "Data sources"]),
-        new("Game improvements", "\uE7F4", "Game Bar controls and frame generation, set per game.", ["Game improvements", "Frame Generation"]),
+        new("Game improvements", "\uE7F4", "Frame generation and scaling, set per game and changed while you play.", ["Game improvements", "Frame Generation"]),
         new("System", "\uE713", "Controls, sounds, notifications, start-up and the small print.",
             ["Controls", "Sounds", "Notifications", "Start-up and crash reports", "About Game Atlas", "Exit"], KeepFirstHeader: true),
         new("Updates", "\uE72C", "Game Atlas, Windows and drivers. Nothing installs or restarts unless you choose it.",
@@ -1032,7 +1032,7 @@ public sealed partial class SettingsView : UserControl, IInputView
                 Detail = "Demo only. Game options as it opens when you come back while a game is still running.",
                 Activate = () => NowPlayingPreviewRequested?.Invoke(),
             };
-        foreach (var row in InGameControlsRows(s)) yield return row;
+        foreach (var row in GameImprovementsRows(library)) yield return row;
         foreach (var row in FrameGenRows(s)) yield return row;
 
         yield return new OptionRow("startup", "Start Game Atlas when Windows starts")

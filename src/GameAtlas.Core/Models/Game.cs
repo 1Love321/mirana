@@ -257,9 +257,13 @@ public sealed record GameAtlasSettings
     public bool LsLegacyCleaned { get; set; }
     /// <summary>Hidden developer setting (#124): write LS settings on an untested LS version.</summary>
     public bool LsAllowUntested { get; set; }
-    /// <summary>In-game controls: the Game Bar widget may change frame generation (#171). Off until the player says yes.</summary>
+    /// <summary>
+    /// Settings › Game improvements › Start Lossless Scaling with every game (#241): it starts hidden at Play, so frame
+    /// generation can be turned on from the pause screen without waiting for it. The name is from when it also turned
+    /// the Game Bar widget on (#171, removed in #378), so the player's choice is kept.
+    /// </summary>
     public bool InGameControlsEnabled { get; set; }
-    /// <summary>"Turn on in-game controls?" was shown and answered (#171): never asked again.</summary>
+    /// <summary><see cref="InGameControlsEnabled"/> was answered at least once.</summary>
     public bool InGameControlsAsked { get; set; }
     /// <summary>
     /// #261: the Beta Terms version the player agreed to on first launch (e.g. "beta-1.0"). Once set, the first-run
@@ -270,14 +274,10 @@ public sealed record GameAtlasSettings
     public DateTimeOffset? TermsAcceptedAt { get; set; }
     /// <summary>#261: the Game Atlas version the player agreed in.</summary>
     public string? TermsAcceptedAppVersion { get; set; }
-    /// <summary>The widget's one-time tip about getting it back once closed was dismissed (#169).</summary>
-    public bool WidgetTipShown { get; set; }
     /// <summary>#306: Settings › Other platforms: each launcher (program + platform + game folder), in the order added.</summary>
     public List<OtherPlatforms.Launcher> Launchers { get; set; } = [];
     /// <summary>#308: the disc last played of each game with several discs (0-based), by game id. A plays it.</summary>
     public Dictionary<string, int> LastDisc { get; set; } = [];
-    /// <summary>#304: the widget's tab used last ("ls" or "image"); it opens there next time.</summary>
-    public string? WidgetTab { get; set; }
     /// <summary>How strongly the home screen's backdrop fades into the UI at the edges.</summary>
     public VignetteStrength Vignette { get; set; } = VignetteStrength.Subtle;
     /// <summary>Text size: 1.0, 1.25 or 1.5 (#17).</summary>

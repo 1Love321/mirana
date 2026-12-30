@@ -65,7 +65,6 @@
                 <views:SearchView x:Name="Search" Visibility="Collapsed" />
                 <views:CrashReportView x:Name="CrashReport" Visibility="Collapsed" />
                 <views:TuningView x:Name="TuningPage" Visibility="Collapsed" />
-                <views:InGameControlsView x:Name="InGameControls" Visibility="Collapsed" />
             </Grid>
 
             <!-- #382: the sidebar, over the page and beside its content; the page and the top bar dim while it's open. -->

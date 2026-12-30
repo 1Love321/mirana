@@ -29,30 +29,18 @@ public sealed partial class SettingsView
     /// <summary>Demo only: Game options opened on the frame generation panel.</summary>
     public event Action? FrameGenPreviewRequested;
 
-    /// <summary>Settings › Game improvements › In-game controls (#171): on or off.</summary>
-    public event Action<bool>? InGameControlsToggled;
-    /// <summary>Demo only: the #171 card, asking (false) or on (true), for screenshots.</summary>
-    public event Action<bool>? InGameControlsPreviewRequested;
+    /// <summary>Settings › Game improvements › Start Lossless Scaling with every game (#241): on or off.</summary>
+    public event Action<bool>? LsWithEveryGameToggled;
 
-    /// <summary>Settings › Game improvements (#171): the Game Bar widget (#163).</summary>
-    private IEnumerable<OptionRow> InGameControlsRows(GameAtlasSettings s)
+    /// <summary>Settings › Game improvements: where to change them while playing (#379).</summary>
+    private static IEnumerable<OptionRow> GameImprovementsRows(bool libraryButton)
     {
         const string section = "Game improvements";
-        yield return new OptionRow("in-game-controls", "In-game controls")
+        yield return new OptionRow("improvements-while-playing", "While you play: the pause screen")
         {
             Section = section, Glyph = "\uE7FC",
-            Value = s.InGameControlsEnabled ? "On" : "Off",
-            Detail = s.InGameControlsEnabled
-                ? "Change frame generation without leaving your game: press the Xbox button, then pick Game Atlas in Game Bar."
-                : "Off: the Game Atlas widget in Game Bar says so, and changes nothing.",
-            Help = "Turning this on sets up Lossless Scaling to run hidden, if it isn't already. Windows asks for permission once.",
-            Activate = () => InGameControlsToggled?.Invoke(!s.InGameControlsEnabled),
-        };
-        yield return new OptionRow("in-game-controls-find", "Where to find it")
-        {
-            Section = section, Glyph = "\uE946",
-            Detail = "Start a game, press the Xbox button to open Game Bar, and pick Game Atlas near the top of the list. " +
-                "If you close the widget, it moves down the list: get it back in Game Bar Settings › Widgets.",
+            Detail = (libraryButton ? "Press Library, or hold View and Menu for half a second" : "Hold View and Menu (Create and Options on PlayStation) for half a second")
+                + ", in a game started from Game Atlas. Change its frame generation and scaling there, then Resume game.",
         };
         // #337: Auto SR is Windows' own, set per game in Windows' Graphics settings; shown only where it's supported.
         if (GameAtlas.Core.Ai.AutoSr.Supported(App.Services.Device.Value.HandheldName))
@@ -62,19 +50,6 @@ public sealed partial class SettingsView
                 Detail = "Windows can upscale games with the AI chip. Opens Windows' Graphics settings, where each game is set.",
                 Activate = () => _ = Windows.System.Launcher.LaunchUriAsync(new Uri(GameAtlas.Core.Ai.AutoSr.SettingsUri)),
             };
-        if (App.Services.Analytics.Demo is not null)
-        {
-            yield return new OptionRow("preview-igc-ask", "Preview: Turn on in-game controls?")
-            {
-                Section = section, Detail = "Demo only. The question Game Atlas asks once (#171).",
-                Activate = () => InGameControlsPreviewRequested?.Invoke(false),
-            };
-            yield return new OptionRow("preview-igc-on", "Preview: In-game controls are on")
-            {
-                Section = section, Detail = "Demo only. What Turn on shows (#171).",
-                Activate = () => InGameControlsPreviewRequested?.Invoke(true),
-            };
-        }
     }
 
     public void SetLossless(LsStatus status, DateTime? restoreFrom, bool busy)
@@ -140,6 +115,16 @@ public sealed partial class SettingsView
                 break;
         }
 
+        if (ls.Install is not null && !ls.Corrupt)
+            yield return new OptionRow("ls-every-game", "Start Lossless Scaling with every game")
+            {
+                Section = section, Glyph = "\uE768", Value = OnOff(s.InGameControlsEnabled),
+                Detail = s.InGameControlsEnabled
+                    ? "It starts hidden when you press Play, so frame generation turned on from the pause screen doesn't wait for it."
+                    : "Only games with frame generation on start it. Turned on from the pause screen, it takes a few seconds longer the first time.",
+                Activate = () => LsWithEveryGameToggled?.Invoke(!s.InGameControlsEnabled),
+                Adjust = _ => LsWithEveryGameToggled?.Invoke(!s.InGameControlsEnabled),
+            };
         if (ls.Install is not null && s.LsSetupVersion > 0)
             yield return new OptionRow("ls-remove", "Remove the Lossless Scaling setup")
             {

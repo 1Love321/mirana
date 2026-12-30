@@ -187,7 +187,7 @@ public sealed partial class PauseView : UserControl, IShowsImprovements
         RenderRows();
     }
 
-    private WidgetRow? RowOf(string key) => _state.Rows.Where(r => r.Row.Id == key).Select(r => r.Row).FirstOrDefault();
+    private ImprovementRow? RowOf(string key) => _state.Rows.Where(r => r.Row.Id == key).Select(r => r.Row).FirstOrDefault();
 
     private void Press(string key, Func<bool> down)
     {
@@ -430,7 +430,7 @@ public sealed partial class PauseView : UserControl, IShowsImprovements
         return bar;
     }
 
-    private FrameworkElement ValueRow(WidgetRow r)
+    private FrameworkElement ValueRow(ImprovementRow r)
     {
         var focused = _keys.Count == _index;
         var row = new Grid { ColumnSpacing = K(14), MinHeight = K(58), Opacity = r.Dimmed || r.ReadOnly ? 0.6 : 1 };

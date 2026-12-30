@@ -22,6 +22,15 @@ public class StoreCapabilityTests
     }
 
     [Fact]
+    public void The_manifest_has_no_game_bar_widget()
+    {
+        var manifest = File.ReadAllText(Path.Combine(Src(), "GameAtlas.App", "Package.appxmanifest"));
+        foreach (var gone in new[] { "gameBar", "gamebarwidget", "XboxGameBar", "fullTrustProcess", "appService", "VCLibs" }) // #378
+            Assert.DoesNotContain(gone, manifest, StringComparison.OrdinalIgnoreCase);
+        Assert.Contains("windows.gamingApp", manifest);
+    }
+
+    [Fact]
     public void Only_the_test_builds_updater_uses_the_package_manager()
     {
         var users = Directory.EnumerateFiles(Src(), "*.cs", SearchOption.AllDirectories)

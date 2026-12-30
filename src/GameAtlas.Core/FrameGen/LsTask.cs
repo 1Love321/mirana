@@ -23,7 +23,7 @@ namespace GameAtlas.Core.FrameGen;
 /// </para>
 /// <para>
 /// Setup 4 (#241): mid-game the last window in front is Game Bar, not the game, and once Game Bar closed nothing gave
-/// the game its focus back (LS's small window stayed over it). The broker now writes the game's window to
+/// the game its focus back (LS's small window stayed over it). Game Atlas writes the game's window to
 /// <see cref="FocusFileName"/> in Game Atlas's data folder before it starts LS; the script reads it (a number and
 /// nothing else, written in the last 30 s), waits until Game Bar is no longer in front, and if LS, Game Bar or nothing
 /// has the front then, gives it to the game.
@@ -103,7 +103,7 @@ public static class LsTask
             "$running = Get-Process -Name 'LosslessScaling' -ErrorAction SilentlyContinue",
             "if ($running) { $running | Stop-Process -Force; exit 0 }",
             "Add-Type -Namespace GameAtlas -Name Win -MemberDefinition '[DllImport(\"user32.dll\")] public static extern System.IntPtr GetForegroundWindow(); [DllImport(\"user32.dll\")] public static extern bool SetForegroundWindow(System.IntPtr h); [DllImport(\"user32.dll\")] public static extern bool ShowWindowAsync(System.IntPtr h, int cmd); [DllImport(\"user32.dll\")] public static extern bool IsIconic(System.IntPtr h); [DllImport(\"user32.dll\")] public static extern bool IsWindow(System.IntPtr h); [DllImport(\"user32.dll\")] public static extern void keybd_event(byte k, byte s, uint f, System.UIntPtr e); [DllImport(\"user32.dll\")] public static extern uint GetWindowThreadProcessId(System.IntPtr h, out uint p);'",
-            // #241: the game the broker named, if it named one in the last 30 s. Only a number is read from the file.
+            // #241: the game Game Atlas named, if it named one in the last 30 s. Only a number is read from the file.
             "$game = [IntPtr]::Zero",
             "if ($focusFile -and (Test-Path -LiteralPath $focusFile)) {",
             "  $item = Get-Item -LiteralPath $focusFile",

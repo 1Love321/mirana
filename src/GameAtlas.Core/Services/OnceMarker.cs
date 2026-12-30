@@ -1,15 +1,18 @@
 namespace GameAtlas.Core.Services;
 
 /// <summary>
-/// Prompts Game Atlas shows only once per install (#211): the in-game controls card, the Lossless Scaling setup
-/// offer. The answer is kept twice: in settings.json, and as a small file of its own in the data folder's "once"
+/// Prompts Game Atlas shows only once per install (#211): the Lossless Scaling setup offer, the note that
+/// the Game Bar widget is gone. The answer is kept twice: in settings.json, and as a small file of its own in the data folder's "once"
 /// folder, written straight away. A settings save that fails, or another process saving an older copy of
 /// settings.json, can lose the flag in the settings file but not the marker, so the prompt stays answered.
 /// Uninstalling removes the data folder, and with it every marker: a fresh install asks again.
 /// </summary>
 public static class OnceMarker
 {
+    /// <summary>Beside it, the choice for Start Lossless Scaling with every game (#214). Once also the in-game controls card (#171).</summary>
     public const string InGameControls = "in-game-controls";
+    /// <summary>#378: the note that the Game Bar widget is gone.</summary>
+    public const string WidgetGone = "widget-gone";
     public const string LsSetup = "ls-setup";
     /// <summary>#289: the Beta Terms agreed to, kept beside settings.json so a settings file that lost it gets it back.</summary>
     public const string BetaTerms = "beta-terms";
@@ -57,7 +60,7 @@ public static class OnceMarker
     private static string ChoicePath(string dataDir, string key) => Path.Combine(dataDir, "once", key + ".choice");
 
     /// <summary>
-    /// #214: the player's last answer to the prompt (In-game controls on or off), kept beside the marker so a settings
+    /// #214: the player's last answer to the prompt (Start Lossless Scaling with every game, on or off), kept beside the marker so a settings
     /// file that lost it gets it back. Null if never answered or unreadable.
     /// </summary>
     public static bool? Choice(string dataDir, string key)

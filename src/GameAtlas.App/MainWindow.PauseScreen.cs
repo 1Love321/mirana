@@ -30,7 +30,7 @@ public sealed partial class MainWindow
         PauseScreen.ResumeRequested += () => _ = ResumeFromPauseAsync("Resume");
         PauseScreen.QuitRequested += () => { if (_paused is { } p) _ = QuitGameAsync(p.Game, 0); };
         PauseScreen.Adjusted += (id, by) => DrawerChange(m => m.Adjust(id, by));
-        PauseScreen.Pressed += id => DrawerChange(m => m.Press(id) == WidgetPress.Changed);
+        PauseScreen.Pressed += id => DrawerChange(m => m.Press(id) == ImprovementPress.Changed);
         PauseScreen.HoldConfirmed += () => DrawerChange(m => m.ConfirmHold());
         PauseScreen.Sound += sound => _services.Sounds.Play(sound);
         _holds!.Shortcut += s => _ = OnShortcutAsync(s);
@@ -295,7 +295,7 @@ public sealed partial class MainWindow
         await LoadDrawerImprovementsAsync(game, null);
         if (_paused is not null || _drawerModel is not { } model) return; // the pause screen opened meanwhile
         var message = ImprovementsMessage(game);
-        var theirs = message.State == WidgetState.UserProfile; // the player's own profile: only switched, never changed
+        var theirs = message.State == ImprovementState.UserProfile; // the player's own profile: only switched, never changed
         var no = Ls.Status.Install is null || !message.ShowsControls && !theirs
             ? (string.IsNullOrEmpty(message.Title) ? "Lossless Scaling isn't set up" : $"Lossless Scaling: {message.Title}")
             : on && model.AntiCheat ? "This game has anti-cheat: frame generation stays off"
@@ -317,7 +317,7 @@ public sealed partial class MainWindow
         }
         else
         {
-            if (model.Current.IsOn != on && model.Adjust(WidgetModel.FrameGenId, on ? 1 : -1))
+            if (model.Current.IsOn != on && model.Adjust(ImprovementsModel.FrameGenId, on ? 1 : -1))
             {
                 _drawerPending = true;
                 await StoreImprovementsAsync(game, model);

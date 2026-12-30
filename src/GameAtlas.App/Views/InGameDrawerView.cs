@@ -13,12 +13,12 @@ using Windows.UI;
 
 namespace GameAtlas.App.Views;
 
-/// <summary>What the Improvements tab shows: the widget's rows, a message in their place or above them, and the line under them.</summary>
-public sealed record DrawerImprovementsState(IReadOnlyList<(string Section, WidgetRow Row)> Rows, string? Title, string? Message, string Footer);
+/// <summary>What the Improvements tab shows: the game's rows, a message in their place or above them, and the line under them.</summary>
+public sealed record DrawerImprovementsState(IReadOnlyList<(string Section, ImprovementRow Row)> Rows, string? Title, string? Message, string Footer);
 
 /// <summary>
 /// #367-#370: the drawer over the running game: its art, then two tabs with LB/RB. Game has the session's clock, Resume
-/// (focused first, so a stray A only goes back), Minimise and Quit, which has to be held. Improvements has the widget's
+/// (focused first, so a stray A only goes back), Minimise and Quit, which has to be held. Improvements has the game's
 /// rows. B closes. The clock only ticks while it's open. Built in code.
 /// </summary>
 public sealed partial class InGameDrawerView : UserControl, IShowsImprovements
@@ -139,7 +139,7 @@ public sealed partial class InGameDrawerView : UserControl, IShowsImprovements
         }
     }
 
-    private WidgetRow? RowOf(string key) => _state.Rows.Where(r => r.Row.Id == key).Select(r => r.Row).FirstOrDefault();
+    private ImprovementRow? RowOf(string key) => _state.Rows.Where(r => r.Row.Id == key).Select(r => r.Row).FirstOrDefault();
 
     private void Press(string key, Func<bool> down)
     {
@@ -295,7 +295,7 @@ public sealed partial class InGameDrawerView : UserControl, IShowsImprovements
         _body.Children.Add(footer);
     }
 
-    private FrameworkElement ValueRow(WidgetRow r)
+    private FrameworkElement ValueRow(ImprovementRow r)
     {
         var focused = _keys.Count == _index;
         var row = new Grid { ColumnSpacing = K(12), MinHeight = K(48), Opacity = r.Dimmed || r.ReadOnly ? 0.6 : 1 };
