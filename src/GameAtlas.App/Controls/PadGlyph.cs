@@ -103,8 +103,8 @@ public static class PadGlyph
     {
         var ink = onAccent ? Accent.Line : Dark;
         var label = PadGlyphs.Label(family, button);
-        UIElement content = family == PadFamily.Xbox && button == "⧉"
-            ? new FontIcon { Glyph = "\uE8A9", FontSize = Math.Round(size * 0.5), Foreground = new SolidColorBrush(ink) }
+        UIElement content = family == PadFamily.Xbox && button is ("⧉" or "☰")
+            ? new FontIcon { Glyph = button == "☰" ? "\uE700" : "\uE8A9", FontSize = Math.Round(size * 0.5), Foreground = new SolidColorBrush(ink) }
             : new TextBlock
             {
                 Text = label, FontFamily = TypeScale.UiFont, FontSize = Math.Round(size * 0.54),

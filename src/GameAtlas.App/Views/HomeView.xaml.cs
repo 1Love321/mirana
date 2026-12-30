@@ -25,7 +25,7 @@ public enum HomeAction { Play, Options }
 /// (RB), the drawers hold device and game settings, and Y searches.
 /// Everything is sized from the window on resize only.
 /// </summary>
-public sealed partial class HomeView : UserControl, IInputView
+public sealed partial class HomeView : UserControl, IInputView, IGameMenuPage
 {
     private enum Zone { Row, Actions }
 
@@ -65,6 +65,9 @@ public sealed partial class HomeView : UserControl, IInputView
     public event Action<DockAction>? DockRequested;
     /// <summary>Game options (launch options, artwork, details match, the full description).</summary>
     public event Action<Game>? OptionsRequested;
+    /// <summary>#448: a right-click or a long press on a game: its short menu.</summary>
+    public event Action<Game>? MenuRequested;
+    public Game? MenuGame => _games.Count > 0 ? Selected : null;
     /// <summary>Y: search the library.</summary>
     public event Action? SearchRequested;
     /// <summary>The highlighted game changed (null when there are no games).</summary>
@@ -351,7 +354,7 @@ public sealed partial class HomeView : UserControl, IInputView
         var tile = new GameTile
         {
             FocusScale = FocusScale, Width = _tile, Height = _tileH, DecodeWidth = (int)_tile,
-            Shape = TileShape.Poster,
+            Shape = TileShape.Poster, DimsUnselected = true, // #461
             ShowStoreIcon = App.Services.CurrentSettings.StoreIconsOnHome, // #309
         };
         tile.TranslationTransition = new Vector3Transition { Duration = Motion.Focus };
@@ -363,7 +366,7 @@ public sealed partial class HomeView : UserControl, IInputView
             else { _index = index; _zone = Zone.Row; UpdateSelection(); }
         };
         // #292: the mouse moves the focus (only after it moved, never as the row slides under a still pointer);
-        // right-click opens Game options for that game.
+        // right-click (or a long press) opens the game menu.
         tile.PointerEntered += (_, e) =>
         {
             if (e.Pointer.PointerDeviceType != Microsoft.UI.Input.PointerDeviceType.Mouse || !PointerCursor.MovedLast) return;
@@ -377,7 +380,7 @@ public sealed partial class HomeView : UserControl, IInputView
             e.Handled = true;
             if (index != _index || _zone != Zone.Row) { _index = index; _zone = Zone.Row; UpdateSelection(); }
             App.Services.Sounds.Play(UiSound.Open);
-            OptionsRequested?.Invoke(game);
+            MenuRequested?.Invoke(game);
         };
         _tiles.Add(tile);
         Track.Children.Add(tile);
@@ -695,7 +698,7 @@ public sealed partial class HomeView : UserControl, IInputView
         // the buttons say so and can be tapped.
         if (!IsStage || Selected is not { } game) return;
         Actions.Children.Add(StageButton("A", game.IsInstalled ? "Play" : "Install", primary: true, () => LaunchRequested?.Invoke(game)));
-        Actions.Children.Add(StageButton("X", "Options", primary: false, () => OptionsRequested?.Invoke(game)));
+        Actions.Children.Add(StageButton("X", "Game page", primary: false, () => OptionsRequested?.Invoke(game)));
         Actions.Visibility = Visibility.Visible;
     }
 
@@ -855,7 +858,7 @@ public sealed partial class HomeView : UserControl, IInputView
         catch (Exception ex) { CrashLog.Write("Details stagger", ex); }
     }
 
-    /// <summary>#19, #164: ≡ Menu · Y Search · X Game options · A Play.</summary>
+    /// <summary>#19, #164: ☰ Menu · Y Search · X Game page · A Play.</summary>
     private void UpdateHints()
     {
         if (_games.Count == 0) { Hints.SetHints(); return; }
@@ -865,9 +868,9 @@ public sealed partial class HomeView : UserControl, IInputView
             // Not-installed games: A installs (#95).
             // #307: a game from Other platforms names its program first.
             case Zone.Row when Selected?.Other is { } other: Hints.SetHints(("", GameAtlas.Core.OtherPlatforms.OtherPlatformsLibrary.OpensWith(other)),
-                ("Y", "Search"), ("X", "Game options"), ("A", "Play")); break;
+                ("☰", "Menu"), ("Y", "Search"), ("X", "Game page"), ("A", "Play")); break;
             // #382: on the first game, ◀ opens the sidebar.
-            default: Hints.SetHints((IsWall ? _wallIndex % WallColumns == 0 : _index == 0) ? ("◀", "Sidebar") : ("", ""), ("Y", "Search"), ("X", "Game options"),
+            default: Hints.SetHints((IsWall ? _wallIndex % WallColumns == 0 : _index == 0) ? ("◀", "Sidebar") : ("", ""), ("☰", "Menu"), ("Y", "Search"), ("X", "Game page"),
                 ("A", Selected is { IsInstalled: false } ? "Install" : "Play")); break;
         }
     }

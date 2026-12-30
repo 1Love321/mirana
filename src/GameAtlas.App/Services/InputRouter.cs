@@ -6,7 +6,7 @@ using VirtualKey = Windows.System.VirtualKey;
 
 namespace GameAtlas.App.Services;
 
-public enum GameAction { Up, Down, Left, Right, A, B, X, Y, LB, RB, View, LT, RT } // #294: no Menu: ☰ does nothing
+public enum GameAction { Up, Down, Left, Right, A, B, X, Y, LB, RB, View, LT, RT } // ☰ is MenuPressed
 
 /// <summary>
 /// Turns gamepad and keyboard input into <see cref="GameAction"/>s.
@@ -47,7 +47,7 @@ public sealed class InputRouter
     /// </summary>
     public static bool IsRepeat { get; private set; }
 
-    /// <summary>#372: ☰ (Options, Plus) pressed. Only the collection name keyboard uses it, to create; elsewhere it does nothing (#294).</summary>
+    /// <summary>#448: ☰ (Options, Plus) or M pressed: the game menu on the focused game; in the collection name keyboard it creates.</summary>
     public event Action? MenuPressed;
     private bool _menuDown;
 
@@ -160,6 +160,7 @@ public sealed class InputRouter
     {
         _windowActive = active;
         _held.Clear();
+        _menuDown = active; // still held from View + Menu in a game: it counts only once it has been let go
         UpdateTimer();
     }
 
@@ -178,7 +179,7 @@ public sealed class InputRouter
         {
             if (Read(pad) is not { } r) continue;
             foreach (var control in r.Pressed)
-                if (control != PadControl.Menu) pressed.Add(Map(control)); // #294: ☰ (Options, Plus) is no GameAction
+                if (control != PadControl.Menu) pressed.Add(Map(control)); // ☰ has its own event
                 else menu = true;
             if (r.LeftX < -Deadzone) pressed.Add(GameAction.Left);
             if (r.LeftX > Deadzone) pressed.Add(GameAction.Right);
@@ -200,7 +201,7 @@ public sealed class InputRouter
             if (stickBefore != ControllerGlyphs.Mode) PointerCursor.KeyOrButton();
         }
 
-        if (menu && !_menuDown && _capture is null) MenuPressed?.Invoke();
+        if (menu && !_menuDown && _capture is null && _clock.ElapsedMilliseconds >= _ignoreUntil) MenuPressed?.Invoke();
         _menuDown = menu;
 
         var now = _clock.ElapsedMilliseconds;
@@ -238,7 +239,7 @@ public sealed class InputRouter
     }
 
     /// <summary>
-    /// #292: the keyboard. Arrows or WASD move; Enter or Space = A; Esc or Backspace = B; F = X (Game options);
+    /// #292: the keyboard. Arrows or WASD move; Enter or Space = A; Esc or Backspace = B; F = X (the game page); M = ☰ (the game menu);
     /// Ctrl+F or / = Y (Search); Q/E = LB/RB; Z/C = LT/RT; the backquote key = View; Ctrl+, = Settings; Page Up and
     /// Page Down scroll. The X and Y letter keys and Tab do nothing. Returns true when the key was handled.
     /// </summary>
@@ -258,6 +259,7 @@ public sealed class InputRouter
             return false;
         }
         if (key is VirtualKey.PageUp or VirtualKey.PageDown) { ScrollRequested?.Invoke(key == VirtualKey.PageUp ? -1 : 1); return true; }
+        if (key is VirtualKey.M or VirtualKey.Application && _capture is null) { if (!repeat) MenuPressed?.Invoke(); return true; }
         if (Action(key) is not { } action) return false;
         Raise(action, repeat);
         return true;

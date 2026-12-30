@@ -212,6 +212,7 @@ public sealed partial class HomeView
         {
             FocusScale = FocusScale, Width = _wallTile, Height = WallTileHeight, DecodeWidth = (int)_wallTile,
             Shape = TileShape.Poster,
+            DimsUnselected = true, // #461
             ShowStoreIcon = App.Services.CurrentSettings.StoreIconsOnHome, // #309
         };
         tile.SetGame(game);
@@ -233,7 +234,7 @@ public sealed partial class HomeView
             e.Handled = true;
             if (index != _wallIndex) { _wallIndex = index; UpdateSelection(scroll: false); }
             App.Services.Sounds.Play(UiSound.Open);
-            OptionsRequested?.Invoke(game);
+            MenuRequested?.Invoke(game);
         };
         _wallTiles.Add(tile);
         WallCanvas.Children.Add(tile);

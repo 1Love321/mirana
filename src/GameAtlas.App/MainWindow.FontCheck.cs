@@ -60,7 +60,7 @@ public sealed partial class MainWindow
                 {
                     OpenGameOptions(game);
                     await Task.Delay(900);
-                    misses += Check(report, name, "Game options");
+                    misses += Check(report, name, "Game page");
                     CloseGameOptions();
                     await Task.Delay(400);
                 }

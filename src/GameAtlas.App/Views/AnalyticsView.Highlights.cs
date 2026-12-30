@@ -129,7 +129,7 @@ public sealed partial class AnalyticsView
                 empty.Children.Add(Plain("Tell us what you like", 26));
                 var need = Math.Max(1, Recommender.MinQualifying - Shelves.Qualifying);
                 empty.Children.Add(Muted($"Suggestions start from games you've played for 2 hours or beaten. Pin {need} more " +
-                    $"{(need == 1 ? "favourite" : "favourites")} in the Library (Game options › Favourite), or keep playing, and they'll show up here.", 19));
+                    $"{(need == 1 ? "favourite" : "favourites")} in the Library (Menu on a game › Add to favourites), or keep playing, and they'll show up here.", 19));
             }
             empty.Children.Add(Muted("Worked out on this handheld. Your play history never leaves it.", 17));
             content = empty;

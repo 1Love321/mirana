@@ -33,7 +33,7 @@ Best on a device that had Epic or GOG games in Game Atlas, with one of them a fa
 1. Open Game Atlas and wait on Home. **Check:** when the first sync is done, the Epic and GOG games are gone from Home, Library, Search and For You.
 2. **Check:** one message, with both stores' logos: "These stores aren't supported for now. Your games are still installed." **A** or **B** closes it.
    Start Game Atlas again. **Check:** it doesn't come back. On a device that never had those games it doesn't show at all.
-3. **Settings › Accounts.** **Check:** only Steam and Xbox. **Library**, press **Left** twice for the categories. **Check:** no Epic or GOG.
+3. **Settings › Accounts.** **Check:** only Steam and Xbox. **Library**, press **Left**, then **A** on Library for the categories. **Check:** no Epic or GOG.
 4. **Library › Installed › Add a game**, pick the program of one of those games. **Check:** two steps (program, details), then **Add**; it shows a card with its name
    and starts with **A**. **Game options › Edit details** and **Remove** still work.
 5. **Check:** Epic's and GOG's own apps still have the games.
@@ -89,6 +89,39 @@ This replaces DF. Tile spacing is gone.
 
 Steps further down about Tile spacing, frame generation, scaling, View + RB, Settings › Game improvements, Lossless Scaling, SteamGridDB, Change artwork, Wrong game?,
 square artwork, Epic and GOG no longer apply.
+
+### DT. The Library: covers and genres (#383)
+This replaces DE and CO. Stay online for a few minutes first, so the genres of your games are known.
+1. **Library.** **Check:** only covers, no names under them. Above them one row of icons, level with the clock, and beside it "All genres". Nothing touches the clock.
+2. **Up** from the first row. **Check:** the focus is on an icon, with a white ring; **Left/Right** change the name beside them. **A** shows only that genre: the icon is
+   filled and the focus stays on it. **Down** or **B** goes to the games.
+3. **Hold Up** from far down. **Check:** it stops at the first row of games. Press **Up** again for the genres. **Left** from the first icon goes to the sidebar.
+4. **Left** from the first column, then **A** on Library (or tap the name beside the icons). **Check:** a menu opens beside the sidebar: **Sort**, the categories with their
+   number of games, Not played / In progress / Beaten, the stores as logos, your collections, **Update all** when there are updates, and **New collection**.
+5. **A** on **Sort**. **Check:** the order changes and the menu stays. **A** on a category. **Check:** the menu closes and its games show; a genre you chose stays chosen
+   (or goes back to All genres when that category has no such games). **B** closes the menu without a change.
+6. **X** on one of your collections in the menu. **Check:** Edit collection. Then **B**. **Check:** you're back in the menu, on the same row.
+7. **LT / RT** do nothing in the Library now.
+
+### DU. Menu, Y and X on a game (#448)
+1. On **Home**, in the **Library** and on a **Search** result, press **Menu (☰)** (keyboard: **M**; mouse: right-click; touch: hold a tile). **Check:** a small window with the cover, name,
+   store logo and state, and the rows Play or Install, Add to favourites, Add to collection, Hide from Home, and Uninstall at the bottom. **B** or **Menu** closes it, on the same game.
+2. Try each row. **Add to collection** opens a list in the same window; **A** ticks, **B** goes back.
+3. **Check:** nothing happens on Menu in Settings, For You, Apps, on an icon in the sidebar or while another window is open.
+4. **Y** opens Search on Home, in the Library and in Apps. **X** opens the game's page (it was called Game options).
+5. In a game hold **View + Menu**, and keep holding when the pause screen opens. **Check:** the game menu doesn't open behind it.
+
+### DV. Signs on the covers (#464)
+1. Find a game that isn't installed and one with an update. **Check:** one dark icon in a white circle, top left; the store's logo top right. They never touch, also with
+   **Tile size** Small and the largest text.
+2. Start an installation. **Check:** a white pill with the percentage, and the bar under the cover. The menu and the game's page say it in words.
+
+### DW. Home: the selected game stands out (#461)
+1. **Home**, move through the games in each of the four **Home layouts**. **Check:** every other tile is darker, its signs still bright; the selected one is at full brightness.
+2. With **Down** to Play. **Check:** the selected game is still bright. The Library isn't darkened.
+3. **Settings › Appearance › Reduce motion** on. **Check:** the change is instant.
+
+Older steps that say **Game options** now mean the **game page** (X).
 
 ## New in 0.29.825: the Game Bar widget is gone (#378)
 

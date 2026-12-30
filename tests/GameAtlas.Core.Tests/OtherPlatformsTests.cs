@@ -246,7 +246,7 @@ public class OtherPlatformsTests
         var other = filters.Last();
         Assert.Equal("Other platforms", other.Filter.Label);
         Assert.Equal(3, other.Count);
-        Assert.Equal(2, LibraryGrid.Apply(games, other.Filter, LibrarySort.Title, "PS1").Count);
+        Assert.Equal(2, LibraryGrid.Apply(games, other.Filter with { Platform = "PS1" }, LibrarySort.Title).Count);
         var row = OtherPlatformsLibrary.PlatformFilters(games);
         Assert.Equal([("All", 3), ("PS1", 2), ("SNES", 1)], row.Select(r => (r.Label, r.Count)));
     }

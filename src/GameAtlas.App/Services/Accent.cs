@@ -15,5 +15,7 @@ public static class Accent
     public static readonly Color Line = Color.FromArgb(255, 0xA8, 0x93, 0xFF);
 
     /// <summary>The fill accent at <paramref name="alpha"/> (0–255): the Settings pane icon box at about 18 %.</summary>
+    /// <summary>Text and icons on <see cref="Fill"/>.</summary>
+    public static readonly Color Ink = Microsoft.UI.Colors.White;
     public static Color FillAt(byte alpha) => Color.FromArgb(alpha, Fill.R, Fill.G, Fill.B);
 }

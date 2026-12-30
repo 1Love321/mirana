@@ -9,7 +9,7 @@ using GameAtlas.Core.Stores;
 namespace GameAtlas.App.Views;
 
 /// <summary>
-/// Game options (#62): X on a tile in Home or the Library opens this right-hand drawer over the screen, with Play
+/// The game page (#62, #448): X on a tile in Home or the Library opens this right-hand drawer over the screen, with Play
 /// focused first. #279: Play, then three groups (Game improvements, Library, Manage); Favourite and artwork are icon
 /// buttons on the art (▲ from Play), and Y toggles Favourite anywhere. B closes it and focus goes back to the same
 /// tile; nothing else takes input while it's open.
@@ -195,9 +195,9 @@ public sealed partial class GameOptionsView : UserControl, IInputView
         var parts = new List<string>();
         if (GameArtHeader.Played(game) is { } played) parts.Add(played);
         if (game.LastPlayed is { } when) parts.Add(HomeView.LastPlayedText(when));
-        if (!game.IsInstalled) parts.Add("Not installed");
+        if (GameAtlas.Core.Navigation.GameMenu.State(GameTile.WithLiveProgress(game)) is { } state) parts.Add(state); // #464
         var nowPlaying = NowPlaying is { } now && now.GameId == game.Id;
-        _art.SetOverline(_page != Page.Main ? Overline() : nowPlaying ? "Now playing" : "Game options", submenu: _page != Page.Main);
+        _art.SetOverline(_page != Page.Main ? Overline() : nowPlaying ? "Now playing" : "Game page", submenu: _page != Page.Main);
         _art.SetMeta(string.Join(" · ", parts));
         _art.Show(game);
     }

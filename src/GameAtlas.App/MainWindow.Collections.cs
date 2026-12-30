@@ -7,7 +7,7 @@ using GameAtlas.Core.Models;
 
 namespace GameAtlas.App;
 
-/// <summary>#371/#372: the Library's rail and the player's collections: saved with the settings, on the device.</summary>
+/// <summary>#371/#372: the Library's categories and the player's collections: saved with the settings, on the device.</summary>
 public sealed partial class MainWindow
 {
     private void InitCollections()
@@ -18,7 +18,6 @@ public sealed partial class MainWindow
         Library.AddToCollectionRequested += id => _ = AddToCollectionAsync(id);
         GameOptions.CollectionToggled += (game, id) => _ = ToggleCollectionAsync(game, id);
         GameOptions.NewCollectionRequested += game => _ = CreateCollectionAsync(game);
-        _input.MenuPressed += () => { if (Collections.IsOpen) Collections.OnMenu(); };
         Shell.CharacterReceived += (_, e) =>
         {
             if (!Collections.IsTyping) return;
@@ -31,16 +30,16 @@ public sealed partial class MainWindow
 
     private Task SaveCollectionsAsync(GameAtlasSettings next) => ChangeSettingsAsync(next);
 
-    /// <param name="game">Made from Game options: the game goes into it. Null: made from + in the rail.</param>
+    /// <param name="game">Made from Game options: the game goes into it. Null: made from the Library's menu.</param>
     private async Task CreateCollectionAsync(Game? game)
     {
         try
         {
             var name = await Collections.AskNameAsync("New collection", "Create", "", n => GameCollections.Problem(n, _settings.Collections));
-            if (name is null) return; // B: back to + (the rail is still open), or to the tick list
+            if (name is null) return; // B: back to the menu, or to the tick list
             var id = GameCollections.NewId();
             await SaveCollectionsAsync(GameCollections.Create(_settings, id, name, game is null ? null : [game.Id]));
-            if (game is not null) { GameOptions.Refresh(null); return; }
+            if (game is not null) { GameOptions.Refresh(null); GameMenuPanel.Refresh(null); return; }
             Library.OpenCollection(id); // empty: Add games has the focus
         }
         catch (Exception ex) { CrashLog.Write("New collection", ex); }
@@ -68,7 +67,7 @@ public sealed partial class MainWindow
                     case CollectionChoice.Delete:
                         var above = Library.KeyAbove(id);
                         await SaveCollectionsAsync(GameCollections.Delete(_settings, id));
-                        Library.FocusRail(above);
+                        Library.FocusMenu(above);
                         ShowToast($"{c.Name} deleted. Your games are still in the Library.");
                         return;
                     default: return;
@@ -111,7 +110,7 @@ public sealed partial class MainWindow
 
     private IReadOnlyList<Game> LibraryGames => AppsCatalog.Games(AllGames, _settings.KindOverrides);
 
-    /// <summary>The chips' Not played, In progress and Beaten: the same progress as For You.</summary>
+    /// <summary>The categories' Not played, In progress and Beaten: the same progress as For You.</summary>
     private void RefreshLibraryStatuses(AnalyticsInput input) =>
         Library.SetStatuses(AnalyticsCalculator.AllProgress(input).GroupBy(p => p.GameId).ToDictionary(g => g.Key, g => g.First().Status));
 }

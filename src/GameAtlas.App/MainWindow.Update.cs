@@ -46,7 +46,7 @@ public sealed partial class MainWindow
         CrashLog.Note("Update", $"Update all: {steam.Count} Steam, {others} in their own store");
         foreach (var game in steam) await UpdateGameAsync(game, quiet: true);
         if (others > 0)
-            ShowToast(others == 1 ? "1 game updates in its own store: Game options › Updates in" : $"{others} games update in their own store: Game options › Updates in");
+            ShowToast(others == 1 ? "1 game updates in its own store: Game page › Updates in" : $"{others} games update in their own store: Game page › Updates in");
     }
 
     private async Task UpdateGameAsync(Game game, bool quiet = false)

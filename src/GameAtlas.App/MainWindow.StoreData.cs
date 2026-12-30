@@ -44,11 +44,21 @@ public sealed partial class MainWindow
         finally { _filling = false; }
     }
 
+    private bool _genresWaiting;
+
     private void OnStoreAnswer(Game game) => _dispatcher.TryEnqueue(() =>
     {
+        // #383: the genre row follows, at most every five seconds while many games are looked up.
+        if (!_genresWaiting) { _genresWaiting = true; _ = RefreshGenresLaterAsync(); }
         if (ReferenceEquals(_current, Home) && Home.Selected?.Id == game.Id) Home.RefreshSynopsis();
         if (GameOptions.IsOpen && GameOptions.Game?.Id == game.Id) GameOptions.Refresh(null);
     });
+
+    private async Task RefreshGenresLaterAsync()
+    {
+        try { await Task.Delay(5000); _genresWaiting = false; Library.RefreshGenres(); }
+        catch (Exception ex) { _genresWaiting = false; CrashLog.Write("Genres", ex); }
+    }
 
     /// <summary>The store gave a poster or background: saved on this PC and shown, unless the player picked their own.</summary>
     private async Task ApplyStoreArtAsync(Game game)

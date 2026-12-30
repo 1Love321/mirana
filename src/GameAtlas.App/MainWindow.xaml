@@ -74,12 +74,15 @@
             <controls:SidebarView x:Name="Sidebar" Grid.RowSpan="2" Canvas.ZIndex="4" HorizontalAlignment="Left"
                                   VerticalAlignment="Stretch" Visibility="Collapsed" />
 
-            <!-- Touch: swipe in from the right edge to open Game options. -->
+            <!-- Touch: swipe in from the right edge to open the game page. -->
             <Border x:Name="RightEdge" Grid.Row="1" Width="18" HorizontalAlignment="Right" Background="Transparent"
                     Canvas.ZIndex="4" ManipulationMode="TranslateX" ManipulationCompleted="Edge_ManipulationCompleted" />
 
-            <!-- Game options (#62): a drawer on the right over the whole window, with its own hint bar. -->
+            <!-- The game page (#62, #448): a drawer on the right over the whole window, with its own hint bar. -->
             <views:GameOptionsView x:Name="GameOptions" Grid.RowSpan="2" Canvas.ZIndex="7" />
+
+            <!-- #448: the short menu on a game: Menu, a right-click or a long press. Built in code. -->
+            <views:GameMenuView x:Name="GameMenuPanel" Grid.RowSpan="2" Canvas.ZIndex="7" />
 
             <!-- #379: the pause screen, over everything but its messages and toasts while a game is minimised. Built in code. -->
             <views:PauseView x:Name="PauseScreen" Grid.RowSpan="2" Canvas.ZIndex="7" />

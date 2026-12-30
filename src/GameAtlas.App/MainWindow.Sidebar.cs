@@ -31,7 +31,7 @@ public sealed partial class MainWindow
 
     /// <summary>Something over the pages has the input: a dialog, the terms, the pause screen, a launch, Game options.</summary>
     private bool InputTaken => _dialog is not null || TermsOpen || SteamInstall.IsOpen || UninstallConfirm.IsOpen || Collections.IsOpen ||
-        ChooseDisc.IsOpen || QuitAsk.IsOpen || TextSheet.IsOpen || _paused is not null || _launching || GameOptions.IsOpen;
+        ChooseDisc.IsOpen || QuitAsk.IsOpen || TextSheet.IsOpen || _paused is not null || _launching || GameOptions.IsOpen || GameMenuPanel.IsOpen;
 
     private bool SidebarShown => IsSection(_current) && !SidebarFocus.IsCovered(_current);
 

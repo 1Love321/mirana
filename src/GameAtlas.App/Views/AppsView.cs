@@ -61,6 +61,8 @@ public sealed partial class AppsView : UserControl, IInputView, ITextInputView
 
     public event Action<AppEntry>? LaunchRequested;
     public event Action? BackRequested;
+    /// <summary>#448: Y.</summary>
+    public event Action? SearchRequested;
     /// <summary>Asks MainWindow to change and save the settings (add, remove or move an app).</summary>
     public event Action<Func<GameAtlasSettings, GameAtlasSettings>, string>? SettingsChange;
     /// <summary>Opens the Windows file picker for a program; returns its path, or null.</summary>
@@ -331,9 +333,9 @@ public sealed partial class AppsView : UserControl, IInputView, ITextInputView
         else if (_options.Visibility == Visibility.Visible)
             _hints.SetHints(("B", "Close"), ("A", "Select"));
         else if (_index >= _apps.Count)
-            _hints.SetHints(("B", "Home"), ("A", "Add app"));
+            _hints.SetHints(("Y", "Search"), ("B", "Home"), ("A", "Add app"));
         else
-            _hints.SetHints(("X", "Options"), ("B", "Home"), ("A", "Open"));
+            _hints.SetHints(("Y", "Search"), ("X", "Options"), ("B", "Home"), ("A", "Open"));
     }
 
     private void Activate()
@@ -383,6 +385,7 @@ public sealed partial class AppsView : UserControl, IInputView, ITextInputView
             case GameAction.Down: Move(_index + Columns < count ? Columns : _index / Columns < (count - 1) / Columns ? count - 1 - _index : 0); break;
             case GameAction.A: App.Services.Sounds.Play(UiSound.Confirm); Activate(); break;
             case GameAction.X when _index < _apps.Count: OpenOptions(_apps[_index]); break;
+            case GameAction.Y: App.Services.Sounds.Play(UiSound.Open); SearchRequested?.Invoke(); break; // #448
             case GameAction.B: BackRequested?.Invoke(); break;
         }
     }

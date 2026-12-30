@@ -3,12 +3,12 @@ namespace GameAtlas.Core.Input;
 /// <summary>#293: which glyph set the hints show: the controller's, or keyboard and mouse together (one set).</summary>
 public enum InputMode { Controller, KeyboardMouse }
 
-/// <summary>The mouse button that also does an action: left click for A, right-click for X (Game options).</summary>
+/// <summary>The mouse button that also does an action: left click for A, right-click for ☰ (the game menu).</summary>
 public enum MouseButton { None, Left, Right }
 
 /// <summary>
 /// #292/#293: the keyboard and mouse names for each controller button, as the hints show them. A Enter, B Esc,
-/// X F, Y Ctrl+F, LB/RB Q/E, LT/RT Z/C, View the backquote key. Mouse buttons only where the action has one.
+/// X F, Y Ctrl+F, LB/RB Q/E, LT/RT Z/C, View the backquote key, ☰ M. Mouse buttons only where the action has one.
 /// </summary>
 public static class KeyboardGlyphs
 {
@@ -24,7 +24,7 @@ public static class KeyboardGlyphs
         "LT" => "Z",
         "RT" => "C",
         "⧉" => "`",
-        "☰" => "Enter", // #372: only the collection name keyboard uses it (Create)
+        "☰" => "M",
         "◀▶" => "← →",
         "◀" => "←",
         _ => button,
@@ -33,7 +33,7 @@ public static class KeyboardGlyphs
     public static MouseButton Mouse(string button) => button switch
     {
         "A" => MouseButton.Left,
-        "X" => MouseButton.Right,
+        "☰" => MouseButton.Right,
         _ => MouseButton.None,
     };
 

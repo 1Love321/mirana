@@ -14,34 +14,31 @@ using Windows.UI;
 namespace GameAtlas.App.Views;
 
 /// <summary>
-/// The Library section: the stores' own 2:3 posters, six to a row (five on a TV or monitor), with the rail of
-/// categories on the left (#371): All games, Installed, Updates, Favourites, each store, Other platforms and the
-/// player's collections (#372). Posters come from the user's pick,
-/// the store's files on this PC, or the art saved by the last sync, and otherwise the title on a generated colour.
-/// X opens the game's options, Y changes the sort, LT/RT step to the previous or next category and B goes Home.
-/// ▲ from the first row goes to the platforms (Other platforms only), then the chips, then the top bar. A new ◀ from
-/// the first column opens the rail; a held one stops there. The category and the focused game are kept for next time.
+/// The Library section (#383): the stores' own 2:3 posters under one row of genres. ▲ from the first row goes to the
+/// genres; A there shows one and the focus stays. The categories (All games, Installed, each store, the player's
+/// collections…), the sort and Update all are in a menu that A on Library in the sidebar opens. Posters come from the
+/// player's pick, the store's files on this PC, or the art saved by the last sync, and otherwise the title on a
+/// generated colour. X opens the game's page, Menu its short menu, Y Search and B goes Home (#448). A new ◀ from the
+/// first column goes to the sidebar; a held one stops there. The category and the focused game are kept for next time.
 /// </summary>
-public sealed partial class LibraryView : UserControl, IInputView
+public sealed partial class LibraryView : UserControl, IInputView, IGameMenuPage
 {
-    private static readonly LibrarySort[] Sorts = [LibrarySort.RecentlyPlayed, LibrarySort.Title, LibrarySort.PlayTime];
-
-    /// <summary>What has the focus. Only one does; B goes from the chips, platforms and rail back to the grid.</summary>
-    private enum Zone { Grid, Platforms, Chips, AddGames, Rail }
+    /// <summary>What has the focus. Only one does; B goes from the genres and the menu back to the grid.</summary>
+    private enum Zone { Grid, Genres, AddGames, Menu }
 
     private IReadOnlyList<Game> _games = [];
     private IReadOnlyList<Game> _shown = [];
     private IReadOnlyList<RailItem> _items = [];
     private IReadOnlyDictionary<string, PlayStatus> _statuses = new Dictionary<string, PlayStatus>();
-    private IReadOnlyDictionary<LibraryChip, int> _chipCounts = new Dictionary<LibraryChip, int>();
     private string _filterKey = LibraryFilter.All.Key;
     private LibrarySort _sort = LibrarySort.RecentlyPlayed;
-    private LibraryChip _chip = LibraryChip.All;
-    /// <summary>#307: the platform chosen in Other platforms; null for all of them.</summary>
-    private string? _platform;
-    private IReadOnlyList<(string? Platform, string Label, int Count)> _platforms = [];
+    /// <summary>The genre chosen; null for All genres. It stays when the category changes.</summary>
+    private int? _genre;
+    private IReadOnlyList<GenreItem> _genres = [GenreRow.All];
+    /// <summary>A cover's height, without the gap under it.</summary>
+    private double _posterHeight;
     private Zone _zone = Zone.Grid;
-    private int _chipFocus, _platformFocus;
+    private int _genreFocus;
     private int _index;
     private bool _covered;
     private const double _scale = PageLayout.Scale; // #463
@@ -51,16 +48,23 @@ public sealed partial class LibraryView : UserControl, IInputView
     public event Action<Game>? OptionsRequested;
     /// <summary>#310: A on a game in Library › Updates: update it without starting it.</summary>
     public event Action<Game>? UpdateRequested;
-    /// <summary>#310: Y in Library › Updates: update every game there.</summary>
+    /// <summary>#310, #383: Update all in the menu: every game with an update.</summary>
     public event Action<IReadOnlyList<Game>>? UpdateAllRequested;
     /// <summary>#339: A on the "Add a game" tile at the end of Installed.</summary>
     public event Action? AddGameRequested;
-    /// <summary>#372: + in the rail.</summary>
+    /// <summary>#448: Y.</summary>
+    public event Action? SearchRequested;
+    /// <summary>#448: a right-click or a long press on a game: its short menu.</summary>
+    public event Action<Game>? MenuRequested;
+    /// <summary>#372: New collection in the menu.</summary>
     public event Action? CreateCollectionRequested;
-    /// <summary>#372: X on one of the player's collections in the rail (its id).</summary>
+    /// <summary>#372: X on one of the player's collections in the menu (its id).</summary>
     public event Action<string>? EditCollectionRequested;
     /// <summary>#372: Add games in an empty collection (its id).</summary>
     public event Action<string>? AddToCollectionRequested;
+
+    /// <summary>#383: a game's genres, from what's on the device (MainWindow sets it).</summary>
+    public Func<Game, IReadOnlyList<int>> GenresOf { get; set; } = g => GameAtlas.Core.Details.GameGenres.Of(g.Tags);
 
     private static bool IsAdd(Game g) => GameAtlas.Core.OtherPlatforms.AddedGames.IsAddTile(g);
 
@@ -68,25 +72,24 @@ public sealed partial class LibraryView : UserControl, IInputView
 
     private RailItem? Current => _items.Count == 0 ? null : _items[LibraryRail.IndexOf(_items, _filterKey)];
 
-    /// <summary>#310: in Updates, A updates the focused game and Y updates them all.</summary>
+    /// <summary>#310: in Updates, A updates the focused game.</summary>
     private bool OnUpdates => _filterKey == LibraryFilter.Updates.Key;
 
     public LibraryView()
     {
         InitializeComponent();
         EdgeFade.Attach(Scroller, top: EdgeFade.GridFade, bottom: EdgeFade.GridFade, eased: true); // soft edges instead of hard cuts (#108); like Home's wall (#359)
-        Scrim.OpacityTransition = new ScalarTransition { Duration = LibraryRailView.OpenTime };
-        Rail.Chosen += i => ShowCategory(_items[i].Key, focusFirst: true);
-        Rail.CreateRequested += () => { if (_zone != Zone.Rail) OpenRail(); Rail.FocusOn(LibraryRailView.Plus); UpdateHints(); Create(); };
-        Rail.EditRequested += i => { if (_zone != Zone.Rail) OpenRail(); Rail.FocusOn(i); UpdateHints(); EditFocused(); };
+        Scrim.OpacityTransition = new ScalarTransition { Duration = LibraryMenuView.OpenTime };
+        Menu.Chosen += i => { Menu.FocusOn(i); ChooseInMenu(); };
+        Menu.EditRequested += i => { Menu.FocusOn(i); UpdateHints(); EditFocused(); };
         PageLayout.Changed += PlaceRows;
         Loaded += (_, _) => PlaceRows();
         // Sized after the layout pass, never inside it (#34): changing the grid's item size from SizeChanged can
         // start a layout cycle, which WinUI ends with a fail-fast.
         Scroller.SizeChanged += (_, e) => { if (e.NewSize.Width != e.PreviousSize.Width) DispatcherQueue.TryEnqueue(PlaceRows); };
         ApplyType();
-        TypeScale.Changed += () => { ApplyType(); _tileSize = 0; PlaceRows(); BuildChips(); BuildPlatformRow(); BuildHeading(); };
-        ControllerGlyphs.Changed += () => { BuildHeading(); if (EmptyCollection.Visibility == Visibility.Visible) BuildEmptyCollection(); };
+        TypeScale.Changed += () => { ApplyType(); _tileSize = 0; PlaceRows(); BuildGenres(); };
+        ControllerGlyphs.Changed += () => { if (EmptyCollection.Visibility == Visibility.Visible) BuildEmptyCollection(); };
         UpdateHints();
     }
 
@@ -96,32 +99,42 @@ public sealed partial class LibraryView : UserControl, IInputView
         Apply(keepSelection: true);
     }
 
-    /// <summary>#371: each game's progress, for the chips (Not played, In progress, Beaten).</summary>
+    /// <summary>#371: each game's progress, for the menu (Not played, In progress, Beaten).</summary>
     public void SetStatuses(IReadOnlyDictionary<string, PlayStatus> statuses)
     {
         _statuses = statuses;
         Apply(keepSelection: true);
     }
 
-    /// <summary>Favourites or a collection changed: the rail, the count and the games shown.</summary>
+    /// <summary>Favourites or a collection changed: the menu, the counts and the games shown.</summary>
     public void RefreshCategories() => Apply(keepSelection: true);
 
-    /// <summary>#372: opens a category from outside, with the focus on its first game (or Add games).</summary>
-    public void OpenCollection(string id) => ShowCategory(LibraryRail.CollectionPrefix + id, focusFirst: true, sound: false);
+    /// <summary>#383: more games' genres are known: the row, and the games of the chosen genre.</summary>
+    public void RefreshGenres()
+    {
+        var now = GenreRow.Items(_games, GenresOf);
+        if (now.SequenceEqual(_genres)) return;
+        if (_genre is not null) { Apply(keepSelection: true); return; }
+        SetGenres(now);
+        BuildGenres();
+    }
 
-    /// <summary>#372: after a collection is deleted, the focus is on the tile above it, in the open rail.</summary>
+    /// <summary>#372: opens a category from outside, with the focus on its first game (or Add games).</summary>
+    public void OpenCollection(string id) => ShowCategory(LibraryRail.CollectionPrefix + id, sound: false);
+
+    /// <summary>#372: after a collection is deleted, the focus is on the row above it, in the open menu.</summary>
     public string? KeyAbove(string id) => _items.Count == 0 ? null : LibraryRail.KeyAbove(_items, LibraryRail.CollectionPrefix + id);
 
-    public void FocusRail(string? key)
+    public void FocusMenu(string? key)
     {
-        if (_zone != Zone.Rail) OpenRail();
-        Rail.FocusOn(key is null ? LibraryRailView.Plus : LibraryRail.IndexOf(_items, key));
+        OpenCategories();
+        Menu.FocusOn(key is null ? 0 : LibraryRail.RowOf(LibraryRail.Menu(_items), key));
         UpdateHints();
     }
 
     public void OnShown()
     {
-        if (_zone == Zone.Rail) CloseRail(); // back from another section: the grid, not a menu left open
+        if (_zone == Zone.Menu) SetZone(Home()); // back from another section: the grid, not a menu left open
         PlaceRows();
         Select(_index, scroll: true);
         if (Motion.FirstVisit("library"))
@@ -149,14 +162,15 @@ public sealed partial class LibraryView : UserControl, IInputView
     /// <summary>The highlighted game (Game options apply to it).</summary>
     internal Game? Selected => SelectionFollow.At(_shown, _index) is { } g && !IsAdd(g) ? g : null;
 
+    public Game? MenuGame => _zone == Zone.Grid ? Selected : null; // #448
+
     /// <summary>A drawer is open: the focused tile drops to a faint outline (#18).</summary>
     public void SetCovered(bool covered)
     {
         if (_covered == covered) return;
         _covered = covered;
         SetTileFocus(_index, true);
-        BuildChips();
-        BuildPlatformRow();
+        BuildGenres();
         if (EmptyCollection.Visibility == Visibility.Visible) BuildEmptyCollection();
     }
 
@@ -164,13 +178,11 @@ public sealed partial class LibraryView : UserControl, IInputView
 
     public void OnAction(GameAction action)
     {
-        // LT/RT: the previous or next category from anywhere, in one press (#371). LB/RB switch sections (MainWindow).
-        if (action is GameAction.LT or GameAction.RT) { StepCategory(action == GameAction.LT ? -1 : +1); return; }
+        if (action == GameAction.Y && _zone != Zone.Menu) { App.Services.Sounds.Play(UiSound.Open); SearchRequested?.Invoke(); return; } // #448
         switch (_zone)
         {
-            case Zone.Rail: OnRail(action); break;
-            case Zone.Chips: OnChips(action, LibraryRail.Chips.Count, ref _chipFocus, () => ShowChip(LibraryRail.Chips[_chipFocus])); break;
-            case Zone.Platforms: OnChips(action, _platforms.Count, ref _platformFocus, () => ShowPlatform(_platforms[_platformFocus].Platform)); break;
+            case Zone.Menu: OnMenu(action); break;
+            case Zone.Genres: OnGenres(action); break;
             case Zone.AddGames: OnEmptyCollection(action); break;
             default: OnGrid(action); break;
         }
@@ -187,19 +199,14 @@ public sealed partial class LibraryView : UserControl, IInputView
                 break;
             case GameAction.Left: Move(_index - 1); break;
             case GameAction.Right: Move(_index + 1); break;
-            case GameAction.Up: if (_index - Columns >= 0) Move(_index - Columns); else UpFromGrid(); break;
+            case GameAction.Up: if (_index - Columns >= 0) Move(_index - Columns); else if (!InputRouter.IsRepeat) FocusGenres(); break; // holding ▲ stops at the first row
             case GameAction.Down: if (_index < last) Move(Math.Min(last, _index + Columns)); else sounds.Play(UiSound.Bump); break;
-            // X: the game's options (#62, #63).
+            // X: the game's page (#62, #448).
             case GameAction.X when Selected is { } g:
                 sounds.Play(UiSound.Open);
                 OptionsRequested?.Invoke(g);
                 break;
             case GameAction.X: sounds.Play(UiSound.Bump); break;
-            case GameAction.Y when OnUpdates:
-                sounds.Play(UiSound.Confirm);
-                UpdateAllRequested?.Invoke(_shown);
-                break;
-            case GameAction.Y: CycleSort(); break;
             case GameAction.A when _index <= last && last >= 0:
                 if (CellAt(_index) is { } pressed) Motion.PressFeedback(pressed.Tile);
                 Activate(_shown[_index]); break;
@@ -208,47 +215,33 @@ public sealed partial class LibraryView : UserControl, IInputView
         }
     }
 
-    /// <summary>The platforms when there are any, then the chips.</summary>
-    private void UpFromGrid()
+    private void FocusGenres()
     {
-        if (InputRouter.IsRepeat) return; // holding ▲ to get to the top of a long list stops at the first row
-        if (_platforms.Count > 1) { _platformFocus = Math.Max(0, _platforms.ToList().FindIndex(p => p.Platform == _platform)); SetZone(Zone.Platforms); }
-        else FocusChips();
+        _genreFocus = Math.Max(0, _genres.ToList().FindIndex(g => g.Tag == _genre));
+        App.Services.Sounds.Play(UiSound.Move);
+        SetZone(Zone.Genres);
     }
 
-    private void FocusChips()
-    {
-        _chipFocus = Math.Max(0, LibraryRail.Chips.ToList().IndexOf(_chip));
-        SetZone(Zone.Chips);
-    }
-
-    /// <summary>The chips and the platforms: ◀▶ move, A chooses, ▼ and B go back down.</summary>
-    private void OnChips(GameAction action, int count, ref int focus, Action choose)
+    /// <summary>The genres: ◀▶ move, A shows one and the focus stays, ▼ and B go back down.</summary>
+    private void OnGenres(GameAction action)
     {
         var sounds = App.Services.Sounds;
         switch (action)
         {
-            case GameAction.Left when focus == 0: SidebarFocus.Request(); break; // #382
+            case GameAction.Left when _genreFocus == 0: SidebarFocus.Request(); break; // #382
             case GameAction.Left or GameAction.Right:
-                var next = Math.Clamp(focus + (action == GameAction.Left ? -1 : 1), 0, count - 1);
-                sounds.Play(next == focus ? UiSound.Bump : UiSound.Move);
-                focus = next;
-                BuildChips();
-                BuildPlatformRow();
+                var next = Math.Clamp(_genreFocus + (action == GameAction.Left ? -1 : 1), 0, _genres.Count - 1);
+                sounds.Play(next == _genreFocus ? UiSound.Bump : UiSound.Move);
+                if (next == _genreFocus) break;
+                _genreFocus = next;
+                BuildGenres();
                 break;
-            case GameAction.A: choose(); break;
-            case GameAction.Up when _zone == Zone.Platforms: sounds.Play(UiSound.Move); FocusChips(); break;
+            case GameAction.A: ShowGenre(_genres[_genreFocus].Tag); break;
             case GameAction.Up: if (!InputRouter.IsRepeat) sounds.Play(UiSound.Bump); break;
-            case GameAction.Down when _zone == Zone.Chips && _platforms.Count > 1:
-                sounds.Play(UiSound.Move);
-                _platformFocus = Math.Max(0, _platforms.ToList().FindIndex(p => p.Platform == _platform));
-                SetZone(Zone.Platforms);
-                break;
-            case GameAction.Down when _shown.Count == 0: sounds.Play(UiSound.Bump); break;
-            case GameAction.Down: sounds.Play(UiSound.Move); SetZone(Zone.Grid); break;
-            case GameAction.Y when !OnUpdates: CycleSort(); break;
-            case GameAction.B when _shown.Count > 0: sounds.Play(UiSound.Back); SetZone(Zone.Grid); break;
-            case GameAction.B when _chip != LibraryChip.All: sounds.Play(UiSound.Back); ShowChip(LibraryChip.All); break; // nothing under this chip
+            case GameAction.Down when Home() == Zone.Genres: sounds.Play(UiSound.Bump); break;
+            case GameAction.Down: sounds.Play(UiSound.Move); SetZone(Home()); break;
+            case GameAction.B when Home() != Zone.Genres: sounds.Play(UiSound.Back); SetZone(Home()); break;
+            case GameAction.B when _genre is not null: sounds.Play(UiSound.Back); _genreFocus = 0; ShowGenre(null); break; // nothing of this genre
             case GameAction.B: sounds.Play(UiSound.Back); BackRequested?.Invoke(); break;
             default: break;
         }
@@ -262,37 +255,55 @@ public sealed partial class LibraryView : UserControl, IInputView
             case GameAction.A: AddGames(); break;
             case GameAction.X when Current?.CollectionId is { } id: sounds.Play(UiSound.Open); EditCollectionRequested?.Invoke(id); break;
             case GameAction.Left: SidebarFocus.Request(); break; // #382
+            case GameAction.Up: if (!InputRouter.IsRepeat) FocusGenres(); break;
             case GameAction.B: sounds.Play(UiSound.Back); BackRequested?.Invoke(); break;
             default: sounds.Play(UiSound.Bump); break;
         }
     }
 
-    private void OnRail(GameAction action)
+    private void OnMenu(GameAction action)
     {
         var sounds = App.Services.Sounds;
         switch (action)
         {
             case GameAction.Up or GameAction.Down:
-                sounds.Play(Rail.Move(action == GameAction.Up ? -1 : 1) ? UiSound.Move : UiSound.Bump);
+                sounds.Play(Menu.Move(action == GameAction.Up ? -1 : 1) ? UiSound.Move : UiSound.Bump);
                 UpdateHints();
                 break;
-            case GameAction.A when Rail.Index == LibraryRailView.Plus: Create(); break;
-            case GameAction.A: ShowCategory(_items[Rail.Index].Key, focusFirst: true); break;
+            case GameAction.A: ChooseInMenu(); break;
             case GameAction.X: EditFocused(); break;
-            case GameAction.B or GameAction.Right: CloseRail(); break;
+            case GameAction.B or GameAction.Right: CloseMenu(); break;
             default: break;
         }
     }
 
-    private void Create()
+    /// <summary>A on the menu's row. Sort stays in the menu, showing the next order; the rest close it.</summary>
+    private void ChooseInMenu()
     {
-        App.Services.Sounds.Play(UiSound.Open);
-        CreateCollectionRequested?.Invoke();
+        var sounds = App.Services.Sounds;
+        switch (Menu.Focused)
+        {
+            case { Kind: MenuRowKind.Sort }:
+                sounds.Play(UiSound.Page);
+                _sort = LibraryGrid.Next(_sort);
+                Apply(keepSelection: true);
+                break;
+            case { Kind: MenuRowKind.UpdateAll }:
+                sounds.Play(UiSound.Confirm);
+                SetZone(Home());
+                UpdateAllRequested?.Invoke(_games.Where(LibraryFilter.Updates.Matches).ToList());
+                break;
+            case { Kind: MenuRowKind.NewCollection }:
+                sounds.Play(UiSound.Open);
+                CreateCollectionRequested?.Invoke();
+                break;
+            case { Item: { } item }: ShowCategory(item.Key); break;
+        }
     }
 
     private void EditFocused()
     {
-        if (Rail.Index >= 0 && _items[Rail.Index].CollectionId is { } id) { App.Services.Sounds.Play(UiSound.Open); EditCollectionRequested?.Invoke(id); }
+        if (Menu.Focused?.Item?.CollectionId is { } id) { App.Services.Sounds.Play(UiSound.Open); EditCollectionRequested?.Invoke(id); }
         else App.Services.Sounds.Play(UiSound.Bump);
     }
 
@@ -303,44 +314,39 @@ public sealed partial class LibraryView : UserControl, IInputView
         AddToCollectionRequested?.Invoke(id);
     }
 
-    /// <summary>#383: the categories, the collections and +, over the dimmed grid: A on Library in the sidebar, or a tap on the heading.</summary>
-    public void OpenCategories() { if (_zone != Zone.Rail) OpenRail(); }
-
-    private void HeadingRow_Tapped(object sender, Microsoft.UI.Xaml.Input.TappedRoutedEventArgs e) { e.Handled = true; OpenCategories(); }
-    private void PreviousGlyph_Tapped(object sender, Microsoft.UI.Xaml.Input.TappedRoutedEventArgs e) { e.Handled = true; StepCategory(-1); }
-    private void NextGlyph_Tapped(object sender, Microsoft.UI.Xaml.Input.TappedRoutedEventArgs e) { e.Handled = true; StepCategory(+1); }
-
-    private void OpenRail()
+    /// <summary>#383: the category menu, beside the sidebar: A on Library there, or a tap on the heading.</summary>
+    public void OpenCategories()
     {
+        if (_zone == Zone.Menu) return;
         App.Services.Sounds.Play(UiSound.Open);
-        SetZone(Zone.Rail);
+        SetZone(Zone.Menu);
     }
 
-    private void CloseRail()
+    private void HeadingRow_Tapped(object sender, Microsoft.UI.Xaml.Input.TappedRoutedEventArgs e) { e.Handled = true; OpenCategories(); }
+
+    private void CloseMenu()
     {
         App.Services.Sounds.Play(UiSound.Back);
         SetZone(Home());
     }
 
-    private void Scrim_Tapped(object sender, Microsoft.UI.Xaml.Input.TappedRoutedEventArgs e) { e.Handled = true; CloseRail(); }
+    private void Scrim_Tapped(object sender, Microsoft.UI.Xaml.Input.TappedRoutedEventArgs e) { e.Handled = true; CloseMenu(); }
 
-    /// <summary>Where the focus belongs with what's shown: the games, Add games, or the chips when a chip has none.</summary>
-    private Zone Home() => IsEmptyCollection ? Zone.AddGames : _shown.Count > 0 ? Zone.Grid : Zone.Chips;
+    /// <summary>Where the focus belongs with what's shown: the games, Add games, or the genres when this one has none.</summary>
+    private Zone Home() => IsEmptyCollection ? Zone.AddGames : _shown.Count > 0 ? Zone.Grid : Zone.Genres;
 
     private bool IsEmptyCollection => Current is { Kind: RailKind.Collection, Count: 0 };
 
     private void SetZone(Zone zone)
     {
         _zone = zone;
-        var open = zone == Zone.Rail;
-        Scrim.OpacityTransition = Motion.Allowed ? new ScalarTransition { Duration = LibraryRailView.OpenTime } : null;
+        var open = zone == Zone.Menu;
+        Scrim.OpacityTransition = Motion.Allowed ? new ScalarTransition { Duration = LibraryMenuView.OpenTime } : null;
         Scrim.Opacity = open ? 1 : 0;
         Scrim.IsHitTestVisible = open;
-        SidebarFocus.Cover(this, open); // the panel opens where the sidebar is
-        if (Rail.IsOpen != open) Rail.Open(open, LibraryRail.IndexOf(_items, _filterKey));
+        Menu.Open(open);
         SetTileFocus(_index, true);
-        BuildChips();
-        BuildPlatformRow();
+        BuildGenres();
         if (EmptyCollection.Visibility == Visibility.Visible) BuildEmptyCollection();
         UpdateHints();
     }
@@ -353,66 +359,41 @@ public sealed partial class LibraryView : UserControl, IInputView
         else LaunchRequested?.Invoke(game);
     }
 
-    private void CycleSort()
-    {
-        App.Services.Sounds.Play(UiSound.Page);
-        _sort = Sorts[(Array.IndexOf(Sorts, _sort) + 1) % Sorts.Length];
-        Apply(keepSelection: true);
-    }
-
-    private void SortText_Tapped(object sender, Microsoft.UI.Xaml.Input.TappedRoutedEventArgs e) { e.Handled = true; CycleSort(); }
-
     // ---- Categories -------------------------------------------------------------------------------------------------------
 
-    /// <summary>LT/RT (#152, #371): the previous or next category, shown at once; a bump at either end.</summary>
-    private void StepCategory(int by)
-    {
-        if (LibraryRail.Step(_items, _filterKey, by) is not { } next) { App.Services.Sounds.Play(UiSound.Bump); return; }
-        ShowCategory(_items[next].Key, focusFirst: false);
-        if (_zone == Zone.Rail) { Rail.FocusOn(next); UpdateHints(); }
-    }
-
-    /// <param name="focusFirst">Chosen in the rail: the rail closes and the first game has the focus.</param>
-    private void ShowCategory(string key, bool focusFirst, bool sound = true)
+    /// <summary>A category from the menu: the menu closes and the first game has the focus.</summary>
+    private void ShowCategory(string key, bool sound = true)
     {
         if (sound) App.Services.Sounds.Play(UiSound.Page);
-        var changed = key != _filterKey;
         _filterKey = key;
-        if (changed) { _chip = LibraryChip.All; _platform = null; }
-        Apply(keepSelection: !focusFirst);
-        if (focusFirst || _zone != Zone.Rail) SetZone(Home());
+        Apply(keepSelection: false);
+        SetZone(Home());
     }
 
-    private void ShowChip(LibraryChip chip)
+    private void ShowGenre(int? tag)
     {
         App.Services.Sounds.Play(UiSound.Page);
-        _chip = chip;
-        _chipFocus = LibraryRail.Chips.ToList().IndexOf(chip);
+        _genre = tag;
         Apply(keepSelection: false);
     }
 
-    private void ShowPlatform(string? platform)
-    {
-        App.Services.Sounds.Play(UiSound.Page);
-        _platform = platform;
-        Apply(keepSelection: false);
-    }
-
-    /// <summary>#371: the sidebar at 56 (#382), the chips at 96 from the window's top, the heading at 164 and the grid at 244.</summary>
+    /// <summary>
+    /// #383: the genres 56 design px from the window's top and the covers from 162; the page itself starts at the window's
+    /// top (MainWindow's PlaceTopBar). The menu is beside the sidebar and as high.
+    /// </summary>
     private void PlaceRows()
     {
         var width = Scroller.ActualWidth;
         if (width <= 0) return;
         double K(double px) => Math.Round(px * _scale);
         var left = PageLayout.Left;
-        var right = PageLayout.Margin;
-        ChipRow.Margin = new Thickness(left - 7, PageLayout.PillsY - 7, right, 0); // 7: the chips' focus ring
-        HeadingRow.Margin = new Thickness(left, K(17), right, 0);
-        HeadingName.MaxWidth = Math.Max(120, width - left - right - K(560));
-        PlatformScroller.Margin = new Thickness(left - 7, K(9), right, 0);
-        Rail.Margin = new Thickness(PageLayout.SidebarLeft, PageLayout.PillsY, 0, K(8));
-        Repeater.Margin = new Thickness(left, PageLayout.Gap, 0, 32);
-        Rail.SetItems(_items, _filterKey, _scale);
+        GenreBar.Margin = new Thickness(left - GenreRing, K(GenreRow.Top) - GenreRing, 0, 0);
+        GenreBar.Height = K(GenreRow.Size) + 2 * GenreRing;
+        Repeater.Margin = new Thickness(left, K(GenreRow.GridTop) - K(GenreRow.Top) - K(GenreRow.Size) - GenreRing, 0, 32);
+        Menu.Margin = new Thickness(PageLayout.SidebarLeft + K(AppSidebar.Width) + K(24), K(AppSidebar.Top), 0, K(AppSidebar.Bottom));
+        // What's left between the icons and the clock.
+        HeadingRow.MaxWidth = Math.Max(0, width - left - _genres.Count * K(GenreRow.Size + GenreRow.Gap) - PageLayout.Margin - K(330));
+        HeadingName.MaxWidth = HeadingRow.MaxWidth;
         SizeTiles(width);
     }
 
@@ -427,11 +408,7 @@ public sealed partial class LibraryView : UserControl, IInputView
     {
         TypeScale.Style(EmptyText, TypeScale.BodyToken);
         EmptyText.Foreground = new SolidColorBrush(TypeScale.SecondaryColor);
-        TypeScale.Style(SortText, TypeScale.HintToken);
-        SortText.Foreground = new SolidColorBrush(TypeScale.SecondaryColor);
         TypeScale.Style(HeadingName, TypeScale.TitleToken);
-        TypeScale.Style(HeadingCount, TypeScale.BodyToken);
-        HeadingCount.Foreground = new SolidColorBrush(Color.FromArgb(255, 0x9A, 0xA3, 0xB2));
     }
 
     private string? _lastFilter;
@@ -442,19 +419,15 @@ public sealed partial class LibraryView : UserControl, IInputView
         List<string> before = keepSelection ? _shown.Select(g => g.Id).ToList() : new();
         var beforeIndex = _index;
         var settings = App.Services.CurrentSettings;
-        _items = LibraryRail.Items(_games, settings.Favourites, settings.Collections);
+        _items = LibraryRail.Items(_games, settings.Favourites, settings.Collections, _statuses);
+        SetGenres(GenreRow.Items(_games, GenresOf));
         var item = Current!;
         _filterKey = item.Key;
         var changed = _shown.Count > 0 && _lastFilter is not null && item.Key != _lastFilter;
         _lastFilter = item.Key;
-        var other = item.Kind == RailKind.OtherPlatforms;
-        _platforms = other ? GameAtlas.Core.OtherPlatforms.OtherPlatformsLibrary.PlatformFilters(_games) : [];
-        if (_platform is not null && !_platforms.Any(p => p.Platform == _platform)) _platform = null;
-        var all = LibraryGrid.Apply(_games, item.Filter, _sort, other ? _platform : null);
-        _chipCounts = LibraryRail.Chips.ToDictionary(c => c, c => LibraryRail.Narrow(all, c, _statuses).Count);
-        _shown = LibraryRail.Narrow(all, _chip, _statuses);
+        _shown = GenreRow.Narrow(LibraryGrid.Apply(_games, item.Filter, _sort), _genre, GenresOf);
         // #339: Installed ends with the "Add a game" tile.
-        if (item.Kind == RailKind.Installed && _chip == LibraryChip.All) _shown = [.. _shown, GameAtlas.Core.OtherPlatforms.AddedGames.AddTile];
+        if (item.Kind == RailKind.Installed && _genre is null) _shown = [.. _shown, GameAtlas.Core.OtherPlatforms.AddedGames.AddTile];
 
         // #318: a List<Game> by its own type, so CsWinRT can generate its WinRT interface ahead of time; behind
         // IReadOnlyList<Game> a Native AOT build can't hand it to XAML, and the grid (and everything after) stays empty.
@@ -464,24 +437,19 @@ public sealed partial class LibraryView : UserControl, IInputView
         if (changed) Motion.Entrance([Repeater], EntranceKind.Fade, TimeSpan.Zero, TimeSpan.FromMilliseconds(150));
 
         var emptyCollection = IsEmptyCollection;
-        EmptyText.Text = _chip == LibraryChip.All ? "No games here." : $"No games under {LibraryRail.Label(_chip)}.";
-        if (item.Kind == RailKind.Favourites && _chip == LibraryChip.All) EmptyText.Text = "Nothing here yet. Add favourites from Game options.";
+        EmptyText.Text = _genre is { } tag ? $"No {GameAtlas.Core.Details.GameGenres.Name(tag)} games here." : "No games here.";
+        if (item.Kind == RailKind.Favourites && _genre is null) EmptyText.Text = $"Nothing here yet. Press {ControllerGlyphs.Label("☰")} on a game to add it to your favourites.";
         EmptyText.Visibility = _shown.Count == 0 && !emptyCollection ? Visibility.Visible : Visibility.Collapsed;
         EmptyCollection.Visibility = emptyCollection ? Visibility.Visible : Visibility.Collapsed;
         if (emptyCollection) BuildEmptyCollection();
-        ChipHost.Visibility = emptyCollection ? Visibility.Collapsed : Visibility.Visible;
-        SortText.Visibility = emptyCollection || OnUpdates ? Visibility.Collapsed : Visibility.Visible;
-        SortText.Text = $"Sort: {LibraryGrid.Label(_sort)}";
-        Rail.SetItems(_items, _filterKey, _scale);
+        Menu.SetRows(LibraryRail.Menu(_items), _filterKey, LibraryGrid.Label(_sort), UpdateSize());
 
         var keep = before.Count == 0 ? -1 : SelectionFollow.IndexAfter(before, beforeIndex, _shown.Select(g => g.Id).ToList());
         _index = Math.Max(0, keep);
         if (keep < 0) Scroller.ChangeView(null, 0, null, true);
-        // The focus never stays on something that's gone: an emptied grid, or platforms that were left.
-        if (_zone == Zone.Platforms && _platforms.Count <= 1 || _zone is Zone.Grid or Zone.AddGames || _zone == Zone.Chips && emptyCollection) _zone = Home();
-        BuildHeading();
-        BuildChips();
-        BuildPlatformRow();
+        // The focus never stays on something that's gone: an emptied grid.
+        if (_zone is Zone.Grid or Zone.AddGames) _zone = Home();
+        BuildGenres();
         Select(_index, scroll: keep >= 0);
         UpdateHints();
     }
@@ -512,7 +480,7 @@ public sealed partial class LibraryView : UserControl, IInputView
     {
         if (_tileSize <= 0) return;
         Scroller.UpdateLayout(); // the games may have just changed: the scroll can't go past the old end
-        var height = GridLayout.MinItemHeight;
+        var height = _posterHeight;
         var top = Repeater.Margin.Top + row * (height + GridLayout.MinRowSpacing);
         var offset = Math.Clamp(top - 0.4 * (Scroller.ViewportHeight - height), 0, Scroller.ScrollableHeight);
         Scroller.ChangeView(null, offset, null, disableAnimation: !animate);
@@ -521,98 +489,97 @@ public sealed partial class LibraryView : UserControl, IInputView
     /// <summary>The prompts for what has the focus. A on a game that isn't installed hands off to its store's installer (#27).</summary>
     private void UpdateHints()
     {
-        const string sidebar = "Sidebar";
-        var sort = $"Sort: {LibraryGrid.Label(_sort)}";
         switch (_zone)
         {
-            case Zone.Rail when Rail.Index == LibraryRailView.Plus: Hints.SetHints(("B", "Back to games"), ("A", "New collection")); return;
-            case Zone.Rail when Rail.Index < _items.Count && _items[Rail.Index].CanEdit: Hints.SetHints(("X", "Edit collection"), ("B", "Back to games"), ("A", "Open")); return;
-            case Zone.Rail: Hints.SetHints(("B", "Back to games"), ("A", "Open")); return;
-            case Zone.AddGames: Hints.SetHints(("◀", sidebar), ("X", "Edit collection"), ("B", "Home"), ("A", "Add games")); return;
-            case Zone.Chips or Zone.Platforms:
-                if (OnUpdates) Hints.SetHints(("◀▶", "Move"), ("B", "Back to games"), ("A", "Show"));
-                else Hints.SetHints(("◀▶", "Move"), ("Y", sort), ("B", "Back to games"), ("A", "Show"));
+            case Zone.Menu:
+                var open = Menu.Focused?.Kind switch { MenuRowKind.Sort => "Change", MenuRowKind.UpdateAll => "Update all", MenuRowKind.NewCollection => "Create", _ => "Open" };
+                if (Menu.Focused?.Item?.CanEdit == true) Hints.SetHints(("X", "Edit collection"), ("B", "Back"), ("A", open));
+                else Hints.SetHints(("B", "Back"), ("A", open));
                 return;
+            case Zone.AddGames: Hints.SetHints(("Y", "Search"), ("X", "Edit collection"), ("B", "Home"), ("A", "Add games")); return;
+            case Zone.Genres: Hints.SetHints(("Y", "Search"), ("B", _shown.Count > 0 ? "Back to games" : "Back"), ("A", "Show")); return;
         }
-        if (_index < _shown.Count && IsAdd(_shown[_index]))
-        {
-            Hints.SetHints(("◀", sidebar), ("Y", sort), ("B", "Home"), ("A", "Add a game"));
-            return;
-        }
-        var install = _index < _shown.Count && !_shown[_index].IsInstalled;
+        if (_index < _shown.Count && IsAdd(_shown[_index])) { Hints.SetHints(("Y", "Search"), ("B", "Home"), ("A", "Add a game")); return; }
+        var game = _index < _shown.Count ? _shown[_index] : null;
         var hints = new List<(string, string)>();
         // #307: a game from Other platforms says which program it opens with.
-        if (_index < _shown.Count && _shown[_index].Other is { } other)
-            hints.Add(("", GameAtlas.Core.OtherPlatforms.OtherPlatformsLibrary.OpensWith(other)));
-        hints.Add(("◀", sidebar));
-        if (OnUpdates)
-        {
-            // #310: as in the mockup: A Update, Y Update all, X Game options, B Back.
-            var updating = _index < _shown.Count && _shown[_index].Install == InstallState.Updating;
-            hints.AddRange([("X", "Game options"), ("Y", "Update all"), ("B", "Home"), ("A", updating ? "Progress" : "Update")]);
-        }
-        else hints.AddRange([("X", "Game options"), ("Y", sort), ("B", "Home"), ("A", install ? "Install" : "Play")]);
+        if (game?.Other is { } other) hints.Add(("", GameAtlas.Core.OtherPlatforms.OtherPlatformsLibrary.OpensWith(other)));
+        var play = game is { IsInstalled: false } ? "Install" : !OnUpdates ? "Play" : game?.Install == InstallState.Updating ? "Progress" : "Update"; // #310
+        hints.AddRange([("☰", "Menu"), ("Y", "Search"), ("X", "Game page"), ("B", "Home"), ("A", play)]);
         Hints.SetHints([.. hints]);
     }
 
-    // ---- Heading, chips and the empty collection ----------------------------------------------------------------------------
+    // ---- Genres and the empty collection --------------------------------------------------------------------------------------
 
-    private void BuildHeading()
+    /// <summary>The focus ring round a genre, inside the 10 px between them.</summary>
+    private const double GenreRing = 3;
+
+    /// <summary>The row, with the chosen genre and the focus kept when the row changes; a genre that's gone is All genres.</summary>
+    private void SetGenres(IReadOnlyList<GenreItem> now)
     {
-        if (Current is not { } item) return;
-        PreviousGlyph.Content = PadGlyph.Create("LT");
-        NextGlyph.Content = PadGlyph.Create("RT");
-        // A store is its logo, never its name.
-        var store = item.Kind == RailKind.Store ? item.Filter.Store : null;
-        HeadingLogo.Content = store is { } s ? StoreIcons.Logo(s, TypeScale.Title) : null;
-        HeadingLogo.Visibility = store is null ? Visibility.Collapsed : Visibility.Visible;
-        HeadingName.Visibility = store is null ? Visibility.Visible : Visibility.Collapsed;
-        HeadingName.Text = item.Name;
-        var shown = _shown.Count(g => !IsAdd(g));
-        HeadingCount.Text = item.Filter.UpdatesOnly ? LibraryGrid.UpdatesLine(_shown)
-            : shown == item.Count ? item.CountText : $"{shown:N0} of {item.CountText}";
-        AutomationProperties.SetName(HeadingRow, $"{item.Name}, {HeadingCount.Text}");
+        var focused = _genreFocus < _genres.Count ? _genres[_genreFocus].Tag : null;
+        _genres = now;
+        if (!now.Any(g => g.Tag == _genre)) _genre = null;
+        _genreFocus = Math.Max(0, now.ToList().FindIndex(g => g.Tag == focused));
     }
 
-    private void BuildChips() => FillChips(ChipHost, LibraryRail.Chips.Select(c => (LibraryRail.Label(c), _chipCounts.GetValueOrDefault(c))).ToList(),
-        LibraryRail.Chips.ToList().IndexOf(_chip), _zone == Zone.Chips && !_covered ? _chipFocus : -1, 20, i => { _zone = Zone.Chips; ShowChip(LibraryRail.Chips[i]); SetZone(Home()); });
-
-    /// <summary>#307: "All 169", "PS1 42"… Platforms are text, never a console logo.</summary>
-    private void BuildPlatformRow()
+    /// <summary>How much there is to download, beside Update all; empty when a game's size isn't known.</summary>
+    private string UpdateSize()
     {
-        PlatformScroller.Visibility = _platforms.Count > 1 ? Visibility.Visible : Visibility.Collapsed;
-        if (_platforms.Count <= 1) { PlatformRow.Children.Clear(); return; }
-        FillChips(PlatformRow, _platforms.Select(p => (p.Label, p.Count)).ToList(), Math.Max(0, _platforms.ToList().FindIndex(p => p.Platform == _platform)),
-            _zone == Zone.Platforms && !_covered ? _platformFocus : -1, 17, i => { ShowPlatform(_platforms[i].Platform); SetZone(Home()); });
+        var waiting = _games.Where(g => g.Install == InstallState.UpdateAvailable).ToList();
+        return waiting.Count == 0 || waiting.Any(g => g.UpdateBytes is not > 0) ? "" : GameAtlas.Core.Activity.ActivityBoard.Size(waiting.Sum(g => g.UpdateBytes!.Value));
     }
 
-    /// <summary>A row of chips: the chosen one is light, the focused one has the white ring with the accent round it.</summary>
-    private static void FillChips(StackPanel host, IReadOnlyList<(string Label, int Count)> chips, int selected, int focused, double size, Action<int> tapped)
+    private void BuildGenres()
     {
-        host.Children.Clear();
-        for (var i = 0; i < chips.Count; i++)
+        double K(double px) => Math.Round(px * _scale);
+        GenreIcons.Children.Clear();
+        GenreIcons.Spacing = K(GenreRow.Gap) - 2 * GenreRing;
+        var focus = _zone == Zone.Genres && !_covered ? _genreFocus : -1;
+        for (var i = 0; i < _genres.Count; i++)
         {
-            var (label, count) = chips[i];
-            var ink = i == selected ? Color.FromArgb(255, 0x0B, 0x0F, 0x14) : Color.FromArgb(255, 0xE3, 0xE8, 0xEE);
-            var words = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 10, VerticalAlignment = VerticalAlignment.Center };
-            var font = TypeScale.Scaled(size);
-            words.Children.Add(new TextBlock { Text = label, FontFamily = TypeScale.UiFont, FontSize = font, Foreground = new SolidColorBrush(ink) });
-            words.Children.Add(new TextBlock { Text = $"{count:N0}", FontFamily = TypeScale.UiFont, FontSize = font, Opacity = 0.65, Foreground = new SolidColorBrush(ink) });
-            var pill = new Border
+            var (genre, on, index) = (_genres[i], _genres[i].Tag == _genre, i);
+            var size = K(GenreRow.Size);
+            var button = new Border
             {
-                MinHeight = Math.Round(font * 2.2), Padding = new Thickness(18, 0, 18, 0), CornerRadius = new CornerRadius(Math.Round(font * 1.1)),
-                Background = new SolidColorBrush(i == selected ? Color.FromArgb(255, 0xF4, 0xF7, 0xFA) : Color.FromArgb(255, 0x1C, 0x23, 0x30)),
-                Child = words,
+                Width = size, Height = size, CornerRadius = new CornerRadius(K(18)),
+                Background = new SolidColorBrush(on ? Accent.Fill : Color.FromArgb(0xDB, 0x1C, 0x23, 0x30)),
+                Child = GenreIcon.Create(genre.Tag, K(36), on ? Accent.Ink : Color.FromArgb(255, 0xE3, 0xE8, 0xEE)),
             };
-            var on = i == focused;
-            var ring = new Border { Child = pill, Padding = new Thickness(1), CornerRadius = new CornerRadius(Math.Round(font * 1.1) + 4), BorderThickness = new Thickness(3), BorderBrush = new SolidColorBrush(on ? Colors.White : Colors.Transparent) };
-            var chip = new Border { Child = ring, CornerRadius = new CornerRadius(Math.Round(font * 1.1) + 7), BorderThickness = new Thickness(3), BorderBrush = new SolidColorBrush(on ? Accent.FillAt(0x73) : Colors.Transparent) };
-            AutomationProperties.SetName(chip, $"{label}, {count} {(count == 1 ? "game" : "games")}{(i == selected ? ", selected" : "")}");
-            var index = i;
-            chip.Tapped += (_, e) => { e.Handled = true; tapped(index); };
-            host.Children.Add(chip);
-            if (on) chip.Loaded += (_, _) => chip.StartBringIntoView(new BringIntoViewOptions { AnimationDesired = false });
+            var ring = new Border { Child = button, BorderThickness = new Thickness(GenreRing), CornerRadius = new CornerRadius(K(18) + GenreRing), BorderBrush = new SolidColorBrush(i == focus ? Colors.White : Colors.Transparent) };
+            AutomationProperties.SetName(ring, $"{genre.Name}, {(genre.Count == 1 ? "1 game" : $"{genre.Count:N0} games")}{(on ? ", selected" : "")}");
+            ToolTipService.SetToolTip(ring, genre.Name);
+            ring.Tapped += (_, e) => { e.Handled = true; if (_zone == Zone.Menu) return; _genreFocus = index; ShowGenre(genre.Tag); };
+            GenreIcons.Children.Add(ring);
         }
+        BuildHeading(_genres[Math.Clamp(focus >= 0 ? focus : _genres.ToList().FindIndex(g => g.Tag == _genre), 0, _genres.Count - 1)]);
+        if (focus >= 0 && focus != _announcedGenre) Announce(GenreIcons.Children[focus]);
+        _announcedGenre = focus;
+    }
+
+    private int _announcedGenre = -1;
+
+    /// <summary>The focus here isn't a XAML focus, so Narrator is told the genre as it moves.</summary>
+    private void Announce(UIElement genre) => DispatcherQueue.TryEnqueue(Microsoft.UI.Dispatching.DispatcherQueuePriority.Low, () =>
+    {
+        try
+        {
+            var peer = Microsoft.UI.Xaml.Automation.Peers.FrameworkElementAutomationPeer.CreatePeerForElement(this);
+            peer?.RaiseNotificationEvent(Microsoft.UI.Xaml.Automation.Peers.AutomationNotificationKind.Other,
+                Microsoft.UI.Xaml.Automation.Peers.AutomationNotificationProcessing.MostRecent, AutomationProperties.GetName(genre), "GameAtlasGenres");
+        }
+        catch (Exception ex) { CrashLog.Write("Genres", ex); }
+    });
+
+    /// <summary>The genre beside the icons, after the category when that isn't All games. A store is its logo, never its name.</summary>
+    private void BuildHeading(GenreItem genre)
+    {
+        var store = Current is { Kind: RailKind.Store } item ? item.Filter.Store : null;
+        HeadingLogo.Content = store is { } s ? StoreIcons.Logo(s, TypeScale.Section) : null;
+        HeadingLogo.Visibility = store is null ? Visibility.Collapsed : Visibility.Visible;
+        HeadingRow.Margin = new Thickness(Math.Round(18 * _scale), 0, 0, 0);
+        HeadingName.Text = store is null ? GenreRow.Heading(Current, genre) : $"· {genre.Name}";
+        AutomationProperties.SetName(HeadingRow, $"{GenreRow.Heading(Current, genre)}. Opens the categories.");
     }
 
     /// <summary>#372: "Nothing here yet", where games come from, and one button.</summary>
@@ -630,7 +597,7 @@ public sealed partial class LibraryView : UserControl, IInputView
             return t;
         }
         EmptyCollection.Children.Add(Line("Nothing here yet", TypeScale.TitleToken, TypeScale.Primary));
-        EmptyCollection.Children.Add(Line("Add games here, or from Game options › Add to collection.", TypeScale.BodyToken, TypeScale.SecondaryColor));
+        EmptyCollection.Children.Add(Line("Add games here, or from a game's menu.", TypeScale.BodyToken, TypeScale.SecondaryColor));
         var words = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 12, VerticalAlignment = VerticalAlignment.Center };
         words.Children.Add(PadGlyph.Create("A"));
         var label = TypeScale.Text("Add games", TypeScale.SectionToken);
@@ -652,7 +619,7 @@ public sealed partial class LibraryView : UserControl, IInputView
 
     private void SetTileFocus(int index, bool focused) => CellAt(index)?.Focus(FocusFor(focused));
 
-    /// <summary>With the focus on the chips or the rail, the game it goes back to keeps a faint outline (#18).</summary>
+    /// <summary>With the focus on the genres or the menu, the game it goes back to keeps a faint outline (#18).</summary>
     private TileFocus FocusFor(bool mine) => !mine ? TileFocus.None : _covered || _zone != Zone.Grid ? TileFocus.Current : TileFocus.Focused;
 
     private void Repeater_ElementPrepared(ItemsRepeater sender, ItemsRepeaterElementPreparedEventArgs args)
@@ -663,7 +630,6 @@ public sealed partial class LibraryView : UserControl, IInputView
         tile.Shape = TileShape.Poster;
         if (_tileSize > 0) SizeTile(cell);
         tile.SetGame(_shown[args.Index]);
-        cell.SetTitle(_shown[args.Index].Title);
         cell.Focus(FocusFor(args.Index == _index));
         cell.Tapped -= OnTileTapped;
         cell.Tapped += OnTileTapped;
@@ -678,10 +644,10 @@ public sealed partial class LibraryView : UserControl, IInputView
     {
         if (e.Pointer.PointerDeviceType != Microsoft.UI.Input.PointerDeviceType.Mouse || !PointerCursor.MovedLast) return;
         var index = Repeater.GetElementIndex((UIElement)sender);
-        if (index >= 0 && _zone != Zone.Rail && (index != _index || _zone != Zone.Grid)) { _zone = Zone.Grid; BuildChips(); BuildPlatformRow(); Select(index, scroll: false); }
+        if (index >= 0 && _zone != Zone.Menu && (index != _index || _zone != Zone.Grid)) { _zone = Zone.Grid; BuildGenres(); Select(index, scroll: false); }
     }
 
-    /// <summary>#292: right-click opens Game options for that game.</summary>
+    /// <summary>#292: right-click (or a long press) opens the game menu.</summary>
     private void OnTileRightTapped(object sender, Microsoft.UI.Xaml.Input.RightTappedRoutedEventArgs e)
     {
         var index = Repeater.GetElementIndex((UIElement)sender);
@@ -690,7 +656,7 @@ public sealed partial class LibraryView : UserControl, IInputView
         if (index != _index) Select(index, scroll: false);
         SetZone(Zone.Grid);
         App.Services.Sounds.Play(UiSound.Open);
-        OptionsRequested?.Invoke(_shown[index]);
+        MenuRequested?.Invoke(_shown[index]);
     }
 
     private void OnTileTapped(object sender, Microsoft.UI.Xaml.Input.TappedRoutedEventArgs e)
@@ -729,9 +695,9 @@ public sealed partial class LibraryView : UserControl, IInputView
         GridLayout.MinColumnSpacing = gap;
         GridLayout.MinRowSpacing = gap;
         GridLayout.MinItemWidth = size;
-        GridLayout.MinItemHeight = TileGrid.PosterHeight(size) + LibraryCell.CaptionHeight;
+        GridLayout.MinItemHeight = _posterHeight = TileGrid.PosterHeight(size);
         for (var i = 0; i < _shown.Count; i++)
-            if (CellAt(i) is { } cell) { SizeTile(cell); cell.SetTitle(_shown[i].Title); }
+            if (CellAt(i) is { } cell) SizeTile(cell);
     }
 
     private void SizeTile(LibraryCell cell)

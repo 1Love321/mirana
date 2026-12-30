@@ -192,7 +192,7 @@ public sealed partial class AddGameView : UserControl, IInputView
             : _step switch
             {
                 0 => "A game that isn't on any store: a standalone game or a PC port. Pick its .exe.",
-                _ => "Everything can be changed later in Game options › Edit details. The tile shows the game's name.",
+                _ => "Everything can be changed later on its game page (X) › Edit details. The tile shows the game's name.",
             };
         _disclaimer.Visibility = !_browsing && _step == 1 ? Visibility.Visible : Visibility.Collapsed;
         _list.SetRows(_browsing ? BrowserRows() : _step == 0 ? ProgramRows() : DetailRows(), resetFocus);

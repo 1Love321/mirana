@@ -6,7 +6,7 @@ using GameAtlas.Core.Services;
 
 namespace GameAtlas.Core.Tests;
 
-/// <summary>#371 (rail, chips, sizes) and #372 (collections).</summary>
+/// <summary>#371, #383 (the categories and their menu) and #372 (collections).</summary>
 public class LibraryRailTests
 {
     private static Game G(string id, StoreId store = StoreId.Steam, InstallState install = InstallState.Installed, int? minutes = null) => new()
@@ -23,9 +23,9 @@ public class LibraryRailTests
     public void Categories_come_in_the_agreed_order()
     {
         var items = LibraryRail.Items(Games, ["a"], [C("1", "Couch", "a", "b", "c", "d"), C("2", "Later")]);
-        Assert.Equal([RailKind.All, RailKind.Installed, RailKind.Favourites, RailKind.Store, RailKind.Store,
-            RailKind.OtherPlatforms, RailKind.Collection, RailKind.Collection], items.Select(i => i.Kind));
-        Assert.Equal([5, 4, 1, 2, 2, 1, 4, 0], items.Select(i => i.Count));
+        Assert.Equal([RailKind.All, RailKind.Installed, RailKind.Favourites, RailKind.Progress, RailKind.Progress, RailKind.Progress,
+            RailKind.Store, RailKind.Store, RailKind.OtherPlatforms, RailKind.Collection, RailKind.Collection], items.Select(i => i.Kind));
+        Assert.Equal([5, 4, 1, 5, 0, 0, 2, 2, 1, 4, 0], items.Select(i => i.Count));
         Assert.Equal("All games", items[0].Name);
     }
 
@@ -50,17 +50,43 @@ public class LibraryRailTests
     }
 
     [Fact]
-    public void Stepping_stops_at_the_ends_and_a_lost_category_is_All_games()
+    public void A_lost_category_is_All_games()
     {
         var items = LibraryRail.Items(Games, [], []);
-        Assert.Null(LibraryRail.Step(items, items[0].Key, -1));
-        Assert.Equal(1, LibraryRail.Step(items, items[0].Key, +1));
-        Assert.Null(LibraryRail.Step(items, items[^1].Key, +1));
         Assert.Equal(0, LibraryRail.IndexOf(items, "updates"));
+        Assert.Equal(1, LibraryRail.RowOf(LibraryRail.Menu(items), "updates"));
     }
 
     [Fact]
-    public void Deleting_a_collection_focuses_the_tile_above()
+    public void The_menu_has_sort_first_update_all_under_updates_and_new_collection_last()
+    {
+        var plain = LibraryRail.Menu(LibraryRail.Items(Games, [], []));
+        Assert.Equal(MenuRowKind.Sort, plain[0].Kind);
+        Assert.DoesNotContain(plain, r => r.Kind == MenuRowKind.UpdateAll);
+        Assert.Equal((MenuRowKind.NewCollection, true), (plain[^1].Kind, plain[^1].StartsGroup));
+
+        var rows = LibraryRail.Menu(LibraryRail.Items([.. Games, G("u", install: InstallState.UpdateAvailable)], [], [C("1", "Couch")]));
+        var updates = LibraryRail.RowOf(rows, "updates");
+        Assert.Equal(MenuRowKind.UpdateAll, rows[updates + 1].Kind);
+        Assert.Equal(RailKind.Favourites, rows[updates + 2].Item!.Kind);
+        Assert.Equal((MenuRowKind.NewCollection, false), (rows[^1].Kind, rows[^1].StartsGroup));
+        Assert.Equal(["All games", "Not played", "Steam", "Couch"], rows.Where(r => r.StartsGroup).Select(r => r.Item!.Name));
+    }
+
+    [Fact]
+    public void Platforms_follow_Other_platforms_when_there_is_more_than_one()
+    {
+        Game P(string id, string platform) => G(id, StoreId.Other) with { Other = new GameAtlas.Core.OtherPlatforms.OtherGame { LauncherId = "l", Platform = platform, ProgramName = "R", ProgramPath = "r.exe", Discs = ["f"] } };
+        Assert.DoesNotContain(LibraryRail.Items([P("a", "PS1"), P("b", "PS1")], [], []), i => i.Kind == RailKind.Platform);
+        var items = LibraryRail.Items([P("a", "PS1"), P("b", "PS1"), P("c", "SNES")], [], []);
+        var at = LibraryRail.IndexOf(items, "other");
+        Assert.Equal([RailKind.OtherPlatforms, RailKind.Platform, RailKind.Platform], items.Skip(at).Select(i => i.Kind));
+        var ps1 = items.Single(i => i.Name == "PS1");
+        Assert.Equal((2, 2), (ps1.Count, LibraryGrid.Apply([P("a", "PS1"), P("b", "PS1"), P("c", "SNES")], ps1.Filter, LibrarySort.Title).Count));
+    }
+
+    [Fact]
+    public void Deleting_a_collection_focuses_the_row_above()
     {
         var items = LibraryRail.Items(Games, [], [C("1", "One"), C("2", "Two")]);
         Assert.Equal("collection:1", LibraryRail.KeyAbove(items, "collection:2"));
@@ -68,24 +94,25 @@ public class LibraryRailTests
     }
 
     [Theory]
-    [InlineData(PlayStatus.NotStarted, null, LibraryChip.NotPlayed)]
-    [InlineData(PlayStatus.NotStarted, 20, LibraryChip.InProgress)]
-    [InlineData(PlayStatus.Playing, 20, LibraryChip.InProgress)]
-    [InlineData(PlayStatus.Beaten, 20, LibraryChip.Beaten)]
-    [InlineData(PlayStatus.Completed, 20, LibraryChip.Beaten)]
+    [InlineData(PlayStatus.NotStarted, null, LibraryProgress.NotPlayed)]
+    [InlineData(PlayStatus.NotStarted, 20, LibraryProgress.InProgress)]
+    [InlineData(PlayStatus.Playing, 20, LibraryProgress.InProgress)]
+    [InlineData(PlayStatus.Beaten, 20, LibraryProgress.Beaten)]
+    [InlineData(PlayStatus.Completed, 20, LibraryProgress.Beaten)]
     [InlineData(PlayStatus.Abandoned, 20, null)]
     [InlineData(PlayStatus.NotTracked, 20, null)]
-    [InlineData(PlayStatus.NotTracked, null, LibraryChip.NotPlayed)]
-    [InlineData(null, 20, LibraryChip.InProgress)]
-    public void Chips_follow_the_play_status(PlayStatus? status, int? minutes, LibraryChip? chip) =>
-        Assert.Equal(chip, LibraryRail.ChipOf(G("x", minutes: minutes), status));
+    [InlineData(PlayStatus.NotTracked, null, LibraryProgress.NotPlayed)]
+    [InlineData(null, 20, LibraryProgress.InProgress)]
+    public void Progress_follows_the_play_status(PlayStatus? status, int? minutes, LibraryProgress? progress) =>
+        Assert.Equal(progress, LibraryRail.ProgressOf(G("x", minutes: minutes), status));
 
     [Fact]
-    public void A_chip_narrows_and_All_keeps_everything()
+    public void Progress_is_a_category_with_its_own_games()
     {
-        var statuses = new Dictionary<string, PlayStatus> { ["a"] = PlayStatus.Beaten };
-        Assert.Equal(["a"], LibraryRail.Narrow(Games, LibraryChip.Beaten, statuses).Select(g => g.Id));
-        Assert.Equal(5, LibraryRail.Narrow(Games, LibraryChip.All, statuses).Count);
+        var items = LibraryRail.Items(Games, [], [], new Dictionary<string, PlayStatus> { ["a"] = PlayStatus.Beaten });
+        var beaten = items.Single(i => i.Name == "Beaten");
+        Assert.Equal(["a"], LibraryGrid.Apply(Games, beaten.Filter, LibrarySort.Title).Select(g => g.Id));
+        Assert.Equal(4, items.Single(i => i.Name == "Not played").Count);
     }
 
     // ---- Collections ------------------------------------------------------------------------------------------------

@@ -22,7 +22,7 @@ public class InputModeTests
     public void Mouse_buttons_only_for_play_and_game_options()
     {
         Assert.Equal(MouseButton.Left, KeyboardGlyphs.Mouse("A"));
-        Assert.Equal(MouseButton.Right, KeyboardGlyphs.Mouse("X"));
+        Assert.Equal(MouseButton.Right, KeyboardGlyphs.Mouse("☰"));
         Assert.Equal(MouseButton.None, KeyboardGlyphs.Mouse("Y"));
         Assert.Equal("Enter or left click", KeyboardGlyphs.Spoken("A"));
         Assert.Equal("Control F", KeyboardGlyphs.Spoken("Y"));

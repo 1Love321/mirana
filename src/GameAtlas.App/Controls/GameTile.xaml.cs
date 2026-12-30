@@ -165,10 +165,24 @@ public sealed partial class GameTile : UserControl
             if (Root.ScaleTransition is { } t) t.Duration = Motion.Allowed ? Motion.Focus : TimeSpan.FromMilliseconds(1);
             Root.Scale = focused ? new Vector3(FocusScale, FocusScale, 1) : Vector3.One;
             ShowTitle();
+            if (_dims) ShowDim();
             Canvas.SetZIndex(this, focused ? 1 : 0); // #350: the focused tile draws on top of its neighbours
             if (changed) LiftShadow(focused);
         }
     }
+
+    /// <summary>#461: Home: 45 % black over every tile that isn't the selected one, so the selected game stands out.</summary>
+    public bool DimsUnselected { get => _dims; set { _dims = value; ShowDim(); } }
+    private bool _dims;
+
+    private void ShowDim()
+    {
+        IdleDim.OpacityTransition = Motion.Allowed ? DimFade : null;
+        IdleDim.Opacity = _dims && _focus == TileFocus.None ? 0.45 : 0;
+    }
+
+    private ScalarTransition DimFade => _dimFade ??= new ScalarTransition { Duration = TimeSpan.FromMilliseconds(150) };
+    private ScalarTransition? _dimFade;
 
     /// <summary>#447: at Small a tile without artwork is too narrow for its name, so it shows only on the selected one.</summary>
     private void ShowTitle() => FallbackTitle.Opacity = TileGrid.Size != GameAtlas.Core.Navigation.TileSize.Small || _focus == TileFocus.Focused ? 1 : 0;
@@ -273,27 +287,20 @@ public sealed partial class GameTile : UserControl
         GlowRing.BorderBrush = new SolidColorBrush(Color.FromArgb(0x8C, c.R, c.G, c.B));
     }
 
-    /// <summary>Badges are designed for a ~300 px tile; they shrink a little on small tiles and grow on big ones.</summary>
+    /// <summary>
+    /// The store's logo is designed for a ~300 px tile and shrinks and grows with it a little. #464: on a narrow tile it's
+    /// as small as the state badge, so the two never touch.
+    /// </summary>
     private void SizeBadges(double width)
     {
-        var k = Math.Clamp(width / 300, 0.8, 1.2);
-        StoreBadge.Width = StoreBadge.Height = Math.Round(40 * k);
-        StoreMark.Width = StoreMark.Height = Math.Round(24 * k);
-        StoreLetter.FontSize = Math.Round(22 * k);
-        StoreGlyph.FontSize = Math.Round(20 * k);
-        StatusText.FontSize = TypeScale.Smallest;
-        StatusGlyph.FontSize = Math.Round(16 * k);
+        var store = width < 150 ? 30 : Math.Round(40 * Math.Clamp(width / 300, 0.8, 1.2));
+        StoreBadge.Width = StoreBadge.Height = store;
+        StoreMark.Width = StoreMark.Height = Math.Round(store * 0.6);
+        StoreLetter.FontSize = Math.Round(store * 0.55);
+        StoreGlyph.FontSize = Math.Round(store * 0.5);
+        StoreBadge.Margin = new Thickness(8);
         FallbackTitle.FontSize = Math.Clamp(width * (_shape == TileShape.Poster ? 0.12 : 0.1), TypeScale.Smallest, 40);
-        // The status badge never pushes past the tile or under the store badge (#34): a right margin, not a width
-        // worked out from one size, so the layout gives it whatever room the tile has now.
-        PlaceStatusBadge();
-        // Small tiles (handhelds at 150 %, about 165 px): short labels, so nothing is cut off mid-word.
-        var compact = width < 220;
-        if (compact != _compactStatus)
-        {
-            _compactStatus = compact;
-            if (_game is not null) ShowStatus(_game);
-        }
+        if (_game is not null) ShowStatus(_game);
     }
 
     /// <summary>
@@ -508,19 +515,7 @@ public sealed partial class GameTile : UserControl
             if (_showStoreIcon == value) return;
             _showStoreIcon = value;
             StoreBadge.Visibility = value && Game?.Other is null or { IsAdded: true } ? Visibility.Visible : Visibility.Collapsed;
-            PlaceStatusBadge();
         }
-    }
-
-    /// <summary>
-    /// The status badge never pushes past the tile or under the store badge (#34): a right margin, not a width worked
-    /// out from one size. With no store icon (#309) it takes the corner the icon used, with no gap.
-    /// </summary>
-    private void PlaceStatusBadge()
-    {
-        var icon = StoreBadge.Visibility == Visibility.Visible;
-        StatusBadge.HorizontalAlignment = icon ? HorizontalAlignment.Left : HorizontalAlignment.Right;
-        StatusBadge.Margin = icon ? new Thickness(10, 10, StoreBadge.Width + 20, 10) : new Thickness(10);
     }
 
     /// <summary>
@@ -542,7 +537,6 @@ public sealed partial class GameTile : UserControl
             AutomationProperties.SetName(StoreBadge, "Added by you");
             ToolTipService.SetToolTip(StoreBadge, "Added by you");
         }
-        PlaceStatusBadge();
         PlatformBadge.Visibility = o is null || added ? Visibility.Collapsed : Visibility.Visible;
         PlatformText.Text = o?.Platform ?? "";
         PlatformText.FontFamily = TypeScale.UiFont;
@@ -606,45 +600,34 @@ public sealed partial class GameTile : UserControl
         StoreGlyph.Visibility = mark is null && letter is null ? Visibility.Visible : Visibility.Collapsed;
     }
 
-    /// <summary>Status badge and progress bar (#21): Updating 62 %, Installing 40 %, Update available, Not installed.</summary>
-    private bool _compactStatus;
-
+    /// <summary>#464: the state badge (not installed, an update, or the percentage) and the progress bar (#21).</summary>
     private void ShowStatus(Game game)
     {
         game = WithLive(game);
-        var (glyph, text, color) = game.Install switch
+        var words = _showState ? GameAtlas.Core.Navigation.GameMenu.State(game) : null;
+        StatusBadge.Visibility = words is null ? Visibility.Collapsed : Visibility.Visible;
+        if (words is not null)
         {
-            InstallState.Updating => ("", Percent("Updating", game.InstallProgress), TypeScale.Primary),
-            InstallState.Installing => ("", Percent("Installing", game.InstallProgress), TypeScale.Primary),
-            InstallState.UpdateAvailable => ("", "Update available", Color.FromArgb(255, 0xE8, 0xB9, 0x31)),
-            InstallState.NotInstalled => ("", "Not installed", TypeScale.SecondaryColor),
-            _ => ((string?)null, (string?)null, TypeScale.Primary),
-        };
-        StatusBadge.Visibility = text is null ? Visibility.Collapsed : Visibility.Visible;
-        if (text is not null)
-        {
-            Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(StatusBadge, text);
-            if (_compactStatus)
-                text = game.Install switch
-                {
-                    InstallState.Updating or InstallState.Installing when game.InstallProgress is { } p => $"{Math.Round(p * 100)}%",
-                    InstallState.UpdateAvailable => "Update",
-                    InstallState.NotInstalled => "", // the download icon alone; the full words are its accessible name
-                    _ => text,
-                };
-            StatusText.Visibility = text.Length == 0 ? Visibility.Collapsed : Visibility.Visible;
-            StatusGlyph.Glyph = glyph!;
-            StatusGlyph.Foreground = new SolidColorBrush(color);
-            StatusText.Text = text;
+            AutomationProperties.SetName(StatusBadge, words);
+            var percent = game is { Install: InstallState.Updating or InstallState.Installing, InstallProgress: { } p } ? $"{Math.Round(p * 100)}%" : "";
+            StatusText.Text = percent;
+            StatusText.Visibility = percent.Length == 0 ? Visibility.Collapsed : Visibility.Visible;
+            StatusGlyph.Visibility = percent.Length == 0 ? Visibility.Visible : Visibility.Collapsed;
+            StatusGlyph.Glyph = game.Install is InstallState.NotInstalled or InstallState.Installing ? "\uE896" : "\uE895";
             StatusText.FontFamily = TypeScale.UiFont;
-            StatusText.Foreground = new SolidColorBrush(TypeScale.Primary);
+            // As large as the text size asks for, but never into the store's logo.
+            var room = Math.Max(30, (Width > 0 ? Width : ActualWidth) - (StoreBadge.Visibility == Visibility.Visible ? StoreBadge.Width + 24 : 16) - 18);
+            StatusText.FontSize = Math.Max(14, Math.Min(TypeScale.Scaled(TypeScale.Smallest), room / (percent.Length * 0.66 + 0.01)));
+            StatusBadge.Height = Math.Max(29.333, Math.Ceiling(StatusText.FontSize * 1.45));
+            StatusBadge.CornerRadius = new CornerRadius(StatusBadge.Height / 2);
             TypeScale.Tabular(StatusText);
         }
         UpdateProgress();
     }
 
-    private static string Percent(string verb, double? progress) =>
-        progress is { } p ? $"{verb} {Math.Round(p * 100)}%" : verb;
+    /// <summary>#464: the state badge; off where the words are beside the tile (the game menu).</summary>
+    public bool ShowState { get => _showState; set { _showState = value; if (_game is not null) ShowStatus(_game); } }
+    private bool _showState = true;
 
     private void UpdateProgress()
     {

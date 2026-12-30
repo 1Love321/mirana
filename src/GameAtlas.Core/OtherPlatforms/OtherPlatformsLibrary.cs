@@ -102,7 +102,7 @@ public static class OtherPlatformsLibrary
     /// </summary>
     public static string? ClosedStraightAway(Game game, bool exitedEarly, int? exitCode) =>
         game.Other is { IsAdded: true } && exitedEarly && exitCode is not (0 or null)
-            ? $"{game.Title} closed straight away (code {exitCode}). Check its program and launch options in Game options › Edit details"
+            ? $"{game.Title} closed straight away (code {exitCode}). Check its program and launch options on its game page › Edit details"
         : game.Other is { } o && exitedEarly && exitCode is not (0 or null)
             ? $"{o.ProgramName} closed straight away (code {exitCode}) without opening {game.Title}. Open its launcher in Settings › Library and test it"
             : null;

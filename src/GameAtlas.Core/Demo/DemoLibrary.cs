@@ -1,4 +1,5 @@
 using GameAtlas.Core.Models;
+using G = GameAtlas.Core.Details.GameGenres;
 
 namespace GameAtlas.Core.Demo;
 
@@ -24,6 +25,22 @@ public static class DemoLibrary
     /// <summary>Owned but not installed (#27), so the Library's "Not installed" tiles and install hand-off show.</summary>
     private static readonly (string Id, string Title)[] Owned = [("105600", "Terraria"), ("220", "Half-Life 2")];
 
+    /// <summary>#383: Steam's genre tags of these games, so the Library's genre row shows.</summary>
+    private static int[]? Tags(string id) => id switch
+    {
+        "1145360" => [G.ActionRoguelike, G.Roguelike, G.Action, G.Rpg],
+        "1245620" => [G.Rpg, G.ActionRpg, G.Action],
+        "367520" => [G.Platformer, G.Adventure, G.Action],
+        "504230" => [G.Platformer, G.Adventure],
+        "413150" => [G.Simulation, G.Rpg, G.Casual],
+        "620" => [G.Puzzle, G.Shooter, G.Adventure],
+        "1091500" => [G.Rpg, G.Shooter, G.Action],
+        "1794680" => [G.ActionRoguelike, G.Casual, G.Roguelike],
+        "105600" => [G.Survival, G.Adventure, G.Platformer],
+        "220" => [G.Shooter, G.Action, G.Adventure],
+        _ => null,
+    };
+
     /// <summary>Steam "Application" types (#73): they go to the Apps tab, not Home or the Library.</summary>
     private static readonly (string Id, string Title)[] Apps = [("431960", "Wallpaper Engine"), ("1905180", "OBS Studio")];
 
@@ -42,6 +59,7 @@ public static class DemoLibrary
             Launch = new UriLaunch($"steam://rungameid/{g.Id}"),
             Art = Art(g.Id),
             DefaultArt = Art(g.Id),
+            Tags = Tags(g.Id),
             PlaytimeMinutes = g.Hours * 60,
             // A couple of store states, so the tile badges (#21) show in screenshots.
             Install = g.Id switch { "620" => InstallState.Updating, "1091500" => InstallState.UpdateAvailable, _ => InstallState.Installed },
@@ -57,6 +75,7 @@ public static class DemoLibrary
             Art = Art(g.Id),
             DefaultArt = Art(g.Id),
             Install = InstallState.NotInstalled,
+            Tags = Tags(g.Id),
         })).Append(new Game
         {
             // Owned, not installed and without any artwork (#34): the fallback tile with a status badge.

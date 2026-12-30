@@ -102,7 +102,7 @@ public sealed partial class SettingsView : UserControl, IInputView
     public event Action<GameAtlas.Core.OtherPlatforms.Launcher>? RescanLauncherRequested;
     /// <summary>#306: X on a launcher: Edit, Rescan, Remove.</summary>
     public event Action<GameAtlas.Core.OtherPlatforms.Launcher>? LauncherOptionsRequested;
-    /// <summary>Demo only (CI screenshots): Game options as it opens when you come back mid-game (#112).</summary>
+    /// <summary>Demo only (CI screenshots): The game page as it opens when you come back mid-game (#112).</summary>
     public event Action? NowPlayingPreviewRequested;
     /// <summary>Settings › Notifications › Show test notifications (#110).</summary>
     public event Action? TestNotificationsRequested;
@@ -945,10 +945,10 @@ public sealed partial class SettingsView : UserControl, IInputView
             Detail = pads.Count == 0 ? "None connected. Xbox and PlayStation controllers work over USB or Bluetooth."
                 : string.Join(" · ", pads),
         };
-        yield return new OptionRow("buttonsOptions", "Game options: X on a game")
+        yield return new OptionRow("buttonsOptions", $"{ControllerGlyphs.Label("X")}: game page · {ControllerGlyphs.Label("☰")}: game menu · {ControllerGlyphs.Label("Y")}: search")
         {
             Section = "Controls", Glyph = "\uE7FC",
-            Detail = "Your handheld's own buttons always do what its maker's app says.",
+            Detail = "On Home, the Library and Search. Your handheld's own buttons always do what its maker's app says.",
         };
         var library = GameAtlas.Core.Updates.Handhelds.IsXboxAlly(App.Services.Device.Value.HandheldName);
         yield return new OptionRow("buttonsDrawer", library ? "Pause screen: Library, or hold View and Menu" : "Pause screen: hold View and Menu")

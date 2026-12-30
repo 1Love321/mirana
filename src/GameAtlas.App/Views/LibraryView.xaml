@@ -7,58 +7,30 @@
     <Grid>
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto" />
-            <RowDefinition Height="Auto" />
-            <RowDefinition Height="Auto" />
             <RowDefinition Height="*" />
             <RowDefinition Height="Auto" />
         </Grid.RowDefinitions>
 
-        <!-- #371: the chips that narrow a category (All, Not played, In progress, Beaten), with the sort at the right.
-             Each has its own column, so they never overlap; the chips scroll sideways when they don't fit. -->
-        <Grid x:Name="ChipRow" ColumnSpacing="24">
-            <Grid.ColumnDefinitions>
-                <ColumnDefinition Width="*" />
-                <ColumnDefinition Width="Auto" />
-            </Grid.ColumnDefinitions>
-            <ScrollViewer x:Name="ChipScroller" HorizontalScrollMode="Auto" HorizontalScrollBarVisibility="Hidden"
-                          VerticalScrollMode="Disabled" VerticalScrollBarVisibility="Disabled">
-                <StackPanel x:Name="ChipHost" Orientation="Horizontal" Spacing="4" />
-            </ScrollViewer>
-            <TextBlock x:Name="SortText" Grid.Column="1" VerticalAlignment="Center" Tapped="SortText_Tapped" />
-        </Grid>
-
-        <!-- #371: the category's name (a store's logo) and how many games it has, between LT and RT, which change it
-             (#383). A tap on it opens the categories. -->
-        <Grid x:Name="HeadingRow" Grid.Row="1" ColumnSpacing="14" HorizontalAlignment="Left" Background="Transparent"
-              Tapped="HeadingRow_Tapped">
-            <Grid.ColumnDefinitions>
-                <ColumnDefinition Width="Auto" />
-                <ColumnDefinition Width="Auto" />
-                <ColumnDefinition Width="Auto" />
-                <ColumnDefinition Width="Auto" />
-            </Grid.ColumnDefinitions>
-            <ContentControl x:Name="PreviousGlyph" IsTabStop="False" VerticalAlignment="Center" Tapped="PreviousGlyph_Tapped" />
-            <ContentControl x:Name="HeadingLogo" Grid.Column="1" IsTabStop="False" VerticalAlignment="Center" />
-            <TextBlock x:Name="HeadingName" Grid.Column="1" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
-            <TextBlock x:Name="HeadingCount" Grid.Column="2" VerticalAlignment="Bottom" />
-            <ContentControl x:Name="NextGlyph" Grid.Column="3" IsTabStop="False" VerticalAlignment="Center" Tapped="NextGlyph_Tapped" />
-        </Grid>
-
-        <!-- #307: in Other platforms, its platforms ("All 169", "PS1 42"…), reached with ▲ from the first row. -->
-        <ScrollViewer x:Name="PlatformScroller" Grid.Row="2" Visibility="Collapsed" HorizontalScrollMode="Auto"
-                      HorizontalScrollBarVisibility="Hidden" VerticalScrollMode="Disabled" VerticalScrollBarVisibility="Disabled">
-            <StackPanel x:Name="PlatformRow" Orientation="Horizontal" Spacing="4" />
-        </ScrollViewer>
+        <!-- #383: the genres as icons, 56 design px from the window's top (the page reaches up beside the clock), with the
+             name of the genre, and the category it's in, beside them. A tap on the name opens the categories. -->
+        <StackPanel x:Name="GenreBar" Orientation="Horizontal" HorizontalAlignment="Left">
+            <StackPanel x:Name="GenreIcons" Orientation="Horizontal" />
+            <StackPanel x:Name="HeadingRow" Orientation="Horizontal" Spacing="12" Background="Transparent" VerticalAlignment="Stretch"
+                        Tapped="HeadingRow_Tapped">
+                <ContentControl x:Name="HeadingLogo" IsTabStop="False" VerticalAlignment="Center" />
+                <TextBlock x:Name="HeadingName" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
+            </StackPanel>
+        </StackPanel>
 
         <!-- #117: the grid fades through an opacity mask (EdgeFade): no solid strip over it, so the backdrop shows
              through the fade. ItemsRepeater virtualizes: only visible tiles exist and decode artwork. The space round
              the grid is the repeater's margin, not the scroller's padding: the scroller clips at its padding, which cut
              off the focused tile's ring and glow at the edges (#61). -->
-        <ScrollViewer x:Name="Scroller" Grid.Row="3"
+        <ScrollViewer x:Name="Scroller" Grid.Row="1"
                       VerticalScrollBarVisibility="Hidden" HorizontalScrollMode="Disabled">
-            <ItemsRepeater x:Name="Repeater" Margin="224,24,64,32" ElementPrepared="Repeater_ElementPrepared">
+            <ItemsRepeater x:Name="Repeater" Margin="160,24,0,32" ElementPrepared="Repeater_ElementPrepared">
                 <ItemsRepeater.Layout>
-                    <UniformGridLayout x:Name="GridLayout" MinRowSpacing="32" MinColumnSpacing="40"
+                    <UniformGridLayout x:Name="GridLayout" MinRowSpacing="16" MinColumnSpacing="16"
                                        ItemsStretch="None" MaximumRowsOrColumns="6" />
                 </ItemsRepeater.Layout>
                 <ItemsRepeater.ItemTemplate>
@@ -68,16 +40,16 @@
                 </ItemsRepeater.ItemTemplate>
             </ItemsRepeater>
         </ScrollViewer>
-        <TextBlock x:Name="EmptyText" Grid.Row="3" Text="No games here." HorizontalAlignment="Center"
+        <TextBlock x:Name="EmptyText" Grid.Row="1" Text="No games here." HorizontalAlignment="Center"
                    VerticalAlignment="Center" Visibility="Collapsed" />
 
         <!-- #372: a collection with nothing in it: one button. -->
-        <StackPanel x:Name="EmptyCollection" Grid.Row="3" Spacing="16" HorizontalAlignment="Center" VerticalAlignment="Center" Visibility="Collapsed" />
+        <StackPanel x:Name="EmptyCollection" Grid.Row="1" Spacing="16" HorizontalAlignment="Center" VerticalAlignment="Center" Visibility="Collapsed" />
 
-        <!-- The categories (#383), opened from Library in the sidebar or the heading: everything else dims. -->
-        <Border x:Name="Scrim" Grid.RowSpan="4" Background="#8C06080C" Opacity="0" IsHitTestVisible="False" Tapped="Scrim_Tapped" />
-        <controls:LibraryRailView x:Name="Rail" Grid.RowSpan="4" HorizontalAlignment="Left" VerticalAlignment="Stretch" />
+        <!-- The categories (#383), opened from Library in the sidebar or the heading: the page behind dims. -->
+        <Border x:Name="Scrim" Grid.RowSpan="3" Background="#8C06080C" Opacity="0" IsHitTestVisible="False" Tapped="Scrim_Tapped" />
+        <controls:LibraryMenuView x:Name="Menu" Grid.RowSpan="3" HorizontalAlignment="Left" VerticalAlignment="Stretch" />
 
-        <controls:HintsBar x:Name="Hints" Grid.Row="4" HidesWhenCovered="True" />
+        <controls:HintsBar x:Name="Hints" Grid.Row="2" HidesWhenCovered="True" />
     </Grid>
 </UserControl>

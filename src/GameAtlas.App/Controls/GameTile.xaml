@@ -37,18 +37,17 @@
                 <!-- A faint 1 px inner edge on every tile (rgba 255,255,255,.08), so tiles read as separate (#41). -->
                 <Border CornerRadius="14" BorderThickness="1" BorderBrush="#14FFFFFF" IsHitTestVisible="False" />
 
-                <!-- Status (#21), top-left: always an icon and words, never colour alone. -->
-                <Border x:Name="StatusBadge" HorizontalAlignment="Left" VerticalAlignment="Top" Margin="10"
-                        Padding="10,6,12,7" CornerRadius="10" Background="#D1080B10" Visibility="Collapsed">
-                    <!-- A grid, not a StackPanel: the text gets the width that's left, so it trims with "…" (#34). -->
-                    <Grid ColumnSpacing="7">
-                        <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="Auto" />
-                            <ColumnDefinition Width="*" />
-                        </Grid.ColumnDefinitions>
-                        <FontIcon x:Name="StatusGlyph" FontSize="16" VerticalAlignment="Center" />
-                        <TextBlock x:Name="StatusText" Grid.Column="1" FontSize="19" VerticalAlignment="Center"
-                                   TextTrimming="CharacterEllipsis" TextWrapping="NoWrap" />
+                <!-- #461: 45 % black over Home's tiles that aren't selected, under the badges. -->
+                <Rectangle x:Name="IdleDim" Fill="Black" Opacity="0" IsHitTestVisible="False" />
+
+                <!-- #464: the state, top-left, at every size: one dark icon in a white circle, or the percentage in a white pill
+                     while the store works on it. The words are its accessible name. -->
+                <Border x:Name="StatusBadge" HorizontalAlignment="Left" VerticalAlignment="Top" Margin="8" MinWidth="29.333" Height="29.333"
+                        CornerRadius="14.667" Background="White" Visibility="Collapsed">
+                    <Grid>
+                        <FontIcon x:Name="StatusGlyph" FontSize="16" Foreground="#FF0B0F14" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                        <TextBlock x:Name="StatusText" FontSize="19" Foreground="#FF0B0F14" Margin="9,0,9,1" HorizontalAlignment="Center"
+                                   VerticalAlignment="Center" TextWrapping="NoWrap" />
                     </Grid>
                 </Border>
 

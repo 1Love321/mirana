@@ -228,7 +228,7 @@ Send '{ESC}' 3000
 Save-Screen '63e-home-top-shelf'
 Show-LayoutLog 'Top Shelf'
 
-Send 'f' 2500                    # X (F): Game options (Menu's game drawer is gone)
+Send 'f' 2500                    # X (F): the game page (Menu's game drawer is gone)
 Save-Screen '06-game-options-home'
 Send '{ESC}' 1200
 
@@ -249,16 +249,29 @@ Send '{ESC}' 600
 
 Send 'e' 3000                    # RB: the Library section (#20): store posters on the 224/32 grid (#61, #63)
 Save-Screen '11-library'
-Assert-Chrome '11-library' @('Game options', 'Play')
-Send 'c' 1500                    # RT: the next category (#383)
-Save-Screen '121-library-installed'
-Send 'z' 1500                    # LT: back to All games
+Assert-Chrome '11-library' @('Game page', 'Play')
+Send '{UP}' 900                  # the genres (#383), on All genres
+Save-Screen '121-library-genres'
+Send '{RIGHT}' 400
+Send '~' 1500                    # A: the games of the first genre; the focus stays
+Save-Screen '121b-library-genre'
+Send '{LEFT}' 400
+Send '~' 1500                    # All genres again
+Send '{DOWN}' 700                # back to the games
+Send 'm' 1200                    # Menu (M): the game menu (#448)
+Save-Screen '126-game-menu'
+Send '{DOWN}' 250
+Send '{DOWN}' 250
+Send '~' 1000                    # A: Add to collection, the tick list in the same window
+Save-Screen '127-game-menu-collections'
+Send '{ESC}' 500
+Send '{ESC}' 800
 Send '{LEFT}' 900                # the sidebar, from the first column
 Save-Screen '122-sidebar-library'
 Send '~' 1200                    # A on Library: the categories
 Save-Screen '110-library-rail'
 Send '{ESC}' 700                 # B: back to the games
-Send 'f' 2500                    # X (F): Game options, the right drawer (#62)
+Send 'f' 2500                    # X (F): the game page, the right drawer (#62)
 Save-Screen '36-game-options'
 Send '{UP}' 600                  # #279: Up from Play: Favourite (and Reset artwork) on the art
 Save-Screen '37-game-options-icons'
@@ -601,7 +614,7 @@ if ($process) {
     Send '{RIGHT}' 400
     Send '{RIGHT}' 5000
     Save-Screen 'store-03-home-celeste'
-    Send 'f' 2500                    # X: Game options
+    Send 'f' 2500                    # X: the game page
     Save-Screen 'store-04-game-options'
     Send '{ESC}' 1200
     Send 'e' 3000                    # RB: Library
@@ -631,11 +644,14 @@ if ($scale -eq 'ok') {
         Assert-Chrome '15-home-150' @('Search', 'Play')
         Send 'e' 3000
         Save-Screen '16-library-150'
-        Assert-Chrome '16-library-150' @('Game options', 'Play')
+        Assert-Chrome '16-library-150' @('Game page', 'Play')
         Send '{LEFT}' 1200
         Save-Screen '124-sidebar-library-150'
         Send '~' 1200
         Save-Screen '111-library-rail-150'
+        Send '{ESC}' 700
+        Send 'm' 1200                    # the game menu
+        Save-Screen '128-game-menu-150'
         Send '{ESC}' 700
         1..12 | ForEach-Object { Send '{DOWN}' 200 }
         Start-Sleep 2
@@ -673,7 +689,7 @@ try {
         Start-Sleep 1
         Save-Screen '30-home-1280'
         Assert-Chrome '30-home-1280' @('Search', 'Play')
-        Send 'f' 2500                    # X (F): Game options
+        Send 'f' 2500                    # X (F): the game page
         Save-Screen '31-game-options-1280'
         Send '{ESC}' 1200
         Send '^,' 2500                   # Game Atlas Settings
@@ -690,8 +706,8 @@ try {
         Send '{ESC}' 1000
         Send 'e' 3000
         Save-Screen '34-library-1280'
-        Assert-Chrome '34-library-1280' @('Game options', 'Play')
-        Send 'f' 2500                    # X (F): Game options drawer (#62)
+        Assert-Chrome '34-library-1280' @('Game page', 'Play')
+        Send 'f' 2500                    # X (F): the game page drawer (#62)
         Save-Screen '40-game-options-1280'
         Send '{ESC}' 1200
         Send 'q' 2500

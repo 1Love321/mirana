@@ -16,13 +16,15 @@ public static class AboutTexts
     [
         "A sidebar on every page: Home, Library, Apps, For You, Settings and your profile picture. Press Left from the first column to go to it, or LB and RB (L1 and R1) to change page from anywhere.",
         "Everything is drawn at one scale, so the text and the covers keep the same size next to each other on every screen and at every Windows display scale. Choose the tile size, Large, Medium or Small, for your handheld's screen and for a TV or monitor (Settings, Appearance).",
-        "The Library has more room: the categories open when you need them. LT and RT (L2 and R2) step through them, with the previous and next shown beside the heading; choose Library in the sidebar again, or tap the heading, for the whole list with your collections.",
+        "The Library is all covers, with one row of genres above them. Choose Library in the sidebar again, or tap the heading, for the categories, the sort and Update all.",
+        "Menu (☰) on a game opens a short menu: play, favourite, add to collection, hide from Home or uninstall. X opens the game's page and Y searches, on Home and in the Library alike.",
+        "Tiles are easier to read: a small sign shows when a game isn't installed or has an update, the percentage while it installs, and on Home the selected game stands out.",
         "Pause screen: while a game you started from Game Atlas is running, hold View and Menu (Create and Options) for half a second, or press the Library button on a ROG Xbox Ally. The game minimises and Game Atlas shows Resume and Quit. Online games keep running while minimised.",
         "Each game's description, genre, release year and artwork now come from its own store: Steam or the Microsoft Store. A game without artwork shows a card with its name.",
         "Epic Games and GOG aren't supported for now. Your games are still installed, and you can add one from its program: Library, Installed, Add a game.",
         "The Game Bar widget is gone; the pause screen works on every device. The widget's picture (brightness, contrast, colour) controls are in AMD Software.",
         "Sound shortcut: hold View and LB (Create and L1) to turn the sound off or on without leaving the game.",
-        "Collections: make your own groups of games. Name one with the controller, tick the games in it, or use Add to collection in Game options.",
+        "Collections: make your own groups of games. Name one with the controller, tick the games in it, or use Add to collection in a game's menu.",
         "Xbox games are uninstalled in Windows Settings: Game Atlas opens the game's page there and you confirm. Add app lists every app in Windows' own app list.",
     ];
 

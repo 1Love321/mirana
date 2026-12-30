@@ -59,6 +59,7 @@ public sealed partial class MainWindow
         var band = PageLayout.BarBottom;
         Settings.Margin = new Thickness(0, -band, 0, 0);
         Settings.SetTitleBand(band, top, 0);
+        Library.Margin = new Thickness(0, -band, 0, 0); // #383: the genres are beside the clock
     }
 
     /// <summary>#447: the tile size set for the screen in use, in every grid at once, with the same game focused.</summary>
@@ -109,7 +110,7 @@ public sealed partial class MainWindow
     private static Color BatteryColor(int percent, bool charging) =>
         percent <= 20 && !charging ? Color.FromArgb(255, 0xE8, 0xB9, 0x31) : TypeScale.Primary;
 
-    /// <summary>Y on Home: library search, starting empty with focus on the keyboard.</summary>
+    /// <summary>Y on Home, the Library and Apps (#448): library search, starting empty with focus on the keyboard.</summary>
     private void OpenSearch()
     {
         Search.Start();

@@ -294,7 +294,7 @@ public sealed partial class CollectionsView : UserControl
             (ControllerGlyphs.Keyboard ? "" : "X", "Delete", () => OnName(GameAction.X)),
             (ControllerGlyphs.Keyboard ? "" : "Y", "Space", () => OnName(GameAction.Y)),
             ("B", "Cancel", () => OnName(GameAction.B)),
-            ("☰", _ok, OnMenu)));
+            (ControllerGlyphs.Keyboard ? "Enter" : "☰", _ok, OnMenu)));
     }
 
     private Border Key(int row, int column)

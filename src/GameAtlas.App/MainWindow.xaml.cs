@@ -106,6 +106,10 @@ public sealed partial class MainWindow : Window
         Library.OptionsRequested += OpenGameOptions;
         Library.BackRequested += GoBack;
         InitCollections(); // #372
+        InitGameMenu(); // #448
+        Library.GenresOf = _services.Synopses.Genres; // #383
+        Library.SearchRequested += OpenSearch;
+        Apps.SearchRequested += OpenSearch;
         Apps.LaunchRequested += LaunchApp;
         Apps.BackRequested += GoBack;
         Apps.SettingsChange += (change, toast) => _ = ChangeAppsAsync(change, toast);
@@ -468,7 +472,7 @@ public sealed partial class MainWindow : Window
             if (Collections.IsTyping ? Collections.OnKey(e.Key) : _input.HandleKey(e.Key, e.KeyStatus.WasKeyDown)) e.Handled = true;
             return;
         }
-        if (TermsOpen || UninstallConfirm.IsOpen || SteamInstall.IsOpen || ChooseDisc.IsOpen || QuitAsk.IsOpen || TextSheet.IsOpen || _paused is not null) { if (_input.HandleKey(e.Key, e.KeyStatus.WasKeyDown)) e.Handled = true; return; } // #261, #267, #308
+        if (TermsOpen || UninstallConfirm.IsOpen || SteamInstall.IsOpen || ChooseDisc.IsOpen || QuitAsk.IsOpen || TextSheet.IsOpen || GameMenuPanel.IsOpen || _paused is not null) { if (_input.HandleKey(e.Key, e.KeyStatus.WasKeyDown)) e.Handled = true; return; } // #261, #267, #308
         if (_current is ITextInputView text && text.OnKey(e.Key)) { e.Handled = true; return; }
         if (_input.HandleKey(e.Key, e.KeyStatus.WasKeyDown)) e.Handled = true;
     }
@@ -538,6 +542,7 @@ public sealed partial class MainWindow : Window
             GameOptions.OnAction(action); // nothing else takes input while it's open (#62)
             return;
         }
+        if (GameMenuPanel.IsOpen) { GameMenuPanel.OnAction(action); return; } // #448
         if (HandleSidebarAction(action)) return; // #382
         if (HandleSectionAction(action)) return;
         _current.OnAction(action);
@@ -555,6 +560,7 @@ public sealed partial class MainWindow : Window
             v.Visibility = ReferenceEquals(v, view) ? Visibility.Visible : Visibility.Collapsed;
         _current = view;
         if (GameOptions.IsOpen) CloseGameOptions();
+        GameMenuPanel.Close();
         CrashReporter.Add("view", view.GetType().Name.Replace("View", ""));
         if (ReferenceEquals(view, Analytics))
         {
@@ -680,7 +686,7 @@ public sealed partial class MainWindow : Window
         if (action == DockAction.Library) SwitchSection(Library);
     }
 
-    /// <summary>X on a tile (#62): the drawer slides in over the screen, Play focused; the tile keeps a faint outline.</summary>
+    /// <summary>X on a tile (#62, #448): the game's page slides in over the screen, Play focused; the tile keeps a faint outline.</summary>
     private void OpenGameOptions(Game game)
     {
         MeasureInstallSize(game); // #238: "Frees 38.4 GB"
@@ -866,6 +872,7 @@ public sealed partial class MainWindow : Window
         RefreshTicker(); // #334: its switches apply at once
         RefreshSettings();
         if (GameOptions.IsOpen) GameOptions.Refresh(null);
+        GameMenuPanel.Refresh(null);
         // #313: never before settings.json was read: the defaults saved over it would lose every app and choice.
         if (!_settingsLoaded) { CrashLog.Note("Settings", "Not saved: the settings hadn't loaded yet"); return; }
         // A save that fails (the file held by another program) must never close Game Atlas: the change stays in use

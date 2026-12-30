@@ -24,7 +24,7 @@ public interface ITextInputView
 /// and the results on the right, best match first, updated as you type. A physical keyboard types directly.
 /// Right from the keyboard's last column moves to the results; A plays, X opens the game's options, B goes back.
 /// </summary>
-public sealed partial class SearchView : UserControl, IInputView, ITextInputView
+public sealed partial class SearchView : UserControl, IInputView, IGameMenuPage, ITextInputView
 {
     private const int KeyColumns = 7;
     private static readonly string[] Keys =
@@ -55,6 +55,9 @@ public sealed partial class SearchView : UserControl, IInputView, ITextInputView
 
     public event Action<Game>? LaunchRequested;
     public event Action<Game>? OptionsRequested;
+    /// <summary>#448: ☰, a right-click or a long press on a result: the game's short menu.</summary>
+    public event Action<Game>? MenuRequested;
+    public Game? MenuGame => _inResults && _result < _found.Count ? _found[_result] : null;
     public event Action? BackRequested;
 
     public SearchView()
@@ -351,6 +354,8 @@ public sealed partial class SearchView : UserControl, IInputView, ITextInputView
             AutomationProperties.SetName(border, game.Title);
             var g = game;
             border.Tapped += (_, _) => LaunchRequested?.Invoke(g);
+            var at = _resultElements.Count;
+            border.RightTapped += (_, e) => { e.Handled = true; _inResults = true; _result = at; Render(); App.Services.Sounds.Play(UiSound.Open); MenuRequested?.Invoke(g); }; // #448
             _results.Children.Add(border);
             _resultElements.Add(border);
         }
@@ -384,7 +389,7 @@ public sealed partial class SearchView : UserControl, IInputView, ITextInputView
         if (_inResults && _result < _resultElements.Count)
             _resultElements[_result].StartBringIntoView(new BringIntoViewOptions { AnimationDesired = Motion.Allowed, VerticalAlignmentRatio = 0.5 });
 
-        if (_inResults) _hints.SetHints(("X", "Game options"), ("B", "Back"), ("A", "Play"));
+        if (_inResults) _hints.SetHints(("☰", "Menu"), ("X", "Game page"), ("B", "Back"), ("A", "Play"));
         else _hints.SetHints(("X", "Delete"), ("Y", "Space"), ("B", "Back"), ("A", "Type"));
         _hints.Status = _found.Count > 0 && !_inResults ? "Right: results" : "";
     }

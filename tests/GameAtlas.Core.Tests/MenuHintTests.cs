@@ -1,8 +1,8 @@
 namespace GameAtlas.Core.Tests;
 
 /// <summary>
-/// The Menu button's game drawer is gone (its rows are all in Game options, X), so Home, Library and Apps must not show a
-/// Menu hint, and Menu must not open a drawer (reported on 0.20.594.0).
+/// #448: ☰ opens the short menu on a game, so Home, the Library and Search show it in their prompts. Apps has none (X is
+/// the app's options), and Menu still opens no drawer (reported on 0.20.594.0).
 /// </summary>
 public class MenuHintTests
 {
@@ -15,11 +15,13 @@ public class MenuHintTests
     }
 
     [Theory]
-    [InlineData("Views", "HomeView.xaml.cs")]
-    [InlineData("Views", "LibraryView.xaml.cs")]
-    [InlineData("Views", "AppsView.cs")]
-    public void Browse_screens_show_no_Menu_hint(string folder, string file) =>
-        Assert.DoesNotContain("\"Menu\")", Src(folder, file));
+    [InlineData("HomeView.xaml.cs")]
+    [InlineData("LibraryView.xaml.cs")]
+    [InlineData("SearchView.cs")]
+    public void Pages_of_games_show_the_menu_prompt(string file) => Assert.Contains("(\"☰\", \"Menu\")", Src("Views", file));
+
+    [Fact]
+    public void Apps_shows_no_menu_prompt() => Assert.DoesNotContain("\"Menu\")", Src("Views", "AppsView.cs"));
 
     /// <summary>The Device drawer is gone: View only opens the toast on screen, held (#110), and nothing opens on Menu.</summary>
     [Fact]

@@ -15,7 +15,11 @@ public sealed record LibraryFilter(string Key, string Label, StoreId? Store = nu
     /// <summary>#371/#372: only these games (Favourites, a collection); null for no such limit.</summary>
     public IReadOnlySet<string>? Ids { get; init; }
 
-    public bool Matches(Game g) => (Ids is null || Ids.Contains(g.Id)) && (Store is null || g.Store == Store) && (!InstalledOnly || g.IsInstalled) && (!UpdatesOnly || g.HasUpdate);
+    /// <summary>#383: only this platform's games, inside Other platforms; null for every platform.</summary>
+    public string? Platform { get; init; }
+
+    public bool Matches(Game g) => (Ids is null || Ids.Contains(g.Id)) && (Store is null || g.Store == Store) &&
+        (Platform is null || string.Equals(g.Other?.Platform, Platform, StringComparison.OrdinalIgnoreCase)) && (!InstalledOnly || g.IsInstalled) && (!UpdatesOnly || g.HasUpdate);
 }
 
 /// <summary>
@@ -44,14 +48,14 @@ public static class LibraryGrid
         return list;
     }
 
-    /// <summary>#307: the Other platforms pill's key; its platform filter row narrows it further.</summary>
-    public static readonly string OtherKey = StoreId.Other.ToString().ToLowerInvariant();
+    public static readonly IReadOnlyList<LibrarySort> Sorts = [LibrarySort.RecentlyPlayed, LibrarySort.Title, LibrarySort.PlayTime];
 
-    /// <param name="platform">#307: only this platform's games (Other platforms' filter row); null for all.</param>
-    public static IReadOnlyList<Game> Apply(IEnumerable<Game> games, LibraryFilter filter, LibrarySort sort, string? platform = null)
+    /// <summary>The order after this one, round and round.</summary>
+    public static LibrarySort Next(LibrarySort sort) => Sorts[((int)sort + 1) % Sorts.Count];
+
+    public static IReadOnlyList<Game> Apply(IEnumerable<Game> games, LibraryFilter filter, LibrarySort sort)
     {
-        var shown = games.Where(filter.Matches)
-            .Where(g => platform is null || string.Equals(g.Other?.Platform, platform, StringComparison.OrdinalIgnoreCase));
+        var shown = games.Where(filter.Matches);
         var byTitle = StringComparer.CurrentCultureIgnoreCase;
         return (sort switch
         {
