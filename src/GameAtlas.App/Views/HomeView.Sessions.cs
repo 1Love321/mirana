@@ -60,7 +60,7 @@ public sealed partial class HomeView
         _sessionsDwell?.Stop();
         _countTimer?.Stop();
 
-        _sessions = game is null ? null : Summary(game);
+        _sessions = game is null || IsStage ? null : Summary(game); // #459: Stage Left has the last seven days instead
         BuildSessions();
         if (_sessions is null || game is null) return;
 
@@ -135,7 +135,7 @@ public sealed partial class HomeView
         {
             var line = t.IsCompletedSuccessfully ? t.Result : null;
             _installLines[game.Id] = line;
-            if (line is null || Selected?.Id != game.Id) return;
+            if (line is null || Selected?.Id != game.Id || IsStage) return;
             _sessions = Summary(game);
             _sessionsDwell?.Stop();
             _countTimer?.Stop();

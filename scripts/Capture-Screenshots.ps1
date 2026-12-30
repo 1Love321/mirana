@@ -584,6 +584,22 @@ foreach ($shot in @(@('--demo-ingame', '112-pause'), @('--demo-ingame-quit', '11
     else { Write-Warning "Game Atlas exited before $($shot[1])"; Show-WhyExited }
 }
 
+# #460: Stage Left with three games installed, its free spots filled with games to install.
+$appPid = [GaActivator]::Start($aumid, '--demo --demo-few')
+Start-Sleep 20
+$process = Get-Process -Id $appPid -ErrorAction SilentlyContinue
+if ($process) {
+    [Display]::SetForegroundWindow($process.MainWindowHandle) | Out-Null
+    Start-Sleep 1
+    Save-Screen '129-stage-left-few'
+    1..3 | ForEach-Object { Send '{RIGHT}' 600 }
+    Send '{DOWN}' 2500
+    Save-Screen '130-stage-left-few-install'
+    Stop-Process -Id $appPid -ErrorAction SilentlyContinue
+    Start-Sleep 2
+}
+else { Write-Warning 'Game Atlas exited before the Stage Left screenshots' }
+
 # The library sync progress on the hint bar (#64), frozen part-way with --demo-sync.
 Start-Sleep 2
 $appPid = [GaActivator]::Start($aumid, '--demo --demo-sync')

@@ -33,6 +33,7 @@ public sealed partial class PauseView : UserControl
     private Border? _resumeHost, _quitHost;
     private Image? _cover;
     private ImageSource? _coverArt, _logoArt; // kept, so drawing again doesn't blink
+    private bool _logoGlow;
     private double _k = 1;
     private Windows.Foundation.Size _drawnFor;
     private Game? _game;
@@ -264,17 +265,22 @@ public sealed partial class PauseView : UserControl
         name.TextTrimming = TextTrimming.CharacterEllipsis;
         AutomationProperties.SetName(name, game.Title);
         var logo = new Image { Stretch = Stretch.Uniform, MaxHeight = K(200), MaxWidth = K(760), HorizontalAlignment = HorizontalAlignment.Left, Visibility = Visibility.Collapsed };
-        void Show(ImageSource art) { logo.Source = art; logo.Visibility = Visibility.Visible; name.Visibility = Visibility.Collapsed; }
+        var behind = new Border { IsHitTestVisible = false };
+        var light = new LogoLight(behind, logo, shadow: false); // #458
+        void Show(ImageSource art) { light.On = _logoGlow; logo.Source = art; logo.Visibility = Visibility.Visible; name.Visibility = Visibility.Collapsed; }
         logo.ImageFailed += (_, _) => { logo.Visibility = Visibility.Collapsed; name.Visibility = Visibility.Visible; };
         if (_logoArt is { } had) Show(had);
         else if (game.Art.TitleLogo is { } source) _ = LoadAsync(source);
-        return new Grid { Children = { name, logo } };
+        return new Grid { Children = { name, behind, logo } };
 
         async Task LoadAsync(string from)
         {
             try
             {
                 if (await ImageLoader.LoadAsync(from, 760) is not { } image || !ReferenceEquals(_game, game)) return;
+                var (_, glow) = await ArtSampler.LogoAsync(from);
+                if (!ReferenceEquals(_game, game)) return;
+                _logoGlow = glow;
                 _logoArt = image;
                 Show(image);
             }

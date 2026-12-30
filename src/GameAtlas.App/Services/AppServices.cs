@@ -21,6 +21,7 @@ public sealed class AppServices
         // #332: Wikimedia asks for a contactable User-Agent; the project's public support page, never anything about the player.
         var agent = $"GameAtlas/{SystemIntegration.Version} (https://github.com/bertology1/mirana/issues)";
         Synopses = new GameAtlas.Core.Details.SynopsisService(http, Path.Combine(DataDir, "synopses.json"), agent, WindowsLocale()) { Log = m => CrashLog.Note("Synopsis", m) };
+        News = new GameAtlas.Core.Details.UpdateNews(http, Path.Combine(DataDir, "update-news.json"));
         Artwork = new ArtworkService(
             ArtFiles.Cache = new ArtCache(http, Path.Combine(DataDir, "art")),
             new ArtStore(Path.Combine(DataDir, "art-overrides.json"), Path.Combine(DataDir, "art-auto.json")),
@@ -51,6 +52,9 @@ public sealed class AppServices
 
     /// <summary>#468: each game's description, genre, year and developer (and an Xbox game's artwork), from its own store.</summary>
     public GameAtlas.Core.Details.SynopsisService Synopses { get; }
+
+    /// <summary>#459: a Steam game's latest update.</summary>
+    public GameAtlas.Core.Details.UpdateNews News { get; }
 
     public string DataDir { get; }
     public LibraryService Library { get; }

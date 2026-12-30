@@ -142,7 +142,10 @@
                         <ColumnDefinition Width="Auto" />
                     </Grid.ColumnDefinitions>
                     <StackPanel x:Name="SplashInfo" Spacing="18" VerticalAlignment="Bottom">
-                        <Image x:Name="SplashLogo" MaxWidth="520" MaxHeight="200" Stretch="Uniform" HorizontalAlignment="Left" />
+                        <Grid HorizontalAlignment="Left">
+                            <Border x:Name="SplashLogoLight" IsHitTestVisible="False" />
+                            <Image x:Name="SplashLogo" MaxWidth="520" MaxHeight="200" Stretch="Uniform" HorizontalAlignment="Left" />
+                        </Grid>
                         <TextBlock x:Name="SplashTitle" FontSize="48" TextWrapping="WrapWholeWords"
                                    MaxLines="2" TextTrimming="CharacterEllipsis" MaxWidth="900" HorizontalAlignment="Left" />
                         <StackPanel Orientation="Horizontal" Spacing="14">

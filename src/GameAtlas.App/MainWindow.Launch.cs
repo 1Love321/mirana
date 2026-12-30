@@ -202,6 +202,8 @@ public sealed partial class MainWindow
         PageMotion(0, 0, Crossfade, TimeSpan.Zero);
     }
 
+    private Controls.LogoLight? _splashLight;
+
     /// <summary>The sharper cover, the logo and (away from Home) the game's own art, as they arrive.</summary>
     private async Task LoadSplashArtAsync(Game game, int run, bool backdropShowsIt, int card)
     {
@@ -230,7 +232,10 @@ public sealed partial class MainWindow
                 }
             }
             var logo = await ImageLoader.LoadAsync(game.Art.TitleLogo, 520);
+            var (_, glow) = await ArtSampler.LogoAsync(game.Art.TitleLogo);
             if (run != _splashRun || !_launching || logo is null) return;
+            _splashLight ??= new Controls.LogoLight(SplashLogoLight, SplashLogo, shadow: false); // #458
+            _splashLight.On = glow;
             SplashLogo.Source = logo;
             SplashTitle.Visibility = Visibility.Collapsed;
             logo.ImageFailed += (_, _) => { SplashLogo.Source = null; SplashTitle.Visibility = Visibility.Visible; };

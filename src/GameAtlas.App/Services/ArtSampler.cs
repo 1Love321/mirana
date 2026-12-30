@@ -36,17 +36,21 @@ public static class ArtSampler
         catch (Exception) { return null; }
     }
 
-    private static readonly Dictionary<string, (double, double, double, double)?> Bounds = [];
+    private static readonly Dictionary<string, ((double, double, double, double)? Bounds, bool Glow)> Logos = [];
 
-    /// <summary>The visible part of a logo (fractions of the image), or null when there's nothing to trim.</summary>
-    public static async Task<(double X0, double Y0, double X1, double Y1)?> VisibleBoundsAsync(string? source)
+    /// <summary>
+    /// A logo looked at once: its visible part (fractions of the image), null when there's nothing to trim, and whether
+    /// it's too dark for the backdrop (#458).
+    /// </summary>
+    public static async Task<((double X0, double Y0, double X1, double Y1)? Bounds, bool Glow)> LogoAsync(string? source)
     {
-        if (string.IsNullOrEmpty(source)) return null;
-        if (Bounds.TryGetValue(source, out var known)) return known;
-        (double, double, double, double)? bounds = null;
-        if (await SampleAsync(source, 160, alpha: true) is { } s) bounds = Readability.AlphaBounds(s.Pixels, s.Width, s.Height);
-        Bounds[source] = bounds;
-        return bounds;
+        if (string.IsNullOrEmpty(source)) return (null, false);
+        if (Logos.TryGetValue(source, out var known)) return known;
+        ((double, double, double, double)?, bool) seen = (null, false);
+        if (await SampleAsync(source, LogoGlow.Width, alpha: true) is { } s)
+            seen = await Task.Run(() => (Readability.AlphaBounds(s.Pixels, s.Width, s.Height), LogoGlow.Needed(s.Pixels, s.Width, s.Height)));
+        Logos[source] = seen;
+        return seen;
     }
 
     /// <summary>The art's accent colour, or null for grey art or art that can't be read.</summary>

@@ -109,6 +109,7 @@ public sealed partial class MainWindow : Window
         InitGameMenu(); // #448
         InitListWindows(); // #457, #462
         Library.GenresOf = _services.Synopses.Genres; // #383
+        Home.InstallPicks = PickToInstall; // #460
         Library.SearchRequested += OpenSearch;
         Apps.SearchRequested += OpenSearch;
         Apps.LaunchRequested += LaunchApp;
@@ -356,6 +357,14 @@ public sealed partial class MainWindow : Window
     private async Task StartDemoAsync()
     {
         _demoLibrary = GameAtlas.Core.Demo.DemoLibrary.Create(DateTimeOffset.Now, testTiles: !IsDemoStore);
+        if (Environment.GetCommandLineArgs().Any(a => a.Equals("--demo-few", StringComparison.OrdinalIgnoreCase)))
+        {
+            // #460: few games installed, so Stage Left has free spots.
+            _demoLibrary = _demoLibrary with { Games = GameAtlas.Core.Demo.DemoLibrary.Few(_demoLibrary.Games) };
+            _settings = _settings with { HomeLayout = HomeLayout.StageLeft };
+            Home.SetLayout(HomeLayout.StageLeft, animate: false);
+        }
+        _services.News.Seed("1145360", new GameAtlas.Core.Details.GameUpdateNews("Patch 1.38 and a new kind of boon for the last chamber", DateTimeOffset.Now.AddDays(-12)));
         _services.Analytics.Demo = list => GameAtlas.Core.Demo.DemoAnalytics.Create(list, DateTimeOffset.Now); // #76-#81 screenshots
         var games = _demoLibrary.Games;
         var demoSessions = GameAtlas.Core.Demo.DemoAnalytics.Create(games, DateTimeOffset.Now).Sessions;
@@ -767,6 +776,19 @@ public sealed partial class MainWindow : Window
             try { show(); }
             catch (Exception ex) { CrashLog.Write($"Showing games: {view}", ex); }
         }
+    }
+
+    /// <summary>#460: owned games for Stage Left's free spots.</summary>
+    private IReadOnlyList<Game> PickToInstall(int count)
+    {
+        try
+        {
+            var games = AppsCatalog.Games(AllGames, _settings.KindOverrides);
+            var statuses = GameAtlas.Core.Analytics.AnalyticsCalculator.AllProgress(_services.Analytics.Input(games, _settings)).GroupBy(p => p.GameId).ToDictionary(g => g.Key, g => g.First().Status);
+            return GameAtlas.Core.ForYou.InstallPicks.For(games, statuses, _services.Synopses.Genres, _settings.Favourites, _settings.HiddenFromHome,
+                _settings.ForYou.NotForMe.Select(n => n.Title), count, DateTimeOffset.Now);
+        }
+        catch (Exception ex) { CrashLog.Write("Games to install", ex); return []; }
     }
 
     /// <summary>Analytics (#76-#81) from the games (not apps), achievements, sessions and the battery report.</summary>

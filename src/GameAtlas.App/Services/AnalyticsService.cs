@@ -114,6 +114,22 @@ public sealed class AnalyticsService
         catch (Exception ex) { CrashLog.Write("Analytics refresh", ex); }
     }
 
+    /// <summary>#459: a game's achievements, from what's kept.</summary>
+    public GameAchievements? KeptAchievements(Game game) => Demo is null ? _achievements.Cached(game.Id) : (_demoAchievements ??= Demo([game]).Achievements).GetValueOrDefault(game.Id);
+    private IReadOnlyDictionary<string, GameAchievements>? _demoAchievements;
+
+    /// <summary>#459: asks Steam for one game's achievements when what's kept is old or from before its last session. True when they're new.</summary>
+    public async Task<bool> RefreshAchievementsAsync(Game game)
+    {
+        if (Demo is not null || GameAtlas.Core.Details.SteamStore.AppId(game) is not { } app || _achievements.ProfilePrivate) return false;
+        var last = Sessions.All.Where(s => s.GameId == game.Id).Select(s => s.End).DefaultIfEmpty(DateTimeOffset.MinValue).Max();
+        return await Task.Run(async () =>
+        {
+            var root = new SteamScanner(Registries.Default).FindSteamRoot();
+            return root is not null && SteamAccount.CurrentUser(root) is { } user && await _achievements.FetchAsync(user.SteamId64, game.Id, app, DateTimeOffset.Now, last);
+        });
+    }
+
     /// <summary>powercfg's XML battery report: Windows' own data, no drivers. Null without a battery.</summary>
     private BatteryHealth? ReadBatteryReport()
     {

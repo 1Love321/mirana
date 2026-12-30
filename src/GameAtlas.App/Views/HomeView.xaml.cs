@@ -89,6 +89,7 @@ public sealed partial class HomeView : UserControl, IInputView, IGameMenuPage
         _detailsTimer.Tick += async (_, _) => await LoadDetailsAsync();
         SizeChanged += (_, _) => Layout();
         DetailsPanel.SizeChanged += (_, _) => { AnchorDetails(); PlaceScrim(); };
+        SetupInfos(); // #459
         // ~90 % near-black under the text, ~45 % at the panel's edge, clear well beyond it (times the 0.55–0.85 opacity).
         DetailsScrim.SetGradient(new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f),
             (0f, Color.FromArgb(0xE6, 0x0A, 0x0C, 0x10)),
@@ -96,10 +97,9 @@ public sealed partial class HomeView : UserControl, IInputView, IGameMenuPage
             (0.8f, Color.FromArgb(0x73, 0x0A, 0x0C, 0x10)),
             (1f, Color.FromArgb(0x00, 0x0A, 0x0C, 0x10)));
         DetailsScrim.OpacityTransition = new ScalarTransition { Duration = TimeSpan.FromMilliseconds(250) };
-        Loaded += (_, _) => AttachLogoShadow();
-        LogoImage.SizeChanged += (_, e) => { if (_logoShadowSprite is not null) _logoShadowSprite.Size = new Vector2((float)e.NewSize.Width, (float)e.NewSize.Height); };
+        _logoLight = new LogoLight(LogoShadow, LogoImage, shadow: true); // #22, #458
         ApplyType();
-        TypeScale.Changed += () => { ApplyType(); Layout(); RenderFacts(); BuildSessions(); ShowFinal(); BuildActions(); UpdateFocus(); };
+        TypeScale.Changed += () => { ApplyType(); Layout(); RenderFacts(); BuildSessions(); ShowFinal(); BuildInfos(); BuildActions(); UpdateFocus(); };
         ControllerGlyphs.Changed += () => { BuildActions(); UpdateFocus(); };
         UpdateHints();
         // Reported on 0.20 (after #154, #178): the tile hanging past the screen edge still showed a thick black band. Its
@@ -257,27 +257,7 @@ public sealed partial class HomeView : UserControl, IInputView, IGameMenuPage
         DetailsScrim.Visibility = Visibility.Visible;
     }
 
-    private Microsoft.UI.Composition.SpriteVisual? _logoShadowSprite;
-
-    /// <summary>A static shadow under the logo (#22), from the logo's own alpha, so light logos read on light art.</summary>
-    private void AttachLogoShadow()
-    {
-        if (_logoShadowSprite is not null) return;
-        try
-        {
-            var compositor = ElementCompositionPreview.GetElementVisual(LogoShadow).Compositor;
-            var shadow = compositor.CreateDropShadow();
-            shadow.BlurRadius = 18;
-            shadow.Offset = new Vector3(0, 3, 0);
-            shadow.Color = Color.FromArgb(0xB3, 0, 0, 0);
-            shadow.Mask = LogoImage.GetAlphaMask();
-            _logoShadowSprite = compositor.CreateSpriteVisual();
-            _logoShadowSprite.Shadow = shadow;
-            _logoShadowSprite.Size = new Vector2((float)LogoImage.ActualWidth, (float)LogoImage.ActualHeight);
-            ElementCompositionPreview.SetElementChildVisual(LogoShadow, _logoShadowSprite);
-        }
-        catch (Exception ex) { CrashLog.Write("Logo shadow", ex); } // cosmetic only
-    }
+    private readonly LogoLight _logoLight;
 
     public void OnAction(GameAction action)
     {
@@ -481,6 +461,7 @@ public sealed partial class HomeView : UserControl, IInputView, IGameMenuPage
     private void AnchorDetails()
     {
         if (DetailsPanel.Parent is not Grid root || root.RowDefinitions.Count < 2) return;
+        PlaceInfos();
         DetailsPanel.VerticalAlignment = VerticalAlignment.Top;
         var footlights = _layout == HomeLayout.Footlights;
         // #331 Footlights: the details start on the content line and must stay clear of the row at the bottom.
@@ -489,7 +470,7 @@ public sealed partial class HomeView : UserControl, IInputView, IGameMenuPage
         DetailsPanel.Margin = footlights || IsStage ? new Thickness(_left, PageLayout.ContentY, stageRight, 0) : new Thickness(_left, _topGap, _right, 0);
         // #284: on a short screen the sessions caption gives way rather than run into the hint bar.
         var room = IsStage
-            ? root.RowDefinitions[0].ActualHeight + root.RowDefinitions[1].ActualHeight - PageLayout.ContentY - _bottomGap
+            ? InfosBottom - PageLayout.ContentY - InfosLeast // #459: the lines and the week under it
             : footlights
             ? root.RowDefinitions[0].ActualHeight + root.RowDefinitions[1].ActualHeight - CarouselHost.Height - PageLayout.ContentY - _bottomGap
             : root.RowDefinitions[1].ActualHeight - _topGap - _bottomGap;
@@ -568,6 +549,7 @@ public sealed partial class HomeView : UserControl, IInputView, IGameMenuPage
         AutomationProperties.SetName(LogoImage, game?.Title ?? "");
         UpdateSessions(game);
         UpdateSynopsis(game); // #332
+        UpdateInfos(game); // #459
         if (game is null) _detailsFor = null;
         else
         {
@@ -776,9 +758,10 @@ public sealed partial class HomeView : UserControl, IInputView, IGameMenuPage
         TitleText.Visibility = Visibility.Visible;
         var image = await ImageLoader.LoadAsync(source, 1024);
         if (source != _logoSource || image is null) return; // selection moved on while loading
-        var bounds = await ArtSampler.VisibleBoundsAsync(source);
+        var (bounds, glow) = await ArtSampler.LogoAsync(source);
         if (source != _logoSource) return;
         _logoBounds = bounds;
+        _logoLight.On = glow; // #458: known before the logo shows
         LogoImage.Source = image;
         void Show()
         {

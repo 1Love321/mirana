@@ -63,6 +63,11 @@
             <StackPanel x:Name="Actions" Orientation="Horizontal" Spacing="16" Margin="0,6,0,0" Visibility="Collapsed" />
         </StackPanel>
 
+        <!-- #459 Stage Left: the latest update, the achievements and the last seven days, under the details, down to the
+             sidebar's lower edge. Built in HomeView.Infos.cs; nothing in it takes the focus. -->
+        <Grid x:Name="StageInfos" Grid.RowSpan="3" HorizontalAlignment="Left" VerticalAlignment="Bottom" Visibility="Collapsed"
+              IsHitTestVisible="False" />
+
         <!-- #331 Wall of Fame: a slim strip with the focused game's name, last session and play time, over a poster
              grid (the Library's 224 / 40 rule) that scrolls down. Collapsed in the other layouts. -->
         <StackPanel x:Name="WallStrip" Grid.Row="0" Orientation="Horizontal" Spacing="20" VerticalAlignment="Top"

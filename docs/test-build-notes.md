@@ -136,6 +136,24 @@ This replaces DE and CO. Stay online for a few minutes first, so the genres of y
 1. **Home**, **Menu** on a game, **Hide from Home**. **Check:** it's gone, the game beside it has the focus, and it's still in the Library but not on For You.
 2. **Settings › Appearance › Hidden games.** **Check:** it's in the list, with games you hid in earlier builds. **A** shows one again; **Show all** shows every one.
 
+### EA. Dark logos glow (#458)
+1. **Home**, a game whose logo is black or very dark without a light edge. **Check:** a soft white glow follows its shape, and it's easy to read. The glow is there when the logo
+   appears, not after it. Try all four Home layouts (Wall of Fame shows names, not logos).
+2. Start that game, then open the pause screen. **Check:** the glow is there too. **Check:** bright logos look as before.
+
+### EB. Stage Left: latest update, achievements, last 7 days (#459)
+1. **Settings › Appearance › Home screen › Stage Left**, then a Steam game you played this week. Rest on it for a second. **Check:** under Play and Options: its latest update with
+   its age, a bar with your achievements, and a bar for each of the last seven days that ends level with the sidebar. Your Steam profile's game details must be Public for achievements.
+2. Hold **Right** through the tiles, then stop. **Check:** the lines are the stopped game's, never another's, and nothing jumps.
+3. A game you didn't play this week. **Check:** dashed outlines and one line why. An Xbox game has no update line.
+4. **Text size** 150%. **Check:** nothing overlaps; without room the chart goes first. The other three layouts still have Your sessions.
+
+### EC. Stage Left: games to install (#460)
+1. **Stage Left** with fewer games installed than fit. **Check:** the free spots hold games you own with a download sign, only whole rows, and the page doesn't scroll. Games you hid
+   or played before aren't among them.
+2. **A** on one: the install screen opens. Start it. **Check:** the tile says Installing or the percentage, and so does the line under the details. When it's done, the focus is still on it.
+3. Uninstall a game. **Check:** the focus stays in the grid. With one row of games only (nothing to suggest), it's in the middle.
+
 Older steps that say **Game options** now mean the **game page** (X).
 
 ## New in 0.29.825: the Game Bar widget is gone (#378)

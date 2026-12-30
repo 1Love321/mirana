@@ -100,21 +100,31 @@ public sealed class SteamAchievements(HttpClient http, string folder)
         {
             ct.ThrowIfCancellationRequested();
             if (Cached(gameId) is { } c && now - c.FetchedAt < Fresh) continue;
-            string xml;
-            try { xml = await http.GetStringAsync(PlayerUrl(steamId64, appId), ct); }
-            catch (HttpRequestException) { continue; }
-            if (IsPrivate(xml)) { ProfilePrivate = true; break; }
+            if (await FetchAsync(steamId64, gameId, appId, now, ct: ct)) updated++;
+            if (ProfilePrivate) break;
+            await Task.Delay(400, ct); // gentle on Steam
+        }
+        return updated;
+    }
+
+    /// <summary>One game's, unless what's kept is fresh and from after <paramref name="since"/> (its last session, #459). True when they were fetched.</summary>
+    public async Task<bool> FetchAsync(string steamId64, string gameId, string appId, DateTimeOffset now, DateTimeOffset since = default, CancellationToken ct = default)
+    {
+        if (Cached(gameId) is { } c && now - c.FetchedAt < Fresh && c.FetchedAt >= since) return false;
+        try
+        {
+            var xml = await http.GetStringAsync(PlayerUrl(steamId64, appId), ct);
+            if (IsPrivate(xml)) { ProfilePrivate = true; return false; }
             var list = ParsePlayerXml(xml) ?? [];
             if (list.Count > 0)
             {
                 try { list = WithRarity(list, ParseGlobal(await http.GetStringAsync(GlobalUrl(appId), ct))); }
                 catch (HttpRequestException) { }
             }
-            var result = new GameAchievements(gameId, list, now);
-            try { await File.WriteAllTextAsync(PathFor(gameId), JsonSerializer.Serialize(result, GameAtlas.Core.Services.CamelJson.Default.GameAchievements), ct); updated++; }
-            catch (IOException) { }
-            await Task.Delay(400, ct); // gentle on Steam
+            Directory.CreateDirectory(folder);
+            await File.WriteAllTextAsync(PathFor(gameId), JsonSerializer.Serialize(new GameAchievements(gameId, list, now), GameAtlas.Core.Services.CamelJson.Default.GameAchievements), ct);
+            return true;
         }
-        return updated;
+        catch (Exception e) when (e is HttpRequestException or IOException or UnauthorizedAccessException or OperationCanceledException && !ct.IsCancellationRequested) { return false; }
     }
 }

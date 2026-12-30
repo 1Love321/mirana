@@ -114,6 +114,10 @@ public static class DemoLibrary
         ]),
     };
 
+    /// <summary>#460: three games installed; the others were never played and aren't installed.</summary>
+    public static IReadOnlyList<Game> Few(IReadOnlyList<Game> games) =>
+        [.. games.Select((g, i) => i < 3 || g.Kind == GameKind.App ? g : g with { Install = InstallState.NotInstalled, InstallProgress = null, PlaytimeMinutes = null, LastPlayed = null })];
+
     private static GameArt Art(string appId)
     {
         var root = $"https://cdn.cloudflare.steamstatic.com/steam/apps/{appId}";

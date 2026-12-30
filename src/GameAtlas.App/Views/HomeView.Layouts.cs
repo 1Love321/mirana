@@ -18,8 +18,8 @@ namespace GameAtlas.App.Views;
 /// <item>Footlights: the details at the top (larger), the row along the bottom above the hint bar, on the smoke.</item>
 /// <item>Wall of Fame: a poster grid of every Home game, recently played first then A–Z, under a slim strip with the
 /// focused game's name, last session and play time; the backdrop blurred and dimmed (MainWindow).</item>
-/// <item>#348 Stage Left: the focused game's details on the left 1/3 (logo, facts, Your sessions, the Wikipedia line,
-/// Play and Options), and the Wall of Fame's grid filling the right 2/3 (about 5 posters across).</item>
+/// <item>#348 Stage Left: the focused game's details on the left 1/3 (logo, facts, the description, Play and
+/// Options, then #459's lines and week), and the Wall of Fame's grid filling the right 2/3 (about 5 posters across).</item>
 /// </list>
 /// Switching keeps the focused game, cross-fades in 250 ms (at once with Reduce motion), and each layout keeps its own
 /// place: the row its index, the wall its scroll position.
@@ -35,6 +35,14 @@ public sealed partial class HomeView
     private readonly List<GameTile> _wallTiles = [];
     private int _wallIndex;
     private bool _wallDirty = true;
+    /// <summary>#460: the wall was built for Stage Left, with games to install in this many spots.</summary>
+    private bool _wallForStage;
+    private int _stageSpots;
+    /// <summary>#460: moves the tiles to the middle when they all fit.</summary>
+    private double _centreX, _centreY;
+
+    /// <summary>#460: owned games to install, at most this many.</summary>
+    internal Func<int, IReadOnlyList<Game>> InstallPicks { get; set; } = _ => [];
     private bool _wallSizeHooked;
     private double _wallTile = 224, _wallGap = 16, _wallPad = 16;
     /// <summary>#360: Stage Left's scroller reaches up to the top bar; the grid starts this far down inside it.</summary>
@@ -60,7 +68,7 @@ public sealed partial class HomeView
         }
         // #333: compositor fades, not XAML opacity transitions: the details panel's entrance already drives its
         // visual, and a XAML transition on it threw, which left the row invisible and the layout never applied.
-        UIElement[] parts = [RowHost, DetailsPanel, ScrimLayer, WallStrip, WallScroller];
+        UIElement[] parts = [RowHost, DetailsPanel, ScrimLayer, WallStrip, WallScroller, StageInfos];
         if (!Fade(parts, 0))
         {
             ApplyLayout(layout);
@@ -133,7 +141,7 @@ public sealed partial class HomeView
         CrashLog.Note("Home layout", $"Applying {layout}");
         if (IsWall)
         {
-            if (_wallDirty) BuildWall();
+            if (_wallDirty || _wallForStage != IsStage) BuildWall();
             var i = focused is null ? -1 : _wall.ToList().FindIndex(g => g.Id == focused);
             if (i >= 0) _wallIndex = i;
         }
@@ -196,7 +204,11 @@ public sealed partial class HomeView
         _wallDirty = false;
         var before = GameAtlas.Core.Navigation.SelectionFollow.At(_wall, _wallIndex)?.Id;
         var s = App.Services.CurrentSettings;
-        _wall = GameAtlas.Core.Navigation.HomeRow.Wall(_games, s.HiddenFromHome);
+        _wallForStage = IsStage;
+        var wall = GameAtlas.Core.Navigation.HomeRow.Wall(_games, s.HiddenFromHome);
+        // #460: the free spots of the rows that fit get games to install. They never make the page scroll.
+        if (IsStage && wall.Count > 0 && _stageSpots > wall.Count) wall = [.. wall, .. InstallPicks(_stageSpots - wall.Count)];
+        _wall = wall;
         WallCanvas.Children.Clear();
         _wallTiles.Clear();
         foreach (var g in _wall) AddWallTile(g);
@@ -256,6 +268,25 @@ public sealed partial class HomeView
         WallColumns = IsStage ? GameAtlas.Core.Navigation.TileSizes.StageColumns(TileGrid.Size) : GameAtlas.Core.Navigation.TileSizes.Columns(TileGrid.Size);
         (_wallTile, _wallGap) = (TileGrid.Fit(inner, WallColumns), TileGrid.Gap);
         var h = WallTileHeight;
+        (_centreX, _centreY) = (0, 0);
+        var fits = false;
+        var view = Root.ActualHeight - Hints.ActualHeight;
+        if (IsStage && view > 0)
+        {
+            var room = view - PageLayout.ContentY;
+            var spots = WallColumns * GameAtlas.Core.ForYou.StageFit.Rows(room, h, _wallGap);
+            if (spots != _stageSpots)
+            {
+                _stageSpots = spots;
+                var focused = Selected?.Id;
+                BuildWall(); // comes back here with the same spots
+                if (Selected?.Id != focused) _dispatcher.TryEnqueue(() => UpdateSelection(scroll: false));
+                return;
+            }
+            (_centreX, _centreY, fits) = GameAtlas.Core.ForYou.StageFit.Centre(_wallTiles.Count, WallColumns, inner, room, _wallTile, h, _wallGap);
+        }
+        _wallTop += _centreY;
+        x0 += _centreX;
         for (var i = 0; i < _wallTiles.Count; i++)
         {
             var t = _wallTiles[i];
@@ -268,6 +299,7 @@ public sealed partial class HomeView
         var rows = (_wallTiles.Count + WallColumns - 1) / WallColumns;
         WallCanvas.Width = vw - split;
         WallCanvas.Height = _wallTop + 2 * _wallPad + rows * h + Math.Max(0, rows - 1) * _wallGap + Math.Round(32 * _scale);
+        if (fits) WallCanvas.Height = Math.Min(WallCanvas.Height, view); // #460: nothing to scroll
         // The strip sits on the content line; the grid starts just under it.
         WallStrip.Margin = new Thickness(_left, PageLayout.ContentY, _right, 0);
         // #348: Stage Left's grid starts on the content line (less the glow's room), right of the split.
@@ -319,7 +351,7 @@ public sealed partial class HomeView
         if (bottom - top + fadeTop + fadeBottom > view) fadeTop = fadeBottom = 0;
         top -= fadeTop;
         bottom += fadeBottom;
-        double? to = row == 0 ? 0 : top < offset ? top : bottom > offset + view ? bottom - view : null;
+        double? to = row == 0 || WallCanvas.Height <= view ? 0 : top < offset ? top : bottom > offset + view ? bottom - view : null;
         if (to is { } y) WallScroller.ChangeView(null, Math.Max(0, y), null, !(animate && Motion.Allowed));
     }
 

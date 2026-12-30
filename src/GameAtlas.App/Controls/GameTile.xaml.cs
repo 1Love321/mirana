@@ -109,7 +109,7 @@ public sealed partial class GameTile : UserControl
     /// tile for that game shows it. UI thread only.
     /// </summary>
     private static readonly Dictionary<string, (InstallState State, double? Progress)> Live = [];
-    private static event Action<string>? LiveChanged;
+    internal static event Action<string>? LiveChanged;
 
     public static void SetLive(string gameId, InstallState? state, double? progress)
     {
@@ -618,7 +618,8 @@ public sealed partial class GameTile : UserControl
         if (words is not null)
         {
             AutomationProperties.SetName(StatusBadge, words);
-            var percent = game is { Install: InstallState.Updating or InstallState.Installing, InstallProgress: { } p } ? $"{Math.Round(p * 100)}%" : "";
+            var percent = game is { Install: InstallState.Updating or InstallState.Installing, InstallProgress: { } p } ? $"{Math.Round(p * 100)}%"
+                : game.Install == InstallState.Installing ? "Installing" : ""; // #460
             StatusText.Text = percent;
             StatusText.Visibility = percent.Length == 0 ? Visibility.Collapsed : Visibility.Visible;
             StatusGlyph.Visibility = percent.Length == 0 ? Visibility.Visible : Visibility.Collapsed;
