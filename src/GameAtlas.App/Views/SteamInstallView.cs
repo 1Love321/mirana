@@ -1,5 +1,4 @@
 using Microsoft.UI;
-using Microsoft.UI.Text;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Automation;
 using Microsoft.UI.Xaml.Controls;
@@ -153,7 +152,7 @@ public sealed partial class SteamInstallView : UserControl
     {
         var source = game.Art.Hero ?? game.Art.Cover ?? game.Art.Tile;
         if (source is null) return;
-        var scale = XamlRoot?.RasterizationScale ?? 1.0;
+        var scale = PageLayout.Raster;
         var image = await ImageLoader.LoadAsync(source, (int)Math.Ceiling(860 * scale));
         if (_game != game || image is null) return;
         _art = image;
@@ -174,10 +173,10 @@ public sealed partial class SteamInstallView : UserControl
         fade.GradientStops.Add(new GradientStop { Color = Card, Offset = 1 });
         header.Children.Add(new Border { Background = fade });
         var heading = new StackPanel { VerticalAlignment = VerticalAlignment.Bottom, Margin = new Thickness(40, 0, 40, 4), Spacing = 6 };
-        var label = Words("INSTALL", 14, Accent.Line, FontWeights.Bold);
+        var label = Words("INSTALL", 14, Accent.Line);
         label.CharacterSpacing = 120;
         heading.Children.Add(label);
-        var title = Words(game.Title, 32, Text, FontWeights.SemiBold);
+        var title = Words(game.Title, 32, Text);
         title.FontFamily = TypeScale.TitleFont;
         title.TextTrimming = TextTrimming.CharacterEllipsis;
         heading.Children.Add(title);
@@ -186,7 +185,7 @@ public sealed partial class SteamInstallView : UserControl
 
         var body = new StackPanel { Spacing = 16, Padding = new Thickness(40, 12, 40, 32) };
         var chips = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 10 };
-        if (m.SizeChip is { } size) chips.Children.Add(Chip(Words(size, 16, Text2, FontWeights.Medium)));
+        if (m.SizeChip is { } size) chips.Children.Add(Chip(Words(size, 16, Text2)));
         chips.Children.Add(Chip(StoreIcons.Logo(game.Store, 20)));
         body.Children.Add(chips);
 
@@ -195,8 +194,8 @@ public sealed partial class SteamInstallView : UserControl
             var failed = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 18, Margin = new Thickness(0, 12, 0, 8) };
             failed.Children.Add(new FontIcon { Glyph = "\uE7BA", FontSize = 32, Foreground = new SolidColorBrush(Amber), VerticalAlignment = VerticalAlignment.Center });
             var lines = new StackPanel { Spacing = 4, VerticalAlignment = VerticalAlignment.Center };
-            lines.Children.Add(Words("Steam didn’t start the download", 22, Text, FontWeights.SemiBold));
-            lines.Children.Add(Words("Nothing was installed. Try again, or open the game in Steam.", 18, Text2, FontWeights.Normal));
+            lines.Children.Add(Words("Steam didn’t start the download", 22, Text));
+            lines.Children.Add(Words("Nothing was installed. Try again, or open the game in Steam.", 18, Text2));
             failed.Children.Add(lines);
             AutomationProperties.SetName(failed, "Steam didn't start the download. Nothing was installed. Try again, or open the game in Steam.");
             AutomationProperties.SetLiveSetting(failed, Microsoft.UI.Xaml.Automation.Peers.AutomationLiveSetting.Assertive);
@@ -208,8 +207,8 @@ public sealed partial class SteamInstallView : UserControl
             var starting = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 18, Margin = new Thickness(0, 12, 0, 8) };
             starting.Children.Add(new ProgressRing { IsActive = true, Width = 36, Height = 36, Foreground = new SolidColorBrush(Accent.Line) });
             var lines = new StackPanel { Spacing = 4, VerticalAlignment = VerticalAlignment.Center };
-            lines.Children.Add(Words("Starting the download…", 22, Text, FontWeights.SemiBold));
-            lines.Children.Add(Words("Steam is running in the background.", 18, Text2, FontWeights.Normal));
+            lines.Children.Add(Words("Starting the download…", 22, Text));
+            lines.Children.Add(Words("Steam is running in the background.", 18, Text2));
             starting.Children.Add(lines);
             AutomationProperties.SetName(starting, "Starting the download. Steam is running in the background.");
             AutomationProperties.SetLiveSetting(starting, Microsoft.UI.Xaml.Automation.Peers.AutomationLiveSetting.Polite);
@@ -218,7 +217,7 @@ public sealed partial class SteamInstallView : UserControl
         }
         else
         {
-            body.Children.Add(Words("Install to", 18, Text3, FontWeights.SemiBold));
+            body.Children.Add(Words("Install to", 18, Text3));
             var rows = new StackPanel { Spacing = 10 };
             for (var i = 0; i < m.Libraries.Count; i++) rows.Children.Add(Row(m, i));
             body.Children.Add(rows);
@@ -249,14 +248,14 @@ public sealed partial class SteamInstallView : UserControl
         var top = new Grid();
         top.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
         top.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
-        top.Children.Add(Words(library.Drive, 20, fit.Fits ? Text : Text3, FontWeights.SemiBold));
-        var free = Words(fit.Line, 16, fit.Fits ? Text2 : Text3, FontWeights.Medium);
+        top.Children.Add(Words(library.Drive, 20, fit.Fits ? Text : Text3));
+        var free = Words(fit.Line, 16, fit.Fits ? Text2 : Text3);
         Grid.SetColumn(free, 1);
         top.Children.Add(free);
         lines.Children.Add(top);
-        lines.Children.Add(Words(library.IsDefault ? "Steam library · default" : "Steam library", 15, Text3, FontWeights.Normal));
+        lines.Children.Add(Words(library.IsDefault ? "Steam library · default" : "Steam library", 15, Text3));
         lines.Children.Add(Usage(library, fit.Fits ? m.NeedBytes : null));
-        if (fit.Problem is { } problem) lines.Children.Add(Words(problem, 16, Amber, FontWeights.SemiBold));
+        if (fit.Problem is { } problem) lines.Children.Add(Words(problem, 16, Amber));
         grid.Children.Add(lines);
 
         var frame = new Border
@@ -305,15 +304,15 @@ public sealed partial class SteamInstallView : UserControl
         {
             var hint = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 10 };
             hint.Children.Add(PadGlyph.Create(glyph)); // #293, #362: the shared glyph
-            hint.Children.Add(Words(label, 18, Text2, FontWeights.Medium));
+            hint.Children.Add(Words(label, 18, Text2));
             row.Children.Add(hint);
         }
         return row;
     }
 
-    private static TextBlock Words(string text, double size, Color color, Windows.UI.Text.FontWeight weight, bool center = false) => new()
+    private static TextBlock Words(string text, double size, Color color, bool center = false) => new()
     {
-        Text = text, FontSize = TypeScale.Scaled(size), FontWeight = weight, FontFamily = TypeScale.UiFont,
+        Text = text, FontSize = TypeScale.Scaled(size), FontFamily = TypeScale.UiFont,
         Foreground = new SolidColorBrush(color), VerticalAlignment = VerticalAlignment.Center,
         HorizontalAlignment = center ? HorizontalAlignment.Center : HorizontalAlignment.Left,
     };

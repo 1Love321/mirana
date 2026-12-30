@@ -1,4 +1,3 @@
-using Microsoft.UI.Text;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Automation;
 using Microsoft.UI.Xaml.Controls;
@@ -54,7 +53,7 @@ public static class PadGlyph
             : new TextBlock
             {
                 Text = PadGlyphs.Label(family, button), FontFamily = TypeScale.UiFont, FontSize = Math.Round(size * 0.56),
-                FontWeight = TypeScale.Weight(FontWeights.Bold), Foreground = new SolidColorBrush(ink),
+                Foreground = new SolidColorBrush(ink),
                 HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center,
                 Margin = new Thickness(0, 0, 0, 1),
             };
@@ -108,7 +107,7 @@ public static class PadGlyph
             ? new FontIcon { Glyph = "\uE8A9", FontSize = Math.Round(size * 0.5), Foreground = new SolidColorBrush(ink) }
             : new TextBlock
             {
-                Text = label, FontFamily = TypeScale.UiFont, FontSize = Math.Round(size * 0.46), FontWeight = TypeScale.Weight(FontWeights.Bold),
+                Text = label, FontFamily = TypeScale.UiFont, FontSize = Math.Round(size * 0.54),
                 Foreground = new SolidColorBrush(ink), HorizontalAlignment = HorizontalAlignment.Center,
                 VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 0, 1),
             };
@@ -151,8 +150,8 @@ public static class PadGlyph
             VerticalAlignment = VerticalAlignment.Center,
             Child = new TextBlock
             {
-                Text = KeyboardGlyphs.Key(button), FontFamily = TypeScale.UiFont, FontSize = Math.Round(size * 0.46),
-                FontWeight = TypeScale.Weight(FontWeights.Bold), Foreground = new SolidColorBrush(Color.FromArgb(255, 0xF4, 0xF7, 0xFA)),
+                Text = KeyboardGlyphs.Key(button), FontFamily = TypeScale.UiFont, FontSize = Math.Round(size * 0.54),
+                Foreground = new SolidColorBrush(Color.FromArgb(255, 0xF4, 0xF7, 0xFA)),
                 HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 0, 1),
             },
         };

@@ -1,5 +1,4 @@
 using System.Numerics;
-using Microsoft.UI.Text;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Hosting;
@@ -34,21 +33,21 @@ public sealed partial class GameArtHeader : Grid
     private readonly Grid _titleShadow = new();
     private readonly TextBlock _title = new()
     {
-        FontSize = 58, FontWeight = new Windows.UI.Text.FontWeight { Weight = 800 }, LineHeight = 58, CharacterSpacing = 20,
+        FontSize = 58, LineHeight = 58, CharacterSpacing = 20,
         LineStackingStrategy = LineStackingStrategy.BlockLineHeight,
         TextWrapping = TextWrapping.WrapWholeWords, MaxLines = 2, TextTrimming = TextTrimming.CharacterEllipsis,
         Foreground = new SolidColorBrush(Color.FromArgb(255, 0xF4, 0xF7, 0xFA)),
     };
     private readonly TextBlock _overline = new()
     {
-        FontSize = 14, FontWeight = FontWeights.Bold, CharacterSpacing = 120, VerticalAlignment = VerticalAlignment.Center,
+        FontSize = 19, CharacterSpacing = 120, VerticalAlignment = VerticalAlignment.Center,
         Foreground = new SolidColorBrush(Color.FromArgb(0xCC, 0xFF, 0xFF, 0xFF)),
     };
     private readonly FontIcon _back = new() { Glyph = "", FontSize = 14, Visibility = Visibility.Collapsed, Foreground = new SolidColorBrush(Color.FromArgb(0xCC, 0xFF, 0xFF, 0xFF)) };
     private readonly ContentControl _store = new() { IsTabStop = false, VerticalAlignment = VerticalAlignment.Center };
     private readonly TextBlock _meta = new()
     {
-        FontSize = 18, FontWeight = FontWeights.Medium, VerticalAlignment = VerticalAlignment.Center,
+        FontSize = 19, VerticalAlignment = VerticalAlignment.Center,
         Foreground = new SolidColorBrush(Color.FromArgb(255, 0xC9, 0xD2, 0xDC)),
     };
     private string? _shownKey;
@@ -140,7 +139,7 @@ public sealed partial class GameArtHeader : Grid
 
     private async Task LoadAsync(Game game, string key)
     {
-        var width = (int)Math.Round(Math.Max(ActualWidth, 640) * (XamlRoot?.RasterizationScale ?? 1));
+        var width = (int)Math.Round(Math.Max(ActualWidth, 640) * PageLayout.Raster);
         try
         {
             // 1. The hero: the backdrop's decode is usually in memory already.

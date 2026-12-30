@@ -216,7 +216,7 @@ public sealed partial class MainWindow
             }
             if (!backdropShowsIt)
             {
-                var width = (int)Math.Clamp(Splash.ActualWidth > 0 ? Splash.ActualWidth : 1920, 1280, 3840);
+                var width = (int)Math.Clamp(Shell.XamlRoot?.Size.Width ?? 1920, 1280, 3840);
                 var hero = await ImageLoader.LoadAsync(game.Art.Hero, width);
                 if (run != _splashRun || !_launching) return;
                 if (hero is not null)

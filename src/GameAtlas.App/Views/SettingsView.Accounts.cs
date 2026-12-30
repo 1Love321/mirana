@@ -1,4 +1,3 @@
-using Microsoft.UI.Text;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Automation;
 using Microsoft.UI.Xaml.Controls;
@@ -126,7 +125,7 @@ public sealed partial class SettingsView
         avatar.VerticalAlignment = VerticalAlignment.Center;
         identity.Children.Add(avatar);
         var who = new StackPanel { VerticalAlignment = VerticalAlignment.Center, Spacing = 2 };
-        who.Children.Add(Text(_profile?.DisplayName ?? "", 20, 600, TypeScale.Primary));
+        who.Children.Add(Text(_profile?.DisplayName ?? "", 20, TypeScale.Primary));
         who.Children.Add(PictureFrom());
         Grid.SetColumn(who, 1);
         identity.Children.Add(who);
@@ -152,21 +151,21 @@ public sealed partial class SettingsView
         var line = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8 };
         if (_profile?.ImagePath is null)
         {
-            line.Children.Add(Text("No Windows or Steam picture found, so the standard user image is shown", 16, 400, Muted));
+            line.Children.Add(Text("No Windows or Steam picture found, so the standard user image is shown", 16, Muted));
             return line;
         }
-        line.Children.Add(Text("Picture from:", 16, 400, Muted));
+        line.Children.Add(Text("Picture from:", 16, Muted));
         switch (_profile?.ImagePath is null ? null : _profile.Source)
         {
-            case ProfileSource.Windows: line.Children.Add(Text("your Windows account", 16, 400, Muted)); break;
-            case ProfileSource.Custom: line.Children.Add(Text("a picture you chose", 16, 400, Muted)); break;
+            case ProfileSource.Windows: line.Children.Add(Text("your Windows account", 16, Muted)); break;
+            case ProfileSource.Custom: line.Children.Add(Text("a picture you chose", 16, Muted)); break;
             case ProfileSource.Steam:
                 var logo = StoreIcons.Logo(StoreId.Steam, 22);
                 logo.VerticalAlignment = VerticalAlignment.Center;
                 line.Children.Add(logo);
-                line.Children.Add(Text("profile", 16, 400, Muted));
+                line.Children.Add(Text("profile", 16, Muted));
                 break;
-            default: line.Children.Add(Text("the standard user image", 16, 400, Muted)); break;
+            default: line.Children.Add(Text("the standard user image", 16, Muted)); break;
         }
         return line;
     }
@@ -174,12 +173,12 @@ public sealed partial class SettingsView
     /// <summary>A choice's name; a store's picture is shown by its logo.</summary>
     private static FrameworkElement PictureName(ProfileSource? source) => source switch
     {
-        null => Text("Automatic", 19, 600, TypeScale.Primary),
-        ProfileSource.Windows => Text("Windows account", 19, 600, TypeScale.Primary),
-        ProfileSource.Custom => Text("Your picture", 19, 600, TypeScale.Primary),
+        null => Text("Automatic", 19, TypeScale.Primary),
+        ProfileSource.Windows => Text("Windows account", 19, TypeScale.Primary),
+        ProfileSource.Custom => Text("Your picture", 19, TypeScale.Primary),
         ProfileSource.Steam => StoreIcons.Logo(StoreId.Steam, 28),
         ProfileSource.Xbox => StoreIcons.Logo(StoreId.Xbox, 28),
-        _ => Text(source.ToString()!, 19, 600, TypeScale.Primary),
+        _ => Text(source.ToString()!, 19, TypeScale.Primary),
     };
 
     // ---------------------------------------------------------------- Store accounts
@@ -225,7 +224,7 @@ public sealed partial class SettingsView
         if (!s.IsEnabled(store))
         {
             line = "Turned off in Library";
-            status = Text("Off", 16, 600, Muted);
+            status = Text("Off", 16, Muted);
             action = new("Turn on", "\uE7E8", null, () => Change(s with { EnabledStores = new(s.EnabledStores) { [store] = true } }), null);
         }
         else if (later)
@@ -236,7 +235,7 @@ public sealed partial class SettingsView
                 CornerRadius = new CornerRadius(8),
                 Padding = new Thickness(10, 5, 10, 5),
                 Background = new SolidColorBrush(Color.FromArgb(0x12, 0xFF, 0xFF, 0xFF)),
-                Child = Text("Coming in an update", 15, 600, TypeScale.SecondaryColor),
+                Child = Text("Coming in an update", 15, TypeScale.SecondaryColor),
             };
             action = null;
         }
@@ -251,37 +250,37 @@ public sealed partial class SettingsView
                     break;
                 case AccountState.NotSignedIn:
                     line = "Sign in to see games you own";
-                    status = Text("Not connected", 16, 600, Muted);
+                    status = Text("Not connected", 16, Muted);
                     action = new("Sign in", "\uE8FA", null, () => Open("steam://open/main"), null);
                     break;
                 case AccountState.AppNotInstalled:
                     line = "Install the app to see games you own";
-                    status = Text("Not installed", 16, 600, Muted);
+                    status = Text("Not installed", 16, Muted);
                     action = new("Get the app", "\uE896", null,
                         () => Open("https://store.steampowered.com/about/"), null);
                     break;
                 case AccountState.Error:
                     line = account.Detail ?? "Couldn't read your games";
-                    status = Text("Problem", 16, 600, Amber);
+                    status = Text("Problem", 16, Amber);
                     action = new("Try again", "\uE72C", null, () => SyncRequested?.Invoke(), null);
                     break;
                 default:
                     line = "Sync to check";
-                    status = Text("Not synced yet", 16, 600, Muted);
+                    status = Text("Not synced yet", 16, Muted);
                     action = owned;
                     break;
             }
             if (_syncing)
             {
-                status = Text("Syncing…", 16, 600, Muted);
+                status = Text("Syncing…", 16, Muted);
                 if (action is not null) action = action with { Activate = null, Adjust = null };
             }
         }
 
-        var text = Text(line, 18, 600, later ? TypeScale.SecondaryColor : TypeScale.Primary);
+        var text = Text(line, 18, later ? TypeScale.SecondaryColor : TypeScale.Primary);
         text.TextTrimming = TextTrimming.CharacterEllipsis;
         text.MaxLines = 2;
-        if (XamlRoot?.Size.Width is > 0 and < 1500)
+        if (PageLayout.Board.Width < 1500)
         {
             // #384: beside the sidebar on a handheld the cards are too narrow for one line: the status goes under the text.
             status.HorizontalAlignment = HorizontalAlignment.Left;
@@ -305,8 +304,8 @@ public sealed partial class SettingsView
         body.Children.Add(header);
         if (action is not null)
         {
-            var value = action.Value is { } v ? Choice(Text(v, 19, 600, v == "Off" ? TypeScale.SecondaryColor : TypeScale.Primary), action.Adjust is not null)
-                : Text("›", 22, 400, TypeScale.SecondaryColor);
+            var value = action.Value is { } v ? Choice(Text(v, 19, v == "Off" ? TypeScale.SecondaryColor : TypeScale.Primary), action.Adjust is not null)
+                : Text("›", 22, TypeScale.SecondaryColor);
             var row = PaneRow($"account-{store}", action.Glyph, action.Label, value, action.Activate, action.Adjust, column,
                 null, Row, store);
             row.Margin = new Thickness(12, 0, 12, 12);
@@ -320,7 +319,7 @@ public sealed partial class SettingsView
             info.Children.Add(new FontIcon { Glyph = "\uE946", FontSize = 18, VerticalAlignment = VerticalAlignment.Top, Margin = new Thickness(0, 2, 0, 0),
                 Foreground = new SolidColorBrush(Color.FromArgb(255, 0x8F, 0xB8, 0xFF)) });
             var note = Text(store == StoreId.Xbox ? "Owned games and Game Pass will appear here later."
-                : "Games you own but haven't installed will appear here later.", 16, 400, Muted);
+                : "Games you own but haven't installed will appear here later.", 16, Muted);
             Grid.SetColumn(note, 1);
             info.Children.Add(note);
             body.Children.Add(info);
@@ -342,7 +341,7 @@ public sealed partial class SettingsView
     {
         var p = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8 };
         p.Children.Add(new FontIcon { Glyph = "", FontSize = 16, Foreground = new SolidColorBrush(Violet), VerticalAlignment = VerticalAlignment.Center });
-        p.Children.Add(Text("Connected", 16, 600, Violet));
+        p.Children.Add(Text("Connected", 16, Violet));
         return p;
     }
 
@@ -361,12 +360,12 @@ public sealed partial class SettingsView
         grid.Children.Add(column is null
             ? new Border { Width = 40, Height = 40, CornerRadius = new CornerRadius(10), Background = new SolidColorBrush(Color.FromArgb(0x0F, 0xFF, 0xFF, 0xFF)), Child = icon }
             : icon);
-        FrameworkElement text = Text(label, 19, 600, dim ? TypeScale.Disabled : TypeScale.Primary);
+        FrameworkElement text = Text(label, 19, dim ? TypeScale.Disabled : TypeScale.Primary);
         if (detail is not null)
         {
             var both = new StackPanel { Spacing = 2, VerticalAlignment = VerticalAlignment.Center, Padding = new Thickness(0, 10, 0, 10) };
             both.Children.Add(text);
-            both.Children.Add(Text(detail, 16, 400, Muted));
+            both.Children.Add(Text(detail, 16, Muted));
             text = both;
         }
         Grid.SetColumn(text, 1);
@@ -401,16 +400,16 @@ public sealed partial class SettingsView
 
     /// <summary>‹ value ›, the arrows only when ◀▶ change it.</summary>
     private static FrameworkElement Choice(string value, bool adjustable) =>
-        Choice(Text(value, 19, 600, value == "Off" ? TypeScale.SecondaryColor : TypeScale.Primary), adjustable);
+        Choice(Text(value, 19, value == "Off" ? TypeScale.SecondaryColor : TypeScale.Primary), adjustable);
 
     private static FrameworkElement Choice(FrameworkElement value, bool adjustable)
     {
         if (!adjustable) return value;
         var p = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 14 };
-        p.Children.Add(Text("‹", 19, 600, TypeScale.SecondaryColor));
+        p.Children.Add(Text("‹", 19, TypeScale.SecondaryColor));
         value.VerticalAlignment = VerticalAlignment.Center;
         p.Children.Add(value);
-        p.Children.Add(Text("›", 19, 600, TypeScale.SecondaryColor));
+        p.Children.Add(Text("›", 19, TypeScale.SecondaryColor));
         return p;
     }
 
@@ -440,12 +439,11 @@ public sealed partial class SettingsView
         return section;
     }
 
-    private static TextBlock Text(string text, double size, ushort weight, Color color) => new()
+    private static TextBlock Text(string text, double size, Color color) => new()
     {
         Text = text,
         FontFamily = TypeScale.UiFont,
         FontSize = TypeScale.Scaled(size),
-        FontWeight = new Windows.UI.Text.FontWeight { Weight = weight },
         Foreground = new SolidColorBrush(color),
         TextWrapping = TextWrapping.Wrap,
         VerticalAlignment = VerticalAlignment.Center,

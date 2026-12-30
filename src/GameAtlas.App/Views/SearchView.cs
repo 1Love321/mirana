@@ -1,5 +1,4 @@
 using System.Numerics;
-using Microsoft.UI.Text;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Automation;
 using Microsoft.UI.Xaml.Controls;
@@ -307,7 +306,6 @@ public sealed partial class SearchView : UserControl, IInputView, ITextInputView
             Text = text,
             FontFamily = big ? TypeScale.DisplayFont : TypeScale.UiFont,
             FontSize = TypeScale.Scaled(big ? 24 : 17),
-            FontWeight = FontWeights.SemiBold,
             HorizontalAlignment = HorizontalAlignment.Center,
             VerticalAlignment = VerticalAlignment.Center,
         };
@@ -323,7 +321,6 @@ public sealed partial class SearchView : UserControl, IInputView, ITextInputView
             var thumb = new Border { Width = 72, Height = 72, CornerRadius = new CornerRadius(10), Background = new SolidColorBrush(Color.FromArgb(255, 0x1F, 0x23, 0x2D)) };
             _ = LoadThumbAsync(thumb, game);
             var title = TypeScale.Text(game.Title, TypeScale.BodyToken);
-            title.FontWeight = FontWeights.SemiBold;
             title.LineHeight = 0;
             title.TextTrimming = TextTrimming.CharacterEllipsis;
             var facts = new List<string>();

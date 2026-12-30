@@ -66,7 +66,6 @@ public sealed partial class TuningView : UserControl, IInputView
         titleBlock.Children.Add(_crumb);
         var h1 = TypeScale.Text("Find the sweet spot", TypeScale.TitleToken);
         h1.FontSize = TypeScale.Scaled(44);
-        h1.FontWeight = FontWeights.SemiBold;
         titleBlock.Children.Add(h1);
         var left = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 24 };
         left.Children.Add(_art);
@@ -216,7 +215,7 @@ public sealed partial class TuningView : UserControl, IInputView
         if (r.Points.Count == 0)
         {
             var empty = new StackPanel { Spacing = 12, VerticalAlignment = VerticalAlignment.Center, MaxWidth = 720 };
-            empty.Children.Add(Text("No frame-rate data for this game yet", 24, TypeScale.Primary, semibold: true));
+            empty.Children.Add(Text("No frame-rate data for this game yet", 24, TypeScale.Primary));
             empty.Children.Add(Text(EmptyReason(), 19, Soft, wrap: true));
             Grid.SetRow(empty, 2);
             body.Children.Add(empty);
@@ -334,7 +333,7 @@ public sealed partial class TuningView : UserControl, IInputView
             col.RowDefinitions.Add(new RowDefinition { Height = new GridLength(Math.Max(0.0001, 1 - p.AverageFps / max), GridUnitType.Star) });
             col.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
             col.RowDefinitions.Add(new RowDefinition { Height = new GridLength(Math.Max(0.0001, p.AverageFps / max), GridUnitType.Star) });
-            var fps = Text($"{Math.Round(p.AverageFps)}", 17, label, semibold: true);
+            var fps = Text($"{Math.Round(p.AverageFps)}", 17, label);
             fps.HorizontalAlignment = HorizontalAlignment.Center;
             Grid.SetRow(fps, 1);
             col.Children.Add(fps);
@@ -429,7 +428,7 @@ public sealed partial class TuningView : UserControl, IInputView
     {
         var g = new Grid();
         g.Children.Add(Text(key, 19, Soft));
-        var v = Text(value, 19, TypeScale.Primary, semibold: true);
+        var v = Text(value, 19, TypeScale.Primary);
         v.HorizontalAlignment = HorizontalAlignment.Right;
         g.Children.Add(v);
         AutomationProperties.SetName(g, $"{key}: {value}");
@@ -440,7 +439,7 @@ public sealed partial class TuningView : UserControl, IInputView
     {
         var row = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 14, VerticalAlignment = VerticalAlignment.Center };
         row.Children.Add(AnalyticsView.ButtonDot(button));
-        var t = Text(label, 20, primary ? Page : TypeScale.Primary, semibold: primary);
+        var t = Text(label, 20, primary ? Page : TypeScale.Primary);
         t.VerticalAlignment = VerticalAlignment.Center;
         row.Children.Add(t);
         var b = new Border
@@ -465,7 +464,6 @@ public sealed partial class TuningView : UserControl, IInputView
             if (((StackPanel)b.Child).Children[1] is TextBlock t)
             {
                 t.Foreground = new SolidColorBrush(on ? Page : TypeScale.Primary);
-                t.FontWeight = on ? FontWeights.SemiBold : FontWeights.Medium;
             }
         }
     }
@@ -631,17 +629,15 @@ public sealed partial class TuningView : UserControl, IInputView
     {
         var t = TypeScale.Text(text, TypeScale.SectionToken);
         t.FontSize = TypeScale.Scaled(30);
-        t.FontWeight = FontWeights.Medium;
         return t;
     }
 
-    private static TextBlock Text(string text, double size, Color color, bool semibold = false, bool wrap = false)
+    private static TextBlock Text(string text, double size, Color color, bool wrap = false)
     {
         var t = TypeScale.Text(text, TypeScale.BodyToken);
         t.FontSize = TypeScale.Scaled(size);
         t.LineHeight = 0;
         t.Foreground = new SolidColorBrush(color);
-        if (semibold) t.FontWeight = FontWeights.SemiBold;
         t.TextWrapping = wrap ? TextWrapping.WrapWholeWords : TextWrapping.NoWrap;
         if (!wrap) t.TextTrimming = TextTrimming.CharacterEllipsis;
         return t;

@@ -1,7 +1,6 @@
 using System.Numerics;
 using Microsoft.UI;
 using Microsoft.UI.Composition;
-using Microsoft.UI.Text;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Hosting;
@@ -43,8 +42,8 @@ public sealed partial class ToastHost : Grid
         Width = 48, Height = 48, StrokeThickness = 3, HorizontalAlignment = HorizontalAlignment.Left, VerticalAlignment = VerticalAlignment.Center,
         Margin = new Thickness(IconLeft, 0, 0, 0), Opacity = 0, Stroke = new SolidColorBrush(Color.FromArgb(255, 0xFF, 0xC8, 0x3D)),
     };
-    private readonly TextBlock _line1 = new() { FontSize = 19, FontWeight = FontWeights.Bold, TextTrimming = TextTrimming.CharacterEllipsis, MaxLines = 1 };
-    private readonly TextBlock _line2 = new() { FontSize = 16, FontWeight = FontWeights.Medium, TextTrimming = TextTrimming.CharacterEllipsis, MaxLines = 1 };
+    private readonly TextBlock _line1 = new() { FontSize = 21, TextTrimming = TextTrimming.CharacterEllipsis, MaxLines = 1 };
+    private readonly TextBlock _line2 = new() { FontSize = 19, TextTrimming = TextTrimming.CharacterEllipsis, MaxLines = 1 };
     private readonly StackPanel _text = new() { VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(TextLeft, 0, TextRight, 0) };
     private bool _pumping;
     private bool _gameRunning;

@@ -1,6 +1,5 @@
 using System.Numerics;
 using Microsoft.UI.Dispatching;
-using Microsoft.UI.Text;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Automation;
 using Microsoft.UI.Xaml.Controls;
@@ -31,7 +30,7 @@ public sealed partial class HomeView : UserControl, IInputView
     private enum Zone { Row, Actions }
 
     private const int RecentCount = 16;
-    /// <summary>The focused tile's scale (#94): the grid's 1.04, down from 1.08. #350: less when Tile spacing is Tight.</summary>
+    /// <summary>The focused tile's scale (#94): the grid's 1.04, down from 1.08.</summary>
     private static float FocusScale => TileGrid.Focus;
     /// <summary>Extra room either side of the focused tile at 1080p (#94), animated with the focus move.</summary>
     private const double FocusRoom = 16;
@@ -53,7 +52,7 @@ public sealed partial class HomeView : UserControl, IInputView
     /// <summary>The tile height: 1.5 × the width (2:3 posters, #287).</summary>
     private double _tileH = 450;
     private double _left = 224, _right = 64;
-    private double _scale = 1; // viewport factor for display sizes (logo box, title): 1 at 1080p
+    private const double _scale = PageLayout.Scale; // #463: design px to the board
     private string? _logoSource;
     /// <summary>#336: the game whose logo is being cut out of its key art.</summary>
     private string? _logoFor;
@@ -157,13 +156,11 @@ public sealed partial class HomeView : UserControl, IInputView
     }
 
     /// <summary>
-    /// #350: Settings › Appearance › Tile spacing changed (TileGrid.Spacing already set): every tile takes the new focus
-    /// growth and glow, and the row and wall lay out again at once. The focused game stays focused and the wall keeps
-    /// its row in view.
+    /// #447: the tile size changed (TileGrid.Size already set): the row and wall lay out again at once. The focused game
+    /// stays focused and the wall keeps its row in view.
     /// </summary>
-    public void SetSpacing()
+    public void SetTileSize()
     {
-        foreach (var tile in _tiles.Concat(_wallTiles)) tile.FocusScale = FocusScale;
         if (XamlRoot is null) return;
         Layout();
         if (IsWall) BringWallIntoView(animate: false);
@@ -244,8 +241,8 @@ public sealed partial class HomeView : UserControl, IInputView
             DetailsScrim.Visibility = Visibility.Collapsed;
             return;
         }
-        var vw = XamlRoot.Size.Width;
-        var vh = XamlRoot.Size.Height;
+        var vw = PageLayout.Board.Width;
+        var vh = PageLayout.Board.Height;
         var origin = DetailsPanel.TransformToVisual(ScrimLayer).TransformPoint(new Windows.Foundation.Point(0, 0));
         var padX = Math.Clamp(vw * 0.17, 220, 360);
         var padY = Math.Clamp(vh * 0.16, 110, 240);
@@ -407,14 +404,11 @@ public sealed partial class HomeView : UserControl, IInputView
             if (_layout != HomeLayout.TopShelf) CrashLog.Note("Home layout", $"Layout skipped: width {ActualWidth:0}, root {(XamlRoot is null ? "none" : "set")}");
             return;
         }
-        var vw = XamlRoot.Size.Width;
-        var vh = XamlRoot.Size.Height;
-        PageLayout.Update(vw, vh);
-        _scale = Math.Clamp(vh / 1080, 0.7, 1.4);
-        // #287: 2:3 posters; a little smaller at large text sizes, so the details (logo, chips, Your sessions) still fit
-        // above the hint bar.
-        var share = TypeScale.Factor > 1.2 ? 0.27 : 0.30;
-        _tileH = Math.Round(Math.Clamp(Math.Min(vh * share, vw * 0.24), 180, 440));
+        var vw = PageLayout.Board.Width;
+        var vh = PageLayout.Board.Height;
+        // #447: 2:3 posters at the tile size's height; a little smaller at large text sizes, so the details (logo, chips,
+        // Your sessions) still fit above the hint bar.
+        _tileH = Math.Round(GameAtlas.Core.Navigation.TileSizes.RowHeight(TileGrid.Size) * _scale * (TypeScale.Factor > 1.2 ? 0.9 : 1));
         _tile = Math.Round(_tileH / 1.5);
         (_left, _right) = (PageLayout.Left, PageLayout.Margin); // #384: beside the sidebar
         ArrangeLayout(vw); // #331
@@ -428,12 +422,12 @@ public sealed partial class HomeView : UserControl, IInputView
         // focus growth and glow sits above that line.
         CarouselHost.Margin = _layout == HomeLayout.Footlights ? new Thickness(0) : new Thickness(0, Math.Max(0, PageLayout.ContentY - grow), 0, 0);
         Canvas.SetTop(Track, grow);
-        Track.Spacing = Math.Round(32 * TileGrid.Spacing / TileGrid.Gap * _scale); // 32 px at 1080p (#94); #350: closer with Tile spacing
+        Track.Spacing = TileGrid.Gap;
         foreach (var t in _tiles)
         {
             t.Width = _tile;
             t.Height = _tileH;
-            t.SetDecodeWidth((int)Math.Round(_tile * FocusScale));
+            t.SetDecodeWidth((int)Math.Round(_tile * FocusScale * PageLayout.Raster));
         }
 
         // #148: the details sit ~40 px under the row, measured from the focus ring and glow (the row's host also
@@ -444,8 +438,8 @@ public sealed partial class HomeView : UserControl, IInputView
         _detailsSpacing = Math.Round(22 * _scale);
         DetailsPanel.Spacing = _detailsSpacing;
         // #148: a 180 px logo area, the logo centred in it vertically.
-        // #348: Stage Left's details have the left 1/3 less the margins.
-        var detailsWidth = IsStage ? Math.Max(240, StageSplit(vw) - _left - Math.Round(32 * _scale)) : vw - _left - _right;
+        // #415: Stage Left's details have their own column.
+        var detailsWidth = IsStage ? PageLayout.StageInfo : vw - _left - _right;
         _logoBox = IsStage
             // #348: Stage Left's logo fits within 520 × 200 px (at 1080p).
             ? new Windows.Foundation.Size(Math.Round(Math.Min(520 * _scale * DetailsBoost, detailsWidth)), Math.Round(200 * _scale * DetailsBoost))
@@ -487,7 +481,7 @@ public sealed partial class HomeView : UserControl, IInputView
         var footlights = _layout == HomeLayout.Footlights;
         // #331 Footlights: the details start on the content line and must stay clear of the row at the bottom.
         // #348 Stage Left: from the content line, on the left 1/3 (the grid has the rest).
-        var stageRight = IsStage && XamlRoot is { } xr ? xr.Size.Width - StageSplit(xr.Size.Width) + Math.Round(32 * _scale) : _right;
+        var stageRight = IsStage ? PageLayout.Board.Width - PageLayout.Left - PageLayout.StageInfo : _right;
         DetailsPanel.Margin = footlights || IsStage ? new Thickness(_left, PageLayout.ContentY, stageRight, 0) : new Thickness(_left, _topGap, _right, 0);
         // #284: on a short screen the sessions caption gives way rather than run into the hint bar.
         var room = IsStage
@@ -653,7 +647,6 @@ public sealed partial class HomeView : UserControl, IInputView
             Text = text,
             FontFamily = TypeScale.UiFont,
             FontSize = TypeScale.Scaled(20),
-            FontWeight = FontWeights.SemiBold,
             Foreground = new SolidColorBrush(ChipText),
             VerticalAlignment = VerticalAlignment.Center,
             TextLineBounds = TextLineBounds.Tight,
@@ -717,7 +710,7 @@ public sealed partial class HomeView : UserControl, IInputView
             VerticalAlignment = VerticalAlignment.Center,
             Child = new TextBlock
             {
-                Text = button, FontFamily = TypeScale.UiFont, FontSize = TypeScale.Scaled(14), FontWeight = FontWeights.Bold,
+                Text = button, FontFamily = TypeScale.UiFont, FontSize = TypeScale.Scaled(14),
                 Foreground = new SolidColorBrush(primary ? Accent.Fill : Microsoft.UI.Colors.White),
                 HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center,
             },
@@ -725,7 +718,7 @@ public sealed partial class HomeView : UserControl, IInputView
         row.Children.Add(key);
         row.Children.Add(new TextBlock
         {
-            Text = label, FontFamily = TypeScale.UiFont, FontSize = TypeScale.Scaled(20), FontWeight = FontWeights.SemiBold,
+            Text = label, FontFamily = TypeScale.UiFont, FontSize = TypeScale.Scaled(20),
             Foreground = new SolidColorBrush(Microsoft.UI.Colors.White), VerticalAlignment = VerticalAlignment.Center,
         });
         var pill = new Border

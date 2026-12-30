@@ -1,6 +1,5 @@
 using System.Text.RegularExpressions;
 using Microsoft.UI;
-using Microsoft.UI.Text;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Automation;
 using Microsoft.UI.Xaml.Automation.Peers;
@@ -153,7 +152,7 @@ public sealed partial class TermsView : UserControl, IInputView
         {
             Padding = new Thickness(16, 8, 16, 8), CornerRadius = new CornerRadius(6), Background = new SolidColorBrush(Accent.FillAt(46)),
             HorizontalAlignment = HorizontalAlignment.Right, VerticalAlignment = VerticalAlignment.Center,
-            Child = Words("Beta", 18, Accent.Line, FontWeights.SemiBold),
+            Child = Words("Beta", 18, Accent.Line),
         };
         header.Children.Add(beta);
         grid.Children.Add(header);
@@ -197,7 +196,6 @@ public sealed partial class TermsView : UserControl, IInputView
         var words = new StackPanel { Spacing = 12, Padding = pad };
         words.Children.Add(Heading(card.Title, 32));
         var text = Paragraph(card.Text, 22, Text2);
-        text.FontWeight = FontWeights.Medium;
         words.Children.Add(text);
         // The text keeps to about 78 % of the card, so it never runs under the icon.
         grid.SizeChanged += (_, e) => text.MaxWidth = Math.Max(0, e.NewSize.Width * 0.78 - pad.Left);
@@ -272,13 +270,13 @@ public sealed partial class TermsView : UserControl, IInputView
             Width = 32, Height = 32, CornerRadius = new CornerRadius(6), VerticalAlignment = VerticalAlignment.Center,
             Background = new SolidColorBrush(_model.Agreed ? Accent.Fill : Colors.Transparent),
             BorderBrush = new SolidColorBrush(_model.Agreed ? Accent.Fill : Text2), BorderThickness = new Thickness(2),
-            Child = _model.Agreed ? Words("✓", 20, Colors.White, FontWeights.Bold, center: true) : null,
+            Child = _model.Agreed ? Words("✓", 20, Colors.White, center: true) : null,
         };
         // Separate pieces, so a tap on a link opens it without ticking the box.
         var label = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center };
-        label.Children.Add(Words("I agree to the ", 22, Text, FontWeights.Medium));
+        label.Children.Add(Words("I agree to the ", 22, Text));
         label.Children.Add(LinkText("Beta Terms", BetaTerms.TermsUrl));
-        label.Children.Add(Words(" and ", 22, Text, FontWeights.Medium));
+        label.Children.Add(Words(" and ", 22, Text));
         label.Children.Add(LinkText("Privacy Policy", BetaTerms.PrivacyUrl));
         var row = new Grid { ColumnSpacing = 18 };
         row.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
@@ -326,11 +324,11 @@ public sealed partial class TermsView : UserControl, IInputView
             Width = 32, Height = 32, CornerRadius = new CornerRadius(6), VerticalAlignment = VerticalAlignment.Center,
             Background = new SolidColorBrush(on ? Accent.Fill : Colors.Transparent),
             BorderBrush = new SolidColorBrush(on ? Accent.Fill : Text2), BorderThickness = new Thickness(2),
-            Child = on ? Words("✓", 20, Colors.White, FontWeights.Bold, center: true) : null,
+            Child = on ? Words("✓", 20, Colors.White, center: true) : null,
         };
         var text = new StackPanel { VerticalAlignment = VerticalAlignment.Center };
-        text.Children.Add(Words(BetaTerms.CrashReportsText, 22, Text, FontWeights.Medium));
-        var detail = Words(BetaTerms.CrashReportsDetail, 17, Text2, FontWeights.Normal);
+        text.Children.Add(Words(BetaTerms.CrashReportsText, 22, Text));
+        var detail = Words(BetaTerms.CrashReportsDetail, 17, Text2);
         detail.TextWrapping = TextWrapping.WrapWholeWords;
         text.Children.Add(detail);
         var row = new Grid { ColumnSpacing = 18 };
@@ -354,7 +352,7 @@ public sealed partial class TermsView : UserControl, IInputView
         var on = _model.CanGo;
         var content = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 12, VerticalAlignment = VerticalAlignment.Center };
         content.Children.Add(Glyph("A", on ? GreenA : OffGlyph));
-        content.Children.Add(Words("Let’s go", 22, on ? Colors.White : OffText, FontWeights.SemiBold));
+        content.Children.Add(Words("Let’s go", 22, on ? Colors.White : OffText));
         var button = new Border
         {
             Height = 72, Padding = new Thickness(32, 0, 32, 0), CornerRadius = new CornerRadius(10), Child = content,
@@ -447,7 +445,7 @@ public sealed partial class TermsView : UserControl, IInputView
 
     private static TextBlock LinkText(string text, string url)
     {
-        var t = Words(text, 22, Accent.Line, FontWeights.Medium);
+        var t = Words(text, 22, Accent.Line);
         t.TextDecorations = Windows.UI.Text.TextDecorations.Underline;
         t.Tapped += (_, e) => { e.Handled = true; _ = Windows.System.Launcher.LaunchUriAsync(new Uri(url)); };
         return t;
@@ -457,7 +455,7 @@ public sealed partial class TermsView : UserControl, IInputView
     {
         var row = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 10, VerticalAlignment = VerticalAlignment.Center, Background = new SolidColorBrush(Colors.Transparent) };
         row.Children.Add(Glyph(glyph, colour));
-        row.Children.Add(Words(label, 19, Text2, FontWeights.Medium));
+        row.Children.Add(Words(label, 19, Text2));
         if (tapped is not null) row.Tapped += (_, e) => { e.Handled = true; tapped(); };
         return row;
     }
@@ -465,12 +463,12 @@ public sealed partial class TermsView : UserControl, IInputView
     private static Border Glyph(string glyph, Color colour) => new()
     {
         Width = 32, Height = 32, CornerRadius = new CornerRadius(16), Background = new SolidColorBrush(colour), VerticalAlignment = VerticalAlignment.Center,
-        Child = Words(glyph, 16, glyph == "↕" ? Text : Dark, FontWeights.Bold, center: true),
+        Child = Words(glyph, 16, glyph == "↕" ? Text : Dark, center: true),
     };
 
     private static TextBlock Heading(string text, double size)
     {
-        var t = Words(text, size, Text, FontWeights.SemiBold);
+        var t = Words(text, size, Text);
         t.FontFamily = TypeScale.TitleFont;
         t.TextWrapping = TextWrapping.WrapWholeWords;
         return t;
@@ -478,15 +476,15 @@ public sealed partial class TermsView : UserControl, IInputView
 
     private static TextBlock Paragraph(string text, double size, Color color)
     {
-        var t = Words(text, size, color, FontWeights.Normal);
+        var t = Words(text, size, color);
         t.TextWrapping = TextWrapping.WrapWholeWords;
         t.LineHeight = TypeScale.Scaled(size) * 1.45;
         return t;
     }
 
-    private static TextBlock Words(string text, double size, Color color, Windows.UI.Text.FontWeight weight, bool center = false) => new()
+    private static TextBlock Words(string text, double size, Color color, bool center = false) => new()
     {
-        Text = text, FontSize = TypeScale.Scaled(size), FontWeight = weight, FontFamily = TypeScale.UiFont,
+        Text = text, FontSize = TypeScale.Scaled(size), FontFamily = TypeScale.UiFont,
         Foreground = new SolidColorBrush(color), VerticalAlignment = VerticalAlignment.Center,
         HorizontalAlignment = center ? HorizontalAlignment.Center : HorizontalAlignment.Left,
     };

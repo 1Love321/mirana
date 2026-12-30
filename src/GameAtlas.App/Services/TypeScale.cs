@@ -10,12 +10,12 @@ using Windows.UI;
 namespace GameAtlas.App.Services;
 
 /// <summary>A text style from the type scale (#17).</summary>
-public sealed record TypeToken(string Name, bool Display, double Size, ushort Weight, int Tracking = 0, bool Upper = false);
+public sealed record TypeToken(string Name, bool Display, double Size, int Tracking = 0, bool Upper = false);
 
 /// <summary>
-/// The type system (#17, #82): by default Outfit for display text (titles, tabs, panel titles), Inter for everything else, both bundled
-/// (Assets/Fonts) so they work offline, with Segoe UI Variable as the fallback. Sizes are the 1080p design sizes in
-/// logical pixels (Windows display scaling handles density), multiplied by the Text size setting (100/125/150 %).
+/// The type system (#17, #82; #449: regular weight only, headings stand out by size and colour): by default Outfit for display text (titles, tabs, panel titles), Inter for everything else, both bundled
+/// (Assets/Fonts) so they work offline, with Segoe UI Variable as the fallback. Sizes are in the
+/// board's units (#463: 1.5 design px each, so 20 is 30 in the design), multiplied by the Text size setting (100/125/150 %).
 /// Code that builds text uses the tokens directly; XAML marks a TextBlock with Tag="type:Title" etc. and
 /// <see cref="Apply"/> styles it.
 /// </summary>
@@ -33,7 +33,7 @@ public static class TypeScale
     /// <summary>The style's display font, pixel or not: titles and numbers.</summary>
     public static FontFamily TitleFont { get; private set; } = DisplayFont;
 
-    /// <summary>Windows display scaling of the main window, so pixel fonts land on whole screen pixels.</summary>
+    /// <summary>Screen px in one unit of the board, so Famicom lands on whole screen pixels.</summary>
     public static double RasterScale { get; private set; } = 1.0;
 
     private const string UiFallback = "Segoe UI Variable Text", TitleFallback = "Segoe UI Variable Display";
@@ -90,19 +90,8 @@ public static class TypeScale
         var next = Fit(original);
         if (Math.Abs(next - size) > 0.01) setSize(next);
         Sizes.AddOrUpdate(element, Tuple.Create(original, next));
-        if (element is TextBlock tb)
-        {
-            // Never synthetic bold on a single-weight font; the owner's weight comes back in a style that has weights.
-            var weight = tb.FontWeight.Weight;
-            var own = Weights.TryGetValue(element, out var w) && w.Item2 == weight ? w.Item1 : weight;
-            var shown = Current.SingleWeight ? (ushort)400 : own;
-            if (shown != weight) tb.FontWeight = new Windows.UI.Text.FontWeight { Weight = shown };
-            Weights.AddOrUpdate(element, Tuple.Create(own, shown));
-        }
         return target.Source == source ? null : target;
     }
-
-    private static readonly System.Runtime.CompilerServices.ConditionalWeakTable<DependencyObject, Tuple<ushort, ushort>> Weights = new();
 
     public static void SetStyle(FontStyleId id, bool easyRead = false)
     {
@@ -118,7 +107,7 @@ public static class TypeScale
         Changed?.Invoke();
     }
 
-    /// <summary>A size in the current style: on its pixel grid for Famicom and Bitcount (#221), else as given.</summary>
+    /// <summary>A size in the current style: on its pixel grid for Famicom (#221; Bitcount is drawn at any size, #463), else as given.</summary>
     public static double Fit(double size) =>
         Current.IsPixel ? FontStyles.SnapSize(size, Current.PixelGrid, RasterScale) : size;
 
@@ -132,25 +121,26 @@ public static class TypeScale
     }
 
     /// <summary>
-    /// A big number or stat (Analytics, hours played) in the style's display font: a pixel font is snapped to its grid,
-    /// a single-weight one is never made synthetically bold.
+    /// A big number or stat (Analytics, hours played) in the style's display font: a pixel font is snapped to its grid.
     /// </summary>
-    public static TextBlock Number(TextBlock t, double size, ushort weight = 700)
+    public static TextBlock Number(TextBlock t, double size)
     {
         t.FontFamily = TitleFont;
         t.FontSize = Fit(Math.Round(size * Factor));
-        t.FontWeight = new Windows.UI.Text.FontWeight { Weight = Current.SingleWeight ? (ushort)400 : weight };
         t.CharacterSpacing = 0;
         return t;
     }
 
-    public static readonly TypeToken DisplayToken = new("Display", true, 80, 800, Tracking: -25);
-    public static readonly TypeToken TitleToken = new("Title", true, 36, 700);
-    public static readonly TypeToken SectionToken = new("Section", true, 22, 600);
-    public static readonly TypeToken BodyToken = new("Body", false, 20, 400);
-    public static readonly TypeToken HintToken = new("Hint", false, 19, 500);
-    public static readonly TypeToken SecondaryToken = new("Secondary", false, 16, 500);
-    public static readonly TypeToken OverlineToken = new("Overline", false, 14, 600, Tracking: 80, Upper: true);
+    /// <summary>#463: the smallest text, 28 in the design. Only the letters inside button glyphs are smaller.</summary>
+    public const double Smallest = GameAtlas.Core.Navigation.DesignBoard.SmallestText * GameAtlas.Core.Navigation.DesignBoard.Unit;
+
+    public static readonly TypeToken DisplayToken = new("Display", true, 80, Tracking: -25);
+    public static readonly TypeToken TitleToken = new("Title", true, 36);
+    public static readonly TypeToken SectionToken = new("Section", true, 22);
+    public static readonly TypeToken BodyToken = new("Body", false, 20);
+    public static readonly TypeToken HintToken = new("Hint", false, 19);
+    public static readonly TypeToken SecondaryToken = new("Secondary", false, Smallest);
+    public static readonly TypeToken OverlineToken = new("Overline", false, Smallest, Tracking: 80, Upper: true);
 
     private static readonly TypeToken[] Tokens = [DisplayToken, TitleToken, SectionToken, BodyToken, HintToken, SecondaryToken, OverlineToken];
 
@@ -175,13 +165,12 @@ public static class TypeScale
     public static double Secondary => Size(SecondaryToken);
     public static double Overline => Size(OverlineToken);
 
-    /// <summary>A size from the scale, times the Text size setting, on the pixel grid in a pixel style. Never below
-    /// 15 px except the overline (14).</summary>
+    /// <summary>A size from the scale, times the Text size setting, on the pixel grid in a pixel style.</summary>
     public static double Size(TypeToken t) => Fit(Math.Round(t.Size * Factor));
 
-    /// <summary>Any other size (e.g. 18 for a secondary line), times the Text size setting, at least 15 px; on the
+    /// <summary>Any other size (e.g. 18 for a secondary line), times the Text size setting, at least <see cref="Smallest"/>; on the
     /// pixel grid in a pixel style.</summary>
-    public static double Scaled(double size) => Fit(Math.Round(Math.Max(15, size) * Factor));
+    public static double Scaled(double size) => Fit(Math.Round(Math.Max(Smallest, size) * Factor));
 
     // Colour tokens (contrast on the panel surface #10161E): primary 16.9:1, secondary 11.9:1, overline 7.4:1, disabled 5.7:1.
     public static readonly Color Primary = Color.FromArgb(255, 0xF4, 0xF7, 0xFA);
@@ -192,12 +181,10 @@ public static class TypeScale
     /// <summary>Styles a TextBlock with a token.</summary>
     public static TextBlock Style(TextBlock t, TypeToken token)
     {
-        var pixel = Current.IsPixel;
         t.FontFamily = token.Display ? DisplayFont : UiFont;
-        t.FontSize = Size(token); // on the pixel grid in Famicom and Bitcount (#221)
-        // A single-weight font is never made synthetically bold; pixel fonts aren't tracked.
-        t.FontWeight = new Windows.UI.Text.FontWeight { Weight = Current.SingleWeight ? (ushort)400 : token.Weight };
-        t.CharacterSpacing = pixel ? 0 : token.Tracking;
+        t.FontSize = Size(token); // on the pixel grid in Famicom (#221)
+        // Bitcount and Famicom aren't tracked.
+        t.CharacterSpacing = Current.SingleWeight ? 0 : token.Tracking;
         if (token == BodyToken) t.LineHeight = Math.Round(t.FontSize * 1.55);
         if (token.Upper && t.Text is { } s) t.Text = s.ToUpperInvariant();
         // #221: titles trim with "…" rather than run past their space.
@@ -208,10 +195,6 @@ public static class TypeScale
 
     /// <summary>A new TextBlock in a token's style.</summary>
     public static TextBlock Text(string text, TypeToken token) => Style(new TextBlock { Text = text }, token);
-
-    /// <summary>The weight to draw: the pixel fonts have one, and Windows' made-up bold breaks it into thin dots at small sizes.</summary>
-    public static Windows.UI.Text.FontWeight Weight(Windows.UI.Text.FontWeight wanted) =>
-        Current.SingleWeight ? new Windows.UI.Text.FontWeight { Weight = 400 } : wanted;
 
     /// <summary>Digits that don't jump (clock, battery %, play time).</summary>
     public static void Tabular(TextBlock t) => Typography.SetNumeralAlignment(t, FontNumeralAlignment.Tabular);

@@ -1,5 +1,4 @@
 using Microsoft.UI;
-using Microsoft.UI.Text;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Automation;
 using Microsoft.UI.Xaml.Controls;
@@ -276,11 +275,11 @@ public sealed partial class CollectionsView : UserControl
         {
             Background = new SolidColorBrush(C(0x0F131C)), CornerRadius = new CornerRadius(12), Padding = new Thickness(18, 12, 18, 12),
             BorderThickness = new Thickness(2), BorderBrush = new SolidColorBrush(_problem is null ? Accent.Line : Red), Width = 732,
-            Child = Words(_keys.Text.Length == 0 ? "Name" : _keys.Text + "▏", 26, _keys.Text.Length == 0 ? TypeScale.Disabled : TypeScale.Primary, FontWeights.Medium),
+            Child = Words(_keys.Text.Length == 0 ? "Name" : _keys.Text + "▏", 26, _keys.Text.Length == 0 ? TypeScale.Disabled : TypeScale.Primary),
         };
         AutomationProperties.SetName(field, $"Name: {_keys.Text}");
         panel.Children.Add(field);
-        panel.Children.Add(Words(_problem ?? _keys.Count, 18, _problem is null ? C(0x9AA3B2) : Red, FontWeights.Medium));
+        panel.Children.Add(Words(_problem ?? _keys.Count, 18, _problem is null ? C(0x9AA3B2) : Red));
         var rows = new StackPanel { Spacing = 8 };
         for (var r = 0; r < NameKeyboard.Rows.Count; r++)
         {
@@ -309,7 +308,7 @@ public sealed partial class CollectionsView : UserControl
             Background = new SolidColorBrush(focused ? C(0x3A4258) : KeyFill), BorderBrush = new SolidColorBrush(focused ? Colors.White : Colors.Transparent),
             Child = new TextBlock
             {
-                Text = shown.ToString(), FontFamily = TypeScale.UiFont, FontSize = Math.Min(30, TypeScale.Scaled(24)), FontWeight = FontWeights.SemiBold,
+                Text = shown.ToString(), FontFamily = TypeScale.UiFont, FontSize = Math.Min(30, TypeScale.Scaled(24)),
                 Foreground = new SolidColorBrush(TypeScale.Primary), HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center,
             },
         };
@@ -338,8 +337,8 @@ public sealed partial class CollectionsView : UserControl
         row.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
         row.Children.Add(new FontIcon { Glyph = glyph, FontSize = 24, Foreground = new SolidColorBrush(color), VerticalAlignment = VerticalAlignment.Center });
         var words = new StackPanel { VerticalAlignment = VerticalAlignment.Center };
-        words.Children.Add(Words(label, 22, color, FontWeights.SemiBold));
-        if (detail is not null) { var d = Words(detail, 17, Text2, FontWeights.Normal); d.TextWrapping = TextWrapping.WrapWholeWords; words.Children.Add(d); }
+        words.Children.Add(Words(label, 22, color));
+        if (detail is not null) { var d = Words(detail, 17, Text2); d.TextWrapping = TextWrapping.WrapWholeWords; words.Children.Add(d); }
         Grid.SetColumn(words, 1);
         row.Children.Add(words);
         if (index == DeleteRow && _progress is { } p)
@@ -378,7 +377,7 @@ public sealed partial class CollectionsView : UserControl
 
     private FrameworkElement RenderGames()
     {
-        var size = XamlRoot?.Size ?? new Windows.Foundation.Size(1920, 1080);
+        var size = PageLayout.Board;
         var card = new Grid { RowSpacing = 16, Width = Math.Min(720, size.Width - 160), Height = Math.Min(800, size.Height * 0.8) };
         card.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
         card.RowDefinitions.Add(new RowDefinition());
@@ -400,7 +399,7 @@ public sealed partial class CollectionsView : UserControl
             if (prompt is not { } p) continue;
             var words = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 10 };
             if (p.Button.Length > 0) words.Children.Add(PadGlyph.Create(p.Button));
-            words.Children.Add(Words(p.Label, 18, Text2, FontWeights.Medium));
+            words.Children.Add(Words(p.Label, 18, Text2));
             var button = new Border { Child = words, Padding = new Thickness(p.Tapped is null ? 0 : 12, 8, 12, 8), CornerRadius = new CornerRadius(10), Background = new SolidColorBrush(p.Tapped is null ? Colors.Transparent : KeyFill) };
             AutomationProperties.SetName(button, p.Label);
             if (p.Tapped is { } tapped) button.Tapped += (_, e) => { e.Handled = true; tapped(); };
@@ -411,14 +410,14 @@ public sealed partial class CollectionsView : UserControl
 
     private static TextBlock Heading(string text)
     {
-        var t = Words(text, 30, TypeScale.Primary, FontWeights.SemiBold);
+        var t = Words(text, 30, TypeScale.Primary);
         t.FontFamily = TypeScale.TitleFont;
         return t;
     }
 
-    private static TextBlock Words(string text, double size, Color color, Windows.UI.Text.FontWeight weight) => new()
+    private static TextBlock Words(string text, double size, Color color) => new()
     {
-        Text = text, FontSize = TypeScale.Scaled(size), FontWeight = weight, FontFamily = TypeScale.UiFont, Foreground = new SolidColorBrush(color),
+        Text = text, FontSize = TypeScale.Scaled(size), FontFamily = TypeScale.UiFont, Foreground = new SolidColorBrush(color),
         VerticalAlignment = VerticalAlignment.Center, TextTrimming = TextTrimming.CharacterEllipsis,
     };
 

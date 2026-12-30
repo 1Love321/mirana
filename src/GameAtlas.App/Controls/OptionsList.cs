@@ -1,5 +1,4 @@
 using System.Numerics;
-using Microsoft.UI.Text;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Automation;
 using Microsoft.UI.Xaml.Controls;
@@ -303,12 +302,11 @@ public sealed partial class OptionsList : UserControl
         Canvas.SetTop(_thumb, (trackHeight - _thumb.Height) * (_scroller.VerticalOffset / Math.Max(1, extent - viewport)));
     }
 
-    private static TextBlock Ui(string text, double size, ushort weight, Color color) => new()
+    private static TextBlock Ui(string text, double size, Color color) => new()
     {
         Text = text,
         FontFamily = TypeScale.UiFont,
         FontSize = TypeScale.Scaled(size),
-        FontWeight = new Windows.UI.Text.FontWeight { Weight = weight },
         Foreground = new SolidColorBrush(color),
         TextWrapping = TextWrapping.Wrap,
         VerticalAlignment = VerticalAlignment.Center,
@@ -321,7 +319,6 @@ public sealed partial class OptionsList : UserControl
         {
             FontFamily = TypeScale.UiFont,
             FontSize = TypeScale.Scaled(size),
-            FontWeight = new Windows.UI.Text.FontWeight { Weight = 500 },
             Foreground = new SolidColorBrush(color),
             TextWrapping = TextWrapping.Wrap,
             IsTextSelectionEnabled = false,
@@ -342,22 +339,22 @@ public sealed partial class OptionsList : UserControl
         if (!string.IsNullOrEmpty(row.Label) && row.TrailingStore is { } trailing)
             text.Children.Add(LabelWithLogo(row.Label, trailing, compact ? 19 : 20, dim ? TypeScale.Disabled : TypeScale.Primary));
         else if (!string.IsNullOrEmpty(row.Label))
-            text.Children.Add(Ui(row.Label, compact ? 19 : 20, 500, dim ? TypeScale.Disabled : TypeScale.Primary));
+            text.Children.Add(Ui(row.Label, compact ? 19 : 20, dim ? TypeScale.Disabled : TypeScale.Primary));
         if (row.Modified)
         {
             var mark = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 6 };
             mark.Children.Add(new Ellipse { Width = 8, Height = 8, Fill = new SolidColorBrush(Accent.Line), VerticalAlignment = VerticalAlignment.Center });
-            mark.Children.Add(Ui("Modified", 15, 600, Accent.Line));
+            mark.Children.Add(Ui("Modified", 15, Accent.Line));
             text.Children.Add(mark);
         }
-        if (row.Detail is not null) text.Children.Add(Ui(row.Detail, 16, 400, TypeScale.SecondaryColor));
+        if (row.Detail is not null) text.Children.Add(Ui(row.Detail, 16, TypeScale.SecondaryColor));
         if (!row.Enabled && row.Reason is not null)
         {
             var why = new Grid { ColumnSpacing = 8 };
             why.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
             why.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
             why.Children.Add(new FontIcon { Glyph = "", FontSize = TypeScale.Scaled(16), Foreground = new SolidColorBrush(Amber), VerticalAlignment = VerticalAlignment.Top, Margin = new Thickness(0, 2, 0, 0) });
-            var reason = Ui(row.Reason, 16, 500, TypeScale.SecondaryColor);
+            var reason = Ui(row.Reason, 16, TypeScale.SecondaryColor);
             Grid.SetColumn(reason, 1);
             why.Children.Add(reason);
             text.Children.Add(why);
@@ -416,12 +413,12 @@ public sealed partial class OptionsList : UserControl
             var adjustable = row.Enabled && row.Adjust is not null && row.Choices is null;
             var value = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 10, VerticalAlignment = VerticalAlignment.Center };
             var off = row.Value == "Off";
-            if (adjustable) value.Children.Add(Ui("‹", 26, 500, TypeScale.OverlineColor));
-            var v = Ui(row.Value, 18, 600, !row.Enabled || off ? TypeScale.SecondaryColor : TypeScale.Primary);
+            if (adjustable) value.Children.Add(Ui("‹", 26, TypeScale.OverlineColor));
+            var v = Ui(row.Value, 18, !row.Enabled || off ? TypeScale.SecondaryColor : TypeScale.Primary);
             v.TextWrapping = TextWrapping.NoWrap;
             TypeScale.Tabular(v);
             value.Children.Add(v);
-            if (adjustable) value.Children.Add(Ui("›", 26, 500, TypeScale.OverlineColor));
+            if (adjustable) value.Children.Add(Ui("›", 26, TypeScale.OverlineColor));
             Grid.SetColumn(value, 1);
             grid.Children.Add(value);
         }
@@ -529,7 +526,7 @@ public sealed partial class OptionsList : UserControl
             if (on) dot.Children.Add(new Ellipse { Width = 8, Height = 8, Fill = new SolidColorBrush(Microsoft.UI.Colors.White) });
             if (on) ((Ellipse)dot.Children[0]).Fill = new SolidColorBrush(Accent.Fill);
             label.Children.Add(dot);
-            var name = Ui(choices[i], 16, 600, on || looked ? TypeScale.Primary : TypeScale.SecondaryColor);
+            var name = Ui(choices[i], 16, on || looked ? TypeScale.Primary : TypeScale.SecondaryColor);
             name.TextWrapping = TextWrapping.NoWrap;
             name.TextTrimming = TextTrimming.CharacterEllipsis;
             Grid.SetColumn(name, 1);
@@ -564,7 +561,7 @@ public sealed partial class OptionsList : UserControl
             g.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
             var on = i == chosen;
             // The fill and white text mark the chosen one; no check mark, so "Performance" fits in a narrow drawer.
-            var t = Ui(choices[i], 14, 600, on ? Microsoft.UI.Colors.White : TypeScale.SecondaryColor); // white on the fill accent (#232)
+            var t = Ui(choices[i], 14, on ? Microsoft.UI.Colors.White : TypeScale.SecondaryColor); // white on the fill accent (#232)
             t.TextWrapping = TextWrapping.NoWrap;
             t.TextTrimming = TextTrimming.CharacterEllipsis;
             t.HorizontalAlignment = HorizontalAlignment.Center;
@@ -613,7 +610,6 @@ public sealed partial class OptionsList : UserControl
             {
                 Text = initials ?? "",
                 FontSize = size * 0.4,
-                FontWeight = FontWeights.SemiBold,
                 HorizontalAlignment = HorizontalAlignment.Center,
                 VerticalAlignment = VerticalAlignment.Center,
             },

@@ -1,5 +1,4 @@
 using Microsoft.UI;
-using Microsoft.UI.Text;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Automation;
 using Microsoft.UI.Xaml.Controls;
@@ -87,7 +86,7 @@ public sealed partial class GamePickRow : UserControl
     private readonly Border _frame = new() { BorderThickness = new Thickness(3), CornerRadius = new CornerRadius(12), Padding = new Thickness(14, 6, 18, 6) };
     private readonly FontIcon _tick = new() { FontSize = 24, VerticalAlignment = VerticalAlignment.Center };
     private readonly Image _poster = new() { Stretch = Stretch.UniformToFill };
-    private readonly TextBlock _title = new() { VerticalAlignment = VerticalAlignment.Center, TextTrimming = TextTrimming.CharacterEllipsis, FontWeight = FontWeights.Medium };
+    private readonly TextBlock _title = new() { VerticalAlignment = VerticalAlignment.Center, TextTrimming = TextTrimming.CharacterEllipsis };
     private string? _id;
 
     public GamePickRow()

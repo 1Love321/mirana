@@ -4,15 +4,14 @@ namespace GameAtlas.Core.Navigation;
 public enum SidebarItem { Home, Library, Apps, ForYou, Settings, Profile }
 
 /// <summary>
-/// #382: the sidebar on every main page: its order and its sizes at 1080p. The first four sit at the top, Settings and
-/// the profile picture at the bottom. Sizes scale with the window (<see cref="Scale"/>); on a TV or monitor plugged
-/// into a handheld it moves in with the page's margin (<see cref="LibraryLayout.Docked"/>).
+/// #382: the sidebar on every main page: its order and its sizes in design px. Always icons only, with 56 px on every
+/// side. The first four sit at the top, Settings and the profile picture at the bottom.
 /// </summary>
 public static class AppSidebar
 {
-    public const double Width = 128, OpenWidth = 360, OpenWidthLarge = 440, Item = 96, Icon = 40, Gap = 12, Padding = 18, Glyph = 30;
-    /// <summary>From the window's top, and from its bottom (the room the prompts take).</summary>
-    public const double Top = 32, Bottom = 72;
+    public const double Width = 128, Item = 96, Icon = 40, Gap = 12, Padding = 18, Glyph = 45;
+    /// <summary>From the window's top, and from its bottom: the 96 px the prompts take, then the same 56.</summary>
+    public const double Top = PageSides.Space, Bottom = 96 + PageSides.Space;
 
     public static readonly IReadOnlyList<SidebarItem> Items =
         [SidebarItem.Home, SidebarItem.Library, SidebarItem.Apps, SidebarItem.ForYou, SidebarItem.Settings, SidebarItem.Profile];
@@ -22,18 +21,16 @@ public static class AppSidebar
 
     public static string Name(SidebarItem item) => item == SidebarItem.ForYou ? "For You" : item.ToString();
 
-    /// <summary>LB/RB: the page before or after, Settings last; null at either end. The profile isn't a page.</summary>
+    /// <summary>What the prompt calls opening it.</summary>
+    public static string Opens(SidebarItem item) => $"Open {Name(item)}";
+
+    /// <summary>LB/RB: the page before or after, among the first four; null at either end and on Settings.</summary>
     public static SidebarItem? StepPage(SidebarItem page, int by)
     {
         var next = (int)page + by;
-        return next < 0 || next > (int)SidebarItem.Settings ? null : (SidebarItem)next;
+        return page > SidebarItem.ForYou || next < 0 || next > (int)SidebarItem.ForYou ? null : (SidebarItem)next;
     }
 
-    /// <summary>▲▼ in the open sidebar: stops at either end.</summary>
+    /// <summary>▲▼ with the focus in the sidebar: stops at either end.</summary>
     public static int Move(int index, int by) => Math.Clamp(index + by, 0, Items.Count - 1);
-
-    /// <summary>A 16:10 screen is taller, not wider: it keeps the sizes of a 16:9 one.</summary>
-    public static double Scale(double width, double heightScale) => Math.Min(heightScale, width / 1920);
-
-    public static double OpenWidthFor(double textScale) => textScale >= LibraryLayout.LargeText ? OpenWidthLarge : OpenWidth;
 }

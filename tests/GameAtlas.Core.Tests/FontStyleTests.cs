@@ -15,13 +15,13 @@ public class FontStyleTests
         Assert.Equal("Bitcount (default)", FontStyles.Label(FontStyleId.Bitcount));
         Assert.Equal("Atlas", FontStyles.Label(FontStyleId.Atlas));
         Assert.Equal(16, FontStyles.Get(FontStyleId.Famicom).PixelGrid);
-        Assert.Equal(20, FontStyles.Get(FontStyleId.Bitcount).PixelGrid);
+        Assert.False(FontStyles.Get(FontStyleId.Bitcount).IsPixel); // #463: any size
     }
 
     [Theory]
     [InlineData(36, 16, 1.0, 32)]     // Famicom title at 100 %: 2 × 16
     [InlineData(20, 16, 1.5, 21.333333333333332)] // 150 %: 32 physical px = 2 × 16
-    [InlineData(20, 20, 1.0, 20)]     // Bitcount body: one dot per pixel
+    [InlineData(20, 20, 1.0, 20)]     // a grid of 20: one dot per pixel
     [InlineData(16, 20, 1.25, 16)]    // 125 %: 20 physical px
     [InlineData(3, 16, 1.0, 16)]      // never below one screen pixel per font pixel
     [InlineData(36, 0, 1.5, 36)]      // not a pixel font

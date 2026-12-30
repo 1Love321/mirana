@@ -1,5 +1,4 @@
 using Microsoft.UI;
-using Microsoft.UI.Text;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Automation;
 using Microsoft.UI.Xaml.Controls;
@@ -86,17 +85,17 @@ public sealed partial class ChooseDiscView : UserControl
         _chrome.SetCard(null);
         if (_game is not { Other: { } o } game) return;
         var panel = new StackPanel { Spacing = 6, Width = 400 };
-        var header = Words($"{o.Platform} · Opens with {o.ProgramName}".ToUpperInvariant(), 13, Overline, FontWeights.SemiBold);
+        var header = Words($"{o.Platform} · Opens with {o.ProgramName}".ToUpperInvariant(), 13, Overline);
         header.CharacterSpacing = 120;
         header.Margin = new Thickness(14, 0, 14, 0);
         panel.Children.Add(header);
-        var title = Words(game.Title, 24, Text, FontWeights.SemiBold);
+        var title = Words(game.Title, 24, Text);
         title.FontFamily = TypeScale.TitleFont;
         title.TextWrapping = TextWrapping.WrapWholeWords;
         title.Margin = new Thickness(14, 2, 14, 10);
         panel.Children.Add(title);
         for (var i = 0; i < o.Discs.Count; i++) panel.Children.Add(DiscRow(game, i));
-        var note = Words("Disc changes while you play happen inside the program.", 14, Overline, FontWeights.Normal);
+        var note = Words("Disc changes while you play happen inside the program.", 14, Overline);
         note.TextWrapping = TextWrapping.WrapWholeWords;
         note.Margin = new Thickness(14, 10, 14, 0);
         panel.Children.Add(note);
@@ -122,8 +121,8 @@ public sealed partial class ChooseDiscView : UserControl
             Child = new Border { Width = 10, Height = 10, CornerRadius = new CornerRadius(5), Background = new SolidColorBrush(Dark) },
         };
         var words = new StackPanel { VerticalAlignment = VerticalAlignment.Center };
-        words.Children.Add(Words(OtherPlatformsLibrary.DiscLabel(index), 17, Text, FontWeights.SemiBold));
-        words.Children.Add(Words($"{game.Title} ({OtherPlatformsLibrary.DiscLabel(index)})", 13, Text2, FontWeights.Normal));
+        words.Children.Add(Words(OtherPlatformsLibrary.DiscLabel(index), 17, Text));
+        words.Children.Add(Words($"{game.Title} ({OtherPlatformsLibrary.DiscLabel(index)})", 13, Text2));
         var grid = new Grid { ColumnSpacing = 14 };
         grid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
         grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
@@ -133,7 +132,7 @@ public sealed partial class ChooseDiscView : UserControl
         grid.Children.Add(words);
         if (index == _last)
         {
-            var last = Words("Last played", 13, Accent.Line, FontWeights.Medium);
+            var last = Words("Last played", 13, Accent.Line);
             Grid.SetColumn(last, 2);
             grid.Children.Add(last);
         }
@@ -173,13 +172,13 @@ public sealed partial class ChooseDiscView : UserControl
     {
         var row = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 10 };
         row.Children.Add(PadGlyph.Create(glyph)); // #293, #362: the shared glyph
-        row.Children.Add(Words(label, 16, Text2, FontWeights.Medium));
+        row.Children.Add(Words(label, 16, Text2));
         return row;
     }
 
-    private static TextBlock Words(string text, double size, Color color, Windows.UI.Text.FontWeight weight, bool center = false) => new()
+    private static TextBlock Words(string text, double size, Color color, bool center = false) => new()
     {
-        Text = text, FontSize = TypeScale.Scaled(size), FontWeight = weight, FontFamily = TypeScale.UiFont,
+        Text = text, FontSize = TypeScale.Scaled(size), FontFamily = TypeScale.UiFont,
         Foreground = new SolidColorBrush(color), VerticalAlignment = VerticalAlignment.Center,
         HorizontalAlignment = center ? HorizontalAlignment.Center : HorizontalAlignment.Left,
         TextTrimming = TextTrimming.CharacterEllipsis,

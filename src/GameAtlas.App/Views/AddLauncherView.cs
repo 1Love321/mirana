@@ -1,5 +1,4 @@
 using System.Diagnostics;
-using Microsoft.UI.Text;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Automation;
 using Microsoft.UI.Xaml.Controls;
@@ -223,7 +222,6 @@ public sealed partial class AddLauncherView : UserControl, IInputView
             {
                 Text = done ? "✓" : ((int)step + 1).ToString(),
                 FontSize = 12,
-                FontWeight = FontWeights.SemiBold,
                 Foreground = new SolidColorBrush(Microsoft.UI.Colors.White),
                 HorizontalAlignment = HorizontalAlignment.Center,
                 VerticalAlignment = VerticalAlignment.Center,

@@ -1,7 +1,6 @@
 using System.Diagnostics;
 using System.Numerics;
 using Microsoft.UI.Dispatching;
-using Microsoft.UI.Text;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Automation;
 using Microsoft.UI.Xaml.Controls;
@@ -161,11 +160,11 @@ public sealed partial class HomeView
         }
         SessionsBlock.Visibility = Visibility.Visible;
         SessionsBlock.Spacing = Math.Round(6 * _scale);
-        _headline = Line(TypeScale.Scaled(21), FontWeights.SemiBold, ChipText);
+        _headline = Line(TypeScale.Scaled(21), ChipText);
         SessionsBlock.Children.Add(_headline); // #349: no store logo after it
         if (s.Totals is not null)
         {
-            _totals = Line(TypeScale.Scaled(18), FontWeights.Normal, DescriptionColor);
+            _totals = Line(TypeScale.Scaled(18), DescriptionColor);
             SessionsBlock.Children.Add(_totals);
         }
 
@@ -230,7 +229,7 @@ public sealed partial class HomeView
         SessionsBlock.Children.Add(chart);
         _chart = chart;
 
-        _caption = Line(TypeScale.Scaled(15), FontWeights.Normal, CaptionColor);
+        _caption = Line(TypeScale.Scaled(15), CaptionColor);
         _caption.Text = s.Caption;
         SessionsBlock.Children.Add(_caption);
 
@@ -239,13 +238,12 @@ public sealed partial class HomeView
         AutomationProperties.SetName(SessionsBlock, $"Your sessions. {name}. {s.Caption}.");
     }
 
-    private TextBlock Line(double size, Windows.UI.Text.FontWeight weight, Color color)
+    private TextBlock Line(double size, Color color)
     {
         var t = new TextBlock
         {
             FontFamily = TypeScale.UiFont,
             FontSize = size,
-            FontWeight = weight,
             Foreground = new SolidColorBrush(color),
             VerticalAlignment = VerticalAlignment.Center,
             TextTrimming = TextTrimming.CharacterEllipsis,

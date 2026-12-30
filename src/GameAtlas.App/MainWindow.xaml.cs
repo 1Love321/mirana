@@ -259,7 +259,8 @@ public sealed partial class MainWindow : Window
             _ = _services.Settings.SaveAsync(_settings).ContinueWith(t => CrashLog.Write("Saving settings", t.Exception), TaskContinuationOptions.OnlyOnFaulted);
         }
         _services.CurrentSettings = _settings;
-        Controls.TileGrid.Spacing = TileSpacings.Gap(_settings.TileSpacing); // #350: before any grid lays out
+        Controls.TileGrid.Size = _settings.TileSizeFor(DockState.Docked); // #447: before any grid lays out
+        DockState.Changed += () => ApplyTileSize(_settings);
         Step("Home layout", () =>
         {
             Home.SetLayout(_settings.HomeLayout, animate: false); // #331
@@ -856,12 +857,7 @@ public sealed partial class MainWindow : Window
         ApplyLook(next);
         if (profileChanged) _ = RefreshProfileAsync();
         Home.SetStoreIcons(next.StoreIconsOnHome); // #309: at once, no restart
-        if (TileSpacings.Gap(next.TileSpacing) != Controls.TileGrid.Spacing) // #350: every grid at once, the same game focused
-        {
-            Controls.TileGrid.Spacing = TileSpacings.Gap(next.TileSpacing);
-            try { Home.SetSpacing(); Library.SetSpacing(); Apps.SetSpacing(); }
-            catch (Exception ex) { CrashLog.Write("Tile spacing", ex); }
-        }
+        ApplyTileSize(next);
         // #331: at once, cross-faded. #333: a failure here must never stop the change being saved.
         try { Home.SetLayout(next.HomeLayout, animate: true); }
         catch (Exception ex) { CrashLog.Write("Home layout", ex); }
@@ -926,7 +922,7 @@ public sealed partial class MainWindow : Window
         };
         try
         {
-            if (await _dialog.ShowAsync() == ContentDialogResult.Primary)
+            if (await Fitted(_dialog).ShowAsync() == ContentDialogResult.Primary)
                 System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo("shutdown.exe", "/r /t 5")
                 {
                     UseShellExecute = false,

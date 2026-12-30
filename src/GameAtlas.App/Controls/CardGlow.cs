@@ -87,7 +87,7 @@ public sealed class CardGlow
         _lifted = lifted;
         if (_shadow is null) return;
         Size(new Windows.Foundation.Size(_host.ActualWidth, _host.ActualHeight));
-        var shrink = TileGrid.GlowFactor; // #350: shrinks with Tile spacing
+        var shrink = TileGrid.GlowFactor;
         var offset = new Vector3(0, lifted ? 0 : 8 * shrink, 0);
         var blur = (lifted ? (float)TileGrid.Glow : 24f) * shrink;
         var opacity = lifted ? 0.85f : 0.5f;

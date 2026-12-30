@@ -1,5 +1,4 @@
 using System.Numerics;
-using Microsoft.UI.Text;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Automation;
 using Microsoft.UI.Xaml.Controls;
@@ -24,7 +23,7 @@ namespace GameAtlas.App.Views;
 /// </summary>
 public sealed partial class AppsView : UserControl, IInputView, ITextInputView
 {
-    private const int Columns = 6; // #384: 7 until the sidebar; the tiles keep their size
+    private static int Columns => GameAtlas.Core.Navigation.TileSizes.Columns(TileGrid.Size); // #447
     private static readonly Color Panel = Color.FromArgb(255, 0x10, 0x15, 0x1C);
     private static readonly Color FocusFill = Color.FromArgb(255, 0x1B, 0x26, 0x33);
 
@@ -34,7 +33,7 @@ public sealed partial class AppsView : UserControl, IInputView, ITextInputView
     private readonly List<Border> _tiles = [];
     private IReadOnlyList<AppEntry> _apps = [];
     private int _index;
-    private double _cell = TileGrid.Column, _gap = TileGrid.Gap;
+    private double _cell = TileGrid.Column, _gap = 16;
 
     // App options (X): a drawer on the right.
     private readonly Grid _options;
@@ -116,15 +115,15 @@ public sealed partial class AppsView : UserControl, IInputView, ITextInputView
         if (_add.Visibility == Visibility.Visible) RenderAdd();
     }
 
-    /// <summary>#350: Settings › Appearance › Tile spacing changed: the grid lays out again, the same app focused.</summary>
-    public void SetSpacing() => Layout();
+    /// <summary>#447: the tile size changed: the grid lays out again, the same app focused.</summary>
+    public void SetTileSize() => Layout();
 
     private void Layout()
     {
         if (ActualWidth <= 0 || XamlRoot is null) return;
         _grid.Margin = new Thickness(PageLayout.Left, PageLayout.ContentY, PageLayout.Margin, 40);
         var width = Math.Max(400, ActualWidth - PageLayout.Left - PageLayout.Margin);
-        (_cell, _gap) = TileGrid.Fit(width, Columns, XamlRoot.RasterizationScale);
+        (_cell, _gap) = (TileGrid.Fit(width, Columns), TileGrid.Gap);
         Build();
         Select(_index);
     }
@@ -141,7 +140,7 @@ public sealed partial class AppsView : UserControl, IInputView, ITextInputView
         _grid.RowDefinitions.Clear();
         _grid.ColumnDefinitions.Clear();
         _grid.ColumnSpacing = _gap;
-        _grid.RowSpacing = TileGrid.RowGapFor(_gap);
+        _grid.RowSpacing = _gap;
         for (var c = 0; c < Columns; c++) _grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(_cell) });
         _tiles.Clear();
         _cells.Clear();
@@ -235,7 +234,6 @@ public sealed partial class AppsView : UserControl, IInputView, ITextInputView
 
         var name = TypeScale.Text(text, TypeScale.BodyToken);
         name.FontSize = TypeScale.Scaled(19);
-        name.FontWeight = FontWeights.SemiBold;
         name.Foreground = new SolidColorBrush(NameColor);
         name.TextTrimming = TextTrimming.CharacterEllipsis;
         name.TextWrapping = TextWrapping.NoWrap;
@@ -319,7 +317,6 @@ public sealed partial class AppsView : UserControl, IInputView, ITextInputView
             if (cell.Lift.ScaleTransition is { } t) t.Duration = Motion.Allowed ? Motion.Focus : TimeSpan.FromMilliseconds(1);
             cell.Lift.Scale = on && Motion.Allowed ? new Vector3(TileGrid.Focus, TileGrid.Focus, 1) : Vector3.One;
             Canvas.SetZIndex(cell.Root, on ? 1 : 0); // #350: the focused tile draws on top
-            cell.Name.FontWeight = on ? FontWeights.Bold : FontWeights.SemiBold;
             cell.Name.Foreground = new SolidColorBrush(on ? NameFocused : NameColor);
             if (was != on) cell.Glow?.Lift(on);
         }
@@ -483,7 +480,7 @@ public sealed partial class AppsView : UserControl, IInputView, ITextInputView
         yHint.Children.Add(new Border
         {
             Width = 28, Height = 28, CornerRadius = new CornerRadius(14), Background = new SolidColorBrush(Color.FromArgb(255, 0xE8, 0xB9, 0x31)),
-            Child = new TextBlock { Text = "Y", FontWeight = FontWeights.Bold, FontSize = 14, Foreground = new SolidColorBrush(Color.FromArgb(255, 0x11, 0x11, 0x11)), HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center },
+            Child = new TextBlock { Text = "Y", FontSize = 16, Foreground = new SolidColorBrush(Color.FromArgb(255, 0x11, 0x11, 0x11)), HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center },
         });
         var type = TypeScale.Text("Type", TypeScale.SecondaryToken);
         type.Foreground = new SolidColorBrush(TypeScale.SecondaryColor);
@@ -596,7 +593,6 @@ public sealed partial class AppsView : UserControl, IInputView, ITextInputView
         if (app is not null) _ = RowIconAsync(app, icon);
         grid.Children.Add(icon);
         var name = TypeScale.Text(app?.Name ?? "Browse for a program (.exe)…", TypeScale.BodyToken);
-        name.FontWeight = focused ? FontWeights.SemiBold : FontWeights.Medium;
         name.VerticalAlignment = VerticalAlignment.Center;
         name.TextTrimming = TextTrimming.CharacterEllipsis;
         Grid.SetColumn(name, 1);
@@ -715,7 +711,7 @@ public sealed partial class AppsView : UserControl, IInputView, ITextInputView
         for (var i = 0; i < Letters.Length; i++)
         {
             var key = Letters[i];
-            var t = new TextBlock { Text = key == "space" ? "␣" : key == "delete" ? "⌫" : key.ToUpperInvariant(), FontSize = 18, FontWeight = FontWeights.SemiBold, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center };
+            var t = new TextBlock { Text = key == "space" ? "␣" : key == "delete" ? "⌫" : key.ToUpperInvariant(), FontSize = 20, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center };
             var b = new Border { Child = t, CornerRadius = new CornerRadius(8), BorderBrush = new SolidColorBrush(Colors.White) };
             Grid.SetRow(b, i / cols);
             Grid.SetColumn(b, i % cols);

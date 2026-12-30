@@ -222,7 +222,7 @@ public sealed partial class HintsBar : UserControl
         target.Source = null;
         if (ActivityBoard.Picture(game.Art) is not { } picture) return; // the store's logo stays
         target.VerticalAlignment = picture.Crop ? VerticalAlignment.Top : VerticalAlignment.Center;
-        var scale = XamlRoot?.RasterizationScale ?? 1.0;
+        var scale = PageLayout.Raster;
         var image = await ImageLoader.LoadAsync(picture.Source, (int)Math.Ceiling(32 * scale)); // #352: 32 px
         if (key == _artKey) target.Source = image;
     }

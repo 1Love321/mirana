@@ -1,4 +1,3 @@
-using Microsoft.UI.Text;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Automation;
 using Microsoft.UI.Xaml.Controls;
@@ -65,7 +64,7 @@ public sealed partial class AnalyticsView
             var count = f is null ? _progress.Count : _progress.Count(p => p.Status == f);
             var on = i == _chip;
             var label = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8 };
-            var name = Plain(f?.Display() ?? "All", 18, semibold: true);
+            var name = Plain(f?.Display() ?? "All", 18);
             name.Foreground = new SolidColorBrush(on ? Color.FromArgb(255, 0x0B, 0x0E, 0x13) : TypeScale.Primary);
             label.Children.Add(name);
             var n = Plain($"{count}", 18);
@@ -122,11 +121,11 @@ public sealed partial class AnalyticsView
         grid.Children.Add(Cover(GameFor(p.GameId), 52, 76));
 
         var titleStack = new StackPanel { Spacing = 6, VerticalAlignment = VerticalAlignment.Center };
-        var title = Plain(p.Title, 21, semibold: true);
+        var title = Plain(p.Title, 21);
         title.TextTrimming = TextTrimming.CharacterEllipsis;
         title.TextWrapping = TextWrapping.NoWrap;
         titleStack.Children.Add(title);
-        var badgeText = new TextBlock { Text = p.Status.Display(), FontSize = TypeScale.Scaled(14), FontWeight = FontWeights.SemiBold, FontFamily = TypeScale.UiFont, Foreground = new SolidColorBrush(Color.FromArgb(255, 0x0B, 0x0E, 0x13)) };
+        var badgeText = new TextBlock { Text = p.Status.Display(), FontSize = TypeScale.Scaled(14), FontFamily = TypeScale.UiFont, Foreground = new SolidColorBrush(Color.FromArgb(255, 0x0B, 0x0E, 0x13)) };
         titleStack.Children.Add(new Border { Child = badgeText, Padding = new Thickness(8, 2, 8, 3), CornerRadius = new CornerRadius(4), Background = new SolidColorBrush(StatusColor(p.Status)), HorizontalAlignment = HorizontalAlignment.Left });
         Grid.SetColumn(titleStack, 1);
         grid.Children.Add(titleStack);
@@ -254,7 +253,7 @@ public sealed partial class AnalyticsView
             facts.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
             var k = Plain(lines[i].Item1, 18);
             k.Foreground = new SolidColorBrush(TypeScale.SecondaryColor);
-            var v = Plain(lines[i].Item2, 18, semibold: true);
+            var v = Plain(lines[i].Item2, 18);
             v.HorizontalAlignment = HorizontalAlignment.Right;
             if (lines[i].Item3 is { } vc) v.Foreground = new SolidColorBrush(vc);
             Grid.SetRow(k, i);

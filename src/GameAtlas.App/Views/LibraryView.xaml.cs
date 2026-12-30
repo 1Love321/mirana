@@ -1,5 +1,4 @@
 using Microsoft.UI;
-using Microsoft.UI.Text;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Automation;
 using Microsoft.UI.Xaml.Controls;
@@ -45,8 +44,7 @@ public sealed partial class LibraryView : UserControl, IInputView
     private int _chipFocus, _platformFocus;
     private int _index;
     private bool _covered;
-    private LibraryLayout _layout = LibraryLayout.Handheld;
-    private double _scale = 1;
+    private const double _scale = PageLayout.Scale; // #463
 
     public event Action<Game>? LaunchRequested;
     public event Action? BackRequested;
@@ -66,7 +64,7 @@ public sealed partial class LibraryView : UserControl, IInputView
 
     private static bool IsAdd(Game g) => GameAtlas.Core.OtherPlatforms.AddedGames.IsAddTile(g);
 
-    private int Columns => _layout.Columns;
+    private static int Columns => TileSizes.Columns(TileGrid.Size); // #447
 
     private RailItem? Current => _items.Count == 0 ? null : _items[LibraryRail.IndexOf(_items, _filterKey)];
 
@@ -82,7 +80,6 @@ public sealed partial class LibraryView : UserControl, IInputView
         Rail.CreateRequested += () => { if (_zone != Zone.Rail) OpenRail(); Rail.FocusOn(LibraryRailView.Plus); UpdateHints(); Create(); };
         Rail.EditRequested += i => { if (_zone != Zone.Rail) OpenRail(); Rail.FocusOn(i); UpdateHints(); EditFocused(); };
         PageLayout.Changed += PlaceRows;
-        DockState.Changed += PlaceRows;
         Loaded += (_, _) => PlaceRows();
         // Sized after the layout pass, never inside it (#34): changing the grid's item size from SizeChanged can
         // start a layout cycle, which WinUI ends with a fail-fast.
@@ -406,17 +403,14 @@ public sealed partial class LibraryView : UserControl, IInputView
     {
         var width = Scroller.ActualWidth;
         if (width <= 0) return;
-        _layout = DockState.Docked ? LibraryLayout.Docked : LibraryLayout.Handheld;
-        // A 16:10 screen is taller, not wider: the same sizes as 16:9, with more rows.
-        _scale = Math.Min(PageLayout.Scale, width / 1920);
         double K(double px) => Math.Round(px * _scale);
-        var left = K(_layout.Left);
-        var right = K(_layout.Margin);
+        var left = PageLayout.Left;
+        var right = PageLayout.Margin;
         ChipRow.Margin = new Thickness(left - 7, PageLayout.PillsY - 7, right, 0); // 7: the chips' focus ring
         HeadingRow.Margin = new Thickness(left, K(17), right, 0);
         HeadingName.MaxWidth = Math.Max(120, width - left - right - K(560));
         PlatformScroller.Margin = new Thickness(left - 7, K(9), right, 0);
-        Rail.Margin = new Thickness(K(_layout.RailLeft), PageLayout.PillsY, 0, K(8));
+        Rail.Margin = new Thickness(PageLayout.SidebarLeft, PageLayout.PillsY, 0, K(8));
         Repeater.Margin = new Thickness(left, PageLayout.Gap, 0, 32);
         Rail.SetItems(_items, _filterKey, _scale);
         SizeTiles(width);
@@ -602,7 +596,7 @@ public sealed partial class LibraryView : UserControl, IInputView
             var ink = i == selected ? Color.FromArgb(255, 0x0B, 0x0F, 0x14) : Color.FromArgb(255, 0xE3, 0xE8, 0xEE);
             var words = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 10, VerticalAlignment = VerticalAlignment.Center };
             var font = TypeScale.Scaled(size);
-            words.Children.Add(new TextBlock { Text = label, FontFamily = TypeScale.UiFont, FontSize = font, FontWeight = FontWeights.SemiBold, Foreground = new SolidColorBrush(ink) });
+            words.Children.Add(new TextBlock { Text = label, FontFamily = TypeScale.UiFont, FontSize = font, Foreground = new SolidColorBrush(ink) });
             words.Children.Add(new TextBlock { Text = $"{count:N0}", FontFamily = TypeScale.UiFont, FontSize = font, Opacity = 0.65, Foreground = new SolidColorBrush(ink) });
             var pill = new Border
             {
@@ -710,37 +704,30 @@ public sealed partial class LibraryView : UserControl, IInputView
 
     private double _tileSize;
 
-    /// <summary>Focused tiles grow by the grid rule's 1.04 (#61); #350: less when Tile spacing is Tight.</summary>
+    /// <summary>Focused tiles grow by the grid rule's 1.04 (#61).</summary>
     private static float GridFocusScale => TileGrid.Focus;
 
-    /// <summary>
-    /// #350: Settings › Appearance › Tile spacing changed: the grid takes the new gaps and tile size at once. The
-    /// focused game stays focused and is kept in view.
-    /// </summary>
-    public void SetSpacing()
+    /// <summary>#447: the tile size changed: the grid takes the new columns at once. The focused game stays focused and is kept in view.</summary>
+    public void SetTileSize()
     {
-        for (var i = 0; i < _shown.Count; i++)
-            if (CellAt(i) is { } cell) cell.Tile.FocusScale = GridFocusScale;
         _tileSize = 0; // size again even if the tile width rounds the same
         PlaceRows();
         if (_shown.Count > 0) ScrollToRow(_index / Columns, animate: false);
     }
 
     /// <summary>
-    /// #371: six columns of 238 × 357 with 40 px gaps at 1080p (five of 280 × 420 on a TV or monitor), scaled with the
-    /// window; closer tiles are bigger ones (#350). Only applied when it changes, and set on the tiles themselves, so the
+    /// #447: the tile size's columns across the page. Only applied when it changes, and set on the tiles themselves, so the
     /// grid never measures them bigger than this (#34).
     /// </summary>
     private void SizeTiles(double width)
     {
         // The grid runs to the window's edge, so rounding can't drop a column; the sizes keep it off the right margin.
-        var (size, gap) = _layout.Grid(width, _scale, TileGrid.Spacing, XamlRoot?.RasterizationScale ?? 1);
+        var (size, gap) = (TileGrid.Fit(width - PageLayout.Left - PageLayout.Margin, Columns), TileGrid.Gap);
         if (Math.Abs(size - _tileSize) < 0.5 && GridLayout.MinColumnSpacing == gap && GridLayout.MaximumRowsOrColumns == Columns) return;
         _tileSize = size;
         GridLayout.MaximumRowsOrColumns = Columns;
         GridLayout.MinColumnSpacing = gap;
-        // The title's line is part of the row, so the space under it is a little less than between bare posters.
-        GridLayout.MinRowSpacing = Math.Max(10, TileGrid.RowGapFor(gap) - Math.Round(16 * _scale));
+        GridLayout.MinRowSpacing = gap;
         GridLayout.MinItemWidth = size;
         GridLayout.MinItemHeight = TileGrid.PosterHeight(size) + LibraryCell.CaptionHeight;
         for (var i = 0; i < _shown.Count; i++)
@@ -750,6 +737,6 @@ public sealed partial class LibraryView : UserControl, IInputView
     private void SizeTile(LibraryCell cell)
     {
         cell.SetSize(_tileSize, TileGrid.PosterHeight(_tileSize));
-        cell.Tile.SetDecodeWidth((int)Math.Round(_tileSize * GridFocusScale * (XamlRoot?.RasterizationScale ?? 1)));
+        cell.Tile.SetDecodeWidth((int)Math.Round(_tileSize * GridFocusScale * PageLayout.Raster));
     }
 }

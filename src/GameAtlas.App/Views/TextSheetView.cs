@@ -1,5 +1,4 @@
 using Microsoft.UI;
-using Microsoft.UI.Text;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Media;
@@ -46,15 +45,15 @@ public sealed partial class TextSheetView : UserControl
         Render(title, []);
         _copy = text;
         var body = (StackPanel)_scroller!.Content;
-        body.Children.Add(Words(note, 16, Overline, FontWeights.Normal));
+        body.Children.Add(Words(note, 16, Overline));
         // In parts, so no single text block gets extremely tall.
         foreach (var part in text.Split('\n').Chunk(40))
         {
-            var block = Words(string.Join('\n', part), 14, Text2, FontWeights.Normal);
+            var block = Words(string.Join('\n', part), 14, Text2);
             block.TextWrapping = TextWrapping.Wrap; // long paths and stack traces break anywhere
             body.Children.Add(block);
         }
-        _copyLabel = Words("Copy", 16, Text, FontWeights.SemiBold);
+        _copyLabel = Words("Copy", 16, Text);
         var row = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 10 };
         row.Children.Add(PadGlyph.Create("A"));
         row.Children.Add(_copyLabel);
@@ -112,10 +111,10 @@ public sealed partial class TextSheetView : UserControl
         _gameFor = gameId;
         _copy = null;
         _chrome.Show();
-        _gameText = Words("", 30, Text, FontWeights.Normal);
+        _gameText = Words("", 30, Text);
         _gameText.LineHeight = TypeScale.Scaled(40);
-        _gameFacts = Words("", 22, Text2, FontWeights.Normal);
-        _gameCredit = Words("", 22, Overline, FontWeights.Normal);
+        _gameFacts = Words("", 22, Text2);
+        _gameCredit = Words("", 22, Overline);
         var body = new StackPanel { Spacing = 18, Padding = new Thickness(0, 0, 18, 0) };
         body.Children.Add(_gameText);
         body.Children.Add(_gameFacts);
@@ -129,12 +128,12 @@ public sealed partial class TextSheetView : UserControl
             Content = body, MaxHeight = TypeScale.Scaled(40 * 8 + 110), VerticalScrollBarVisibility = ScrollBarVisibility.Auto,
             HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled, IsTabStop = false,
         };
-        var heading = Words(title, 30, Text, FontWeights.SemiBold);
+        var heading = Words(title, 30, Text);
         heading.FontFamily = TypeScale.TitleFont;
         heading.Margin = new Thickness(0, 0, 0, 16);
         var hints = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 24, Margin = new Thickness(0, 18, 0, 0) };
         hints.Children.Add(Hint("B", RedB, "Back"));
-        hints.Children.Add(Words("Right stick scrolls", 16, Overline, FontWeights.Normal));
+        hints.Children.Add(Words("Right stick scrolls", 16, Overline));
         var panel = new StackPanel { Width = 960 };
         panel.Children.Add(heading);
         panel.Children.Add(_scroller);
@@ -210,21 +209,21 @@ public sealed partial class TextSheetView : UserControl
         var body = new StackPanel { Spacing = 14, Padding = new Thickness(0, 0, 18, 0) };
         foreach (var section in sections)
         {
-            if (!string.IsNullOrEmpty(section.Heading)) body.Children.Add(Words(section.Heading, 18, Text, FontWeights.SemiBold));
-            body.Children.Add(Words(string.IsNullOrEmpty(section.Heading) ? "• " + section.Body : section.Body, 16, Text2, FontWeights.Normal));
+            if (!string.IsNullOrEmpty(section.Heading)) body.Children.Add(Words(section.Heading, 18, Text));
+            body.Children.Add(Words(string.IsNullOrEmpty(section.Heading) ? "• " + section.Body : section.Body, 16, Text2));
         }
         _scroller = new ScrollViewer
         {
             Content = body, MaxHeight = 520, VerticalScrollBarVisibility = ScrollBarVisibility.Auto,
             HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled, IsTabStop = false,
         };
-        var heading = Words(title, 26, Text, FontWeights.SemiBold);
+        var heading = Words(title, 26, Text);
         heading.FontFamily = TypeScale.TitleFont;
         heading.Margin = new Thickness(0, 0, 0, 14);
         var hints = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 24, Margin = new Thickness(0, 16, 0, 0) };
         _hintRow = hints;
         hints.Children.Add(Hint("B", RedB, "Close"));
-        var scroll = Words("Up and down scroll", 14, Overline, FontWeights.Normal);
+        var scroll = Words("Up and down scroll", 14, Overline);
         hints.Children.Add(scroll);
         var panel = new StackPanel { Width = 680 };
         panel.Children.Add(heading);
@@ -242,13 +241,13 @@ public sealed partial class TextSheetView : UserControl
     {
         var row = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 10 };
         row.Children.Add(PadGlyph.Create(glyph)); // #293, #362: the shared glyph
-        row.Children.Add(Words(label, 16, Text2, FontWeights.Medium));
+        row.Children.Add(Words(label, 16, Text2));
         return row;
     }
 
-    private static TextBlock Words(string text, double size, Color color, Windows.UI.Text.FontWeight weight) => new()
+    private static TextBlock Words(string text, double size, Color color) => new()
     {
-        Text = text, FontSize = TypeScale.Scaled(size), FontWeight = weight, FontFamily = TypeScale.UiFont,
+        Text = text, FontSize = TypeScale.Scaled(size), FontFamily = TypeScale.UiFont,
         Foreground = new SolidColorBrush(color), TextWrapping = TextWrapping.WrapWholeWords, VerticalAlignment = VerticalAlignment.Center,
     };
 

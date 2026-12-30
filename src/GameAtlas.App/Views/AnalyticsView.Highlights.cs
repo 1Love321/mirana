@@ -1,4 +1,3 @@
-using Microsoft.UI.Text;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Automation;
 using Microsoft.UI.Xaml.Controls;
@@ -111,7 +110,6 @@ public sealed partial class AnalyticsView
         head.Children.Add(CardTitle("You might like", 26));
         var sub = Muted("Based on games you've played 2 h+ and beaten", 16);
         sub.Foreground = new SolidColorBrush(Note);
-        sub.FontWeight = FontWeights.Medium;
         sub.HorizontalAlignment = HorizontalAlignment.Right;
         sub.VerticalAlignment = VerticalAlignment.Bottom;
         sub.Margin = new Thickness(0, 0, 0, 3);
@@ -128,7 +126,7 @@ public sealed partial class AnalyticsView
                 empty.Children.Add(Plain(problem, 22));
             else
             {
-                empty.Children.Add(Plain("Tell us what you like", 26, semibold: true));
+                empty.Children.Add(Plain("Tell us what you like", 26));
                 var need = Math.Max(1, Recommender.MinQualifying - Shelves.Qualifying);
                 empty.Children.Add(Muted($"Suggestions start from games you've played for 2 hours or beaten. Pin {need} more " +
                     $"{(need == 1 ? "favourite" : "favourites")} in the Library (Game options › Favourite), or keep playing, and they'll show up here.", 19));
@@ -211,7 +209,7 @@ public sealed partial class AnalyticsView
             });
         }
 
-        var caption = OneLine(s.Reason, 16, FontWeights.Medium, focused ? Bright : Caption);
+        var caption = OneLine(s.Reason, 16, focused ? Bright : Caption);
         caption.Margin = new Thickness(0, Px(14), 0, 0);
         caption.HorizontalAlignment = HorizontalAlignment.Left;
         var cell = new StackPanel { VerticalAlignment = VerticalAlignment.Top };
@@ -222,10 +220,9 @@ public sealed partial class AnalyticsView
     }
 
     /// <summary>One line of text, trimmed with "…" (#153: no caption wraps).</summary>
-    internal static TextBlock OneLine(string text, double size, Windows.UI.Text.FontWeight weight, Color color)
+    internal static TextBlock OneLine(string text, double size, Color color)
     {
         var t = Plain(text, size);
-        t.FontWeight = weight;
         t.Foreground = new SolidColorBrush(color);
         t.TextWrapping = TextWrapping.NoWrap;
         t.TextTrimming = TextTrimming.CharacterEllipsis;
@@ -296,10 +293,10 @@ public sealed partial class AnalyticsView
             _ = LoadPoster(soonArt, u.Game, 192);
             row.Children.Add(art);
             var text = new StackPanel { Spacing = 3, VerticalAlignment = VerticalAlignment.Center };
-            text.Children.Add(OneLine(u.Game.Title, 19, FontWeights.Bold, Bright));
+            text.Children.Add(OneLine(u.Game.Title, 19, Bright));
             var reminded = reminders.Any(r => r.Id == u.Game.Id);
-            text.Children.Add(OneLine(reminded ? $"{u.When} · reminder on" : u.When, 16, FontWeights.SemiBold, DateGold));
-            text.Children.Add(OneLine(u.Reason, 15, FontWeights.Medium, Caption));
+            text.Children.Add(OneLine(reminded ? $"{u.When} · reminder on" : u.When, 16, DateGold));
+            text.Children.Add(OneLine(u.Reason, 15, Caption));
             Grid.SetColumn(text, 1);
             row.Children.Add(text);
             // The ring sits outside the row (negative margin), so focusing a row never moves the others.
@@ -317,7 +314,7 @@ public sealed partial class AnalyticsView
         {
             // #362: the button's name in the set in use ("Square: Remind me…"); Xbox keeps its circled X.
             var foot = OneLine(!ControllerGlyphs.Keyboard && ControllerGlyphs.Kind == GameAtlas.Core.Input.PadFamily.Xbox
-                ? "Ⓧ Remind me on release" : $"{ControllerGlyphs.Label("X")}: Remind me on release", 16, FontWeights.Medium, Note);
+                ? "Ⓧ Remind me on release" : $"{ControllerGlyphs.Label("X")}: Remind me on release", 16, Note);
             foot.VerticalAlignment = VerticalAlignment.Bottom;
             Grid.SetRow(foot, 1);
             body.Children.Add(foot);
@@ -342,7 +339,6 @@ public sealed partial class AnalyticsView
         band.Children.Add(value);
         body.Children.Add(band);
         var line = Plain(sentence, 16);
-        line.FontWeight = FontWeights.Medium;
         line.Foreground = new SolidColorBrush(sentenceColor ?? Caption);
         line.LineHeight = Math.Round(line.FontSize * 1.45);
         line.MaxLines = 3;
@@ -370,10 +366,10 @@ public sealed partial class AnalyticsView
         {
             var (game, hours) = top[i];
             var line = new Grid();
-            var name = OneLine(game.Title, 16, FontWeights.Medium, Color.FromArgb(255, 0xE3, 0xE8, 0xEE));
+            var name = OneLine(game.Title, 16, Color.FromArgb(255, 0xE3, 0xE8, 0xEE));
             name.Margin = new Thickness(0, 0, 56, 0);
             line.Children.Add(name);
-            var h = OneLine(Hours(hours), 16, FontWeights.Medium, Caption);
+            var h = OneLine(Hours(hours), 16, Caption);
             h.HorizontalAlignment = HorizontalAlignment.Right;
             line.Children.Add(h);
             list.Children.Add(line);
@@ -411,10 +407,10 @@ public sealed partial class AnalyticsView
         art.BorderThickness = new Thickness(2);
         row.Children.Add(art);
         var info = new StackPanel { Spacing = 2, VerticalAlignment = VerticalAlignment.Center };
-        info.Children.Add(OneLine(latest.Achievement.Name, 20, FontWeights.Bold, Bright));
+        info.Children.Add(OneLine(latest.Achievement.Name, 20, Bright));
         var p = latest.Progress;
         info.Children.Add(OneLine(p.EndingsTotal > 0 && p.EndingsFound > 0 ? $"{latest.Game.Title} · ending {p.EndingsFound} of {p.EndingsTotal}" : latest.Game.Title,
-            15, FontWeights.Medium, Caption));
+            15, Caption));
         Grid.SetColumn(info, 1);
         row.Children.Add(info);
         string sentence;
@@ -442,7 +438,6 @@ public sealed partial class AnalyticsView
     {
         var t = TypeScale.Text(text, TypeScale.SectionToken);
         t.FontSize = TypeScale.Scaled(size);
-        t.FontWeight = FontWeights.Bold;
         t.TextWrapping = TextWrapping.NoWrap;
         t.TextTrimming = TextTrimming.CharacterEllipsis;
         return t;
@@ -592,7 +587,7 @@ public sealed partial class AnalyticsView
         _why.Background = new SolidColorBrush(Color.FromArgb(0xC0, 0x05, 0x07, 0x0B));
         var sp = new StackPanel { Spacing = 16 };
         sp.Children.Add(CardTitle("Why this?", 30));
-        sp.Children.Add(Plain(s.Game.Title, 24, semibold: true));
+        sp.Children.Add(Plain(s.Game.Title, 24));
         sp.Children.Add(Plain(s.Reason, 20));
         if (s.Because.Count > 0) sp.Children.Add(Muted($"Games of yours it's like: {string.Join(", ", s.Because)}", 18));
         if (s.Shared.Count > 0) sp.Children.Add(Muted($"What they share: {string.Join(", ", s.Shared)}", 18));

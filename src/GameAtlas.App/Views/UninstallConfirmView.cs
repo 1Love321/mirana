@@ -1,5 +1,4 @@
 using Microsoft.UI;
-using Microsoft.UI.Text;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Automation;
 using Microsoft.UI.Xaml.Controls;
@@ -125,15 +124,15 @@ public sealed partial class UninstallConfirmView : UserControl
         var panel = new StackPanel { Spacing = 18 };
         var head = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 16 };
         head.Children.Add(StoreIcons.Logo(m.Store, 40));
-        var title = Words(m.Title, 30, Text, FontWeights.SemiBold);
+        var title = Words(m.Title, 30, Text);
         title.FontFamily = TypeScale.TitleFont;
         title.TextWrapping = TextWrapping.WrapWholeWords;
         title.MaxWidth = 520;
         head.Children.Add(title);
         AutomationProperties.SetName(head, $"{m.Title} ({m.Store.Display()})");
         panel.Children.Add(head);
-        if (m.FreesLine is { } frees) panel.Children.Add(Words(frees, 22, Text, FontWeights.Medium));
-        var body = Words(m.Body, 20, Text2, FontWeights.Normal);
+        if (m.FreesLine is { } frees) panel.Children.Add(Words(frees, 22, Text));
+        var body = Words(m.Body, 20, Text2);
         body.TextWrapping = TextWrapping.WrapWholeWords;
         panel.Children.Add(body);
 
@@ -164,7 +163,7 @@ public sealed partial class UninstallConfirmView : UserControl
             fill.Width = Math.Max(0, grid.ActualWidth * p);
             grid.Children.Add(fill);
         }
-        var label = Words(b.Label, 21, Colors.White, FontWeights.SemiBold, center: true);
+        var label = Words(b.Label, 21, Colors.White, center: true);
         label.Margin = new Thickness(28, 0, 28, 0);
         grid.Children.Add(label);
         var frame = new Border
@@ -201,13 +200,13 @@ public sealed partial class UninstallConfirmView : UserControl
     {
         var row = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 10 };
         row.Children.Add(PadGlyph.Create(glyph)); // #293, #362: the shared glyph
-        row.Children.Add(Words(label, 18, Text2, FontWeights.Medium));
+        row.Children.Add(Words(label, 18, Text2));
         return row;
     }
 
-    private static TextBlock Words(string text, double size, Color color, Windows.UI.Text.FontWeight weight, bool center = false) => new()
+    private static TextBlock Words(string text, double size, Color color, bool center = false) => new()
     {
-        Text = text, FontSize = TypeScale.Scaled(size), FontWeight = weight, FontFamily = TypeScale.UiFont,
+        Text = text, FontSize = TypeScale.Scaled(size), FontFamily = TypeScale.UiFont,
         Foreground = new SolidColorBrush(color), VerticalAlignment = VerticalAlignment.Center,
         HorizontalAlignment = center ? HorizontalAlignment.Center : HorizontalAlignment.Left,
     };

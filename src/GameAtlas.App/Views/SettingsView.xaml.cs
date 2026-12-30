@@ -1,10 +1,10 @@
-using Microsoft.UI.Text;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Media;
 using GameAtlas.App.Controls;
 using GameAtlas.App.Services;
 using GameAtlas.Core.Models;
+using GameAtlas.Core.Navigation;
 using GameAtlas.Core.Updates;
 using GameAtlas.Core.ForYou;
 using GameAtlas.Core.Art;
@@ -471,7 +471,6 @@ public sealed partial class SettingsView : UserControl, IInputView
             ((FontIcon)box.Child).Foreground = new SolidColorBrush(on ? Accent.Line : TypeScale.SecondaryColor);
             var label = (TextBlock)row.Children[1];
             label.Foreground = new SolidColorBrush(on ? TypeScale.Primary : TypeScale.SecondaryColor);
-            label.FontWeight = on ? FontWeights.SemiBold : FontWeights.Medium;
             row.Children[2].Visibility = Categories[i].Name == "Updates" && _updates?.NeedsAttention == true ? Visibility.Visible : Visibility.Collapsed;
         }
         // #236: the chosen category is always on screen, whatever the text size.
@@ -728,17 +727,18 @@ public sealed partial class SettingsView : UserControl, IInputView
             Activate = () => Change(s with { StoreIconsOnHome = !s.StoreIconsOnHome }),
             Adjust = _ => Change(s with { StoreIconsOnHome = !s.StoreIconsOnHome }),
         };
-        // #350: the gap between tiles in every grid; ◀ ▶ changes it and the grids change at once.
-        var spacing = s.TileSpacing;
-        yield return new OptionRow("tileSpacing", "Tile spacing")
+        // #447: how many tiles fit in a row, on the device's own screen and on a TV or monitor. Each can be set at any time.
+        OptionRow Tiles(string id, string name, string where, TileSize size, Func<TileSize, GameAtlasSettings> with) => new(id, name)
         {
             Section = "Home screen",
-            Detail = $"{GameAtlas.Core.Navigation.TileSpacings.Gap(spacing):0} px between tiles on Home, in the Library and in Apps. Closer tiles are bigger.",
-            Choices = GameAtlas.Core.Navigation.TileSpacings.Names,
-            ChoiceIndex = (int)spacing,
-            Adjust = d => { var next = GameAtlas.Core.Navigation.TileSpacings.Step(spacing, d); if (next != spacing) Change(s with { TileSpacing = next }); },
-            Activate = () => Change(s with { TileSpacing = (GameAtlas.Core.Navigation.TileSpacing)(((int)spacing + 1) % GameAtlas.Core.Navigation.TileSpacings.Names.Length) }),
+            Detail = $"{where}: {TileSizes.Columns(size)} covers in a row in the Library.",
+            Choices = TileSizes.Names,
+            ChoiceIndex = (int)size,
+            Adjust = d => { var next = TileSizes.Step(size, d); if (next != size) Change(with(next)); },
+            Activate = () => Change(with((TileSize)(((int)size + 1) % TileSizes.Names.Length))),
         };
+        yield return Tiles("tileSize", "Tile size", "On this device's own screen", s.TileSize, size => s with { TileSize = size });
+        yield return Tiles("tileSizeExternal", "Tile size on an external display", "On a TV or monitor plugged into a handheld", s.ExternalTileSize, size => s with { ExternalTileSize = size });
         // #334: the info ticker in Home's bottom-left: a main switch and one per card. Activity and problems always show.
         GameAtlasSettings WithTicker(Action<GameAtlas.Core.HomeInfo.TickerSettings> change) { var t = s.Ticker.Copy(); change(t); return s with { Ticker = t }; }
         yield return new OptionRow("ticker", "Info ticker")

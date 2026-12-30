@@ -3,7 +3,6 @@ using GameAtlas.App.Services;
 using GameAtlas.Core.InGame;
 using GameAtlas.Core.Models;
 using Microsoft.UI;
-using Microsoft.UI.Text;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Automation;
 using Microsoft.UI.Xaml.Controls;
@@ -422,7 +421,7 @@ public sealed partial class PauseView : UserControl
 
     private TextBlock Words(string text, double size, Color color) => new()
     {
-        Text = text, FontSize = TypeScale.Scaled(size * _k), FontWeight = FontWeights.Normal, FontFamily = TypeScale.UiFont, Foreground = new SolidColorBrush(color),
+        Text = text, FontSize = TypeScale.Scaled(size * _k), FontFamily = TypeScale.UiFont, Foreground = new SolidColorBrush(color),
         VerticalAlignment = VerticalAlignment.Center, TextWrapping = TextWrapping.WrapWholeWords,
     };
 

@@ -6,7 +6,7 @@
     RequestedTheme="Dark">
     <Application.Resources>
         <ResourceDictionary>
-            <!-- XamlControlsResources is added in App.xaml.cs. Keep this file to colours, brushes and fonts. -->
+            <!-- XamlControlsResources is added in App.xaml.cs. Keep this file to colours, brushes, fonts and sizes. -->
             <Color x:Key="GameAtlasBg">#FF101218</Color>
             <Color x:Key="GameAtlasSurface">#FF181B23</Color>
             <Color x:Key="GameAtlasPanel">#FF1F232D</Color>
@@ -22,6 +22,8 @@
             <SolidColorBrush x:Key="AccentLineBrush" Color="{StaticResource AccentLine}" />
             <SolidColorBrush x:Key="MutedBrush" Color="{StaticResource GameAtlasMuted}" />
             <SolidColorBrush x:Key="HairlineBrush" Color="#1FFFFFFF" />
+            <!-- #463: Windows' own controls (buttons, text boxes, dialogs) draw their text at the smallest size, not at 14. -->
+            <x:Double x:Key="ControlContentThemeFontSize">19</x:Double>
             <!-- Type (#17): Inter for the UI, bundled; Segoe UI Variable if it can't load. Display text uses Outfit (TypeScale). -->
             <FontFamily x:Key="ContentControlThemeFontFamily">ms-appx:///Assets/Fonts/Inter.ttf#Inter, Segoe UI Variable Text, Segoe UI</FontFamily>
         </ResourceDictionary>

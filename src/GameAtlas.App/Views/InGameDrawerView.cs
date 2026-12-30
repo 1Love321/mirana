@@ -3,7 +3,6 @@ using GameAtlas.App.Services;
 using GameAtlas.Core.InGame;
 using GameAtlas.Core.Models;
 using Microsoft.UI;
-using Microsoft.UI.Text;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Automation;
 using Microsoft.UI.Xaml.Controls;
@@ -152,16 +151,16 @@ public sealed partial class InGameDrawerView : UserControl
     private void RenderGame()
     {
         var card = new StackPanel { Spacing = 0 };
-        var over = Words("THIS SESSION", 16, Muted, FontWeights.SemiBold);
+        var over = Words("THIS SESSION", 16, Muted);
         over.CharacterSpacing = 80;
         card.Children.Add(over);
-        _clock = Words("", 1, TypeScale.Primary, FontWeights.SemiBold);
+        _clock = Words("", 1, TypeScale.Primary);
         _clock.FontFamily = TypeScale.DisplayFont;
         _clock.FontSize = K(96);
         TypeScale.Tabular(_clock);
         ShowClock();
         card.Children.Add(_clock);
-        card.Children.Add(Words(SessionClock.Started(_started), 18, Text2, FontWeights.Medium));
+        card.Children.Add(Words(SessionClock.Started(_started), 18, Text2));
         _body.Children.Add(new Border { Child = card, Background = new SolidColorBrush(CardFill), CornerRadius = new CornerRadius(16), Padding = new Thickness(K(24), K(14), K(24), K(16)), Margin = new Thickness(0, 0, 0, K(14)) });
         _body.Children.Add(ChoiceRow(Resume, "\uE768", "Resume game", null, TypeScale.Primary));
         _body.Children.Add(ChoiceRow(Minimise, "\uE921", "Minimise game", "Keeps running. Opens Game Atlas.", TypeScale.Primary));
@@ -182,8 +181,8 @@ public sealed partial class InGameDrawerView : UserControl
         row.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
         row.Children.Add(new FontIcon { Glyph = glyph, FontSize = K(26), Foreground = new SolidColorBrush(color), VerticalAlignment = VerticalAlignment.Center });
         var words = new StackPanel { VerticalAlignment = VerticalAlignment.Center };
-        words.Children.Add(Words(label, 22, color, FontWeights.SemiBold));
-        if (detail is not null) words.Children.Add(Words(detail, 16, Text2, FontWeights.Normal));
+        words.Children.Add(Words(label, 22, color));
+        if (detail is not null) words.Children.Add(Words(detail, 16, Text2));
         Grid.SetColumn(words, 1);
         row.Children.Add(words);
         if (key == Quit) row.Children.Add(HoldBar(110));
@@ -245,13 +244,13 @@ public sealed partial class InGameDrawerView : UserControl
     {
         var row = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8 };
         row.Children.Add(PadGlyph.Create(button));
-        row.Children.Add(Words(label, 17, Text2, FontWeights.Medium));
+        row.Children.Add(Words(label, 17, Text2));
         return row;
     }
 
-    private TextBlock Words(string text, double size, Color color, Windows.UI.Text.FontWeight weight) => new()
+    private TextBlock Words(string text, double size, Color color) => new()
     {
-        Text = text, FontSize = TypeScale.Scaled(size * Math.Max(0.8, _k)), FontWeight = weight, FontFamily = TypeScale.UiFont, Foreground = new SolidColorBrush(color),
+        Text = text, FontSize = TypeScale.Scaled(size * Math.Max(0.8, _k)), FontFamily = TypeScale.UiFont, Foreground = new SolidColorBrush(color),
         VerticalAlignment = VerticalAlignment.Center, TextWrapping = TextWrapping.WrapWholeWords,
     };
 

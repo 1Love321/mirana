@@ -43,10 +43,10 @@ public static class FontStyles
     /// <summary>In the order Settings lists them: the default (Bitcount, #233) first.</summary>
     public static IReadOnlyList<FontStyleInfo> All { get; } =
     [
-        // Bitcount's dots are 50 of 1000 units apart: 20 to the em, so 20 px body text is one dot per pixel. The file is
-        // the variable font fixed at weight 500, for reading at arm's length.
-        new(FontStyleId.Bitcount, "Bitcount", "BitcountPropSingle.ttf", "Bitcount Prop Single", "BitcountPropSingle.ttf", "Bitcount Prop Single", 20, true,
-            "Bitcount Prop Single for everything. Dot-matrix display; text at 20 px."),
+        // The file is the variable font fixed at weight 500, for reading at arm's length. #463: drawn at any size; on its own
+        // grid (20 to the em) 25 px text would become 20.
+        new(FontStyleId.Bitcount, "Bitcount", "BitcountPropSingle.ttf", "Bitcount Prop Single", "BitcountPropSingle.ttf", "Bitcount Prop Single", 0, true,
+            "Bitcount Prop Single for everything. Dot-matrix display."),
         new(FontStyleId.Atlas, "Atlas", "Outfit.ttf", "Outfit", "Inter.ttf", "Inter", 0, false,
             "Outfit + Inter. Clean at every size."),
         // DotGothic16 is drawn on a 16 × 16 grid (62.5 of 1000 units).

@@ -26,8 +26,8 @@ namespace GameAtlas.App.Views;
 /// </summary>
 public sealed partial class HomeView
 {
-    /// <summary>#347: 7 for posters; for square tiles, chosen from the screen's size each time the wall is laid out.</summary>
-    private int WallColumns = GameAtlas.Core.Navigation.WallGrid.PosterColumns;
+    /// <summary>#447: from the tile size, each time the wall is laid out.</summary>
+    private int WallColumns = 6;
 
     private HomeLayout _layout = HomeLayout.TopShelf;
     private HomeLayout _layoutTarget = HomeLayout.TopShelf;
@@ -36,7 +36,7 @@ public sealed partial class HomeView
     private int _wallIndex;
     private bool _wallDirty = true;
     private bool _wallSizeHooked;
-    private double _wallTile = 224, _wallGap = 40, _wallRowGap = 48, _wallPad = 16;
+    private double _wallTile = 224, _wallGap = 16, _wallPad = 16;
     /// <summary>#360: Stage Left's scroller reaches up to the top bar; the grid starts this far down inside it.</summary>
     private double _wallTop;
 
@@ -45,9 +45,6 @@ public sealed partial class HomeView
 
     /// <summary>#348: Stage Left, the grid on the right 2/3 and the details on the left 1/3.</summary>
     private bool IsStage => _layout == HomeLayout.StageLeft;
-
-    /// <summary>#348: where Stage Left's grid starts: the left 1/3 of the screen (at least 600 px) holds the details.</summary>
-    private static double StageSplit(double vw) => GameAtlas.Core.Navigation.WallGrid.StageSplit(vw, PageLayout.Left);
 
     /// <summary>Switch layout, keeping the focused game. <paramref name="animate"/>: cross-fade unless Reduce motion.</summary>
     public void SetLayout(HomeLayout layout, bool animate)
@@ -205,7 +202,7 @@ public sealed partial class HomeView
         foreach (var g in _wall) AddWallTile(g);
         var i = before is null ? -1 : _wall.ToList().FindIndex(g => g.Id == before);
         _wallIndex = Math.Clamp(i < 0 ? _wallIndex : i, 0, Math.Max(0, _wallTiles.Count - 1));
-        if (XamlRoot is not null) LayoutWall(XamlRoot.Size.Width);
+        if (XamlRoot is not null) LayoutWall(PageLayout.Board.Width);
     }
 
     private void AddWallTile(Game game)
@@ -244,26 +241,19 @@ public sealed partial class HomeView
 
     private double WallTileHeight => TileGrid.PosterHeight(_wallTile);
 
-    /// <summary>2:3 columns filling the page's width at the 224 : 40 rule, rows 48 apart, room for the focus glow.</summary>
+    /// <summary>#447: 2:3 columns filling the page, 24 design px apart both ways, with room for the focus glow.</summary>
     private void LayoutWall(double vw)
     {
-        var raster = XamlRoot?.RasterizationScale ?? 1;
+        var raster = PageLayout.Raster;
         _wallPad = TileGrid.Pad(_scale) + Math.Round(TileGrid.Glow * _scale);
-        // #348 Stage Left: the grid fills the right 2/3, from just past the split (room for the focus glow) to the page margin.
-        var split = IsStage ? StageSplit(vw) : 0;
+        // #415 Stage Left: the first tile is 56 design px from the details; the scroller starts a glow's room before it.
+        var split = IsStage ? PageLayout.StageTiles - _wallPad : 0;
         var x0 = IsStage ? _wallPad : _left;
-        var inner = IsStage ? Math.Max(200, vw - split - _wallPad - _right - 2) : Math.Max(200, vw - _left - _right - 2);
-        // #347: the height the wall scrolls in: the scroller's, else the page under the strip down to the hint bar.
-        var height = WallScroller.ActualHeight > 0 ? WallScroller.ActualHeight
-            : XamlRoot is { } root ? root.Size.Height - PageLayout.ContentY - Math.Round(160 * _scale) : 0;
+        var inner = Math.Max(200, vw - split - x0 - _right);
         // #360: Stage Left's scroller starts at the top bar; the grid's first row stays on the content line inside it.
         _wallTop = IsStage ? Math.Max(0, PageLayout.ContentY - _wallPad) : 0;
-        if (IsStage && WallScroller.ActualHeight > 0) height = Math.Max(0, height - _wallTop);
-        WallColumns = IsStage
-            ? GameAtlas.Core.Navigation.WallGrid.StageColumns(false, inner, height, _scale, _wallPad, TileGrid.Spacing)
-            : GameAtlas.Core.Navigation.WallGrid.Columns(false, inner, height, _wallPad, TileGrid.Spacing);
-        (_wallTile, _wallGap) = TileGrid.Fit(inner, WallColumns, raster);
-        _wallRowGap = TileGrid.RowGapFor(_wallGap);
+        WallColumns = IsStage ? GameAtlas.Core.Navigation.TileSizes.StageColumns(TileGrid.Size) : GameAtlas.Core.Navigation.TileSizes.Columns(TileGrid.Size);
+        (_wallTile, _wallGap) = (TileGrid.Fit(inner, WallColumns), TileGrid.Gap);
         var h = WallTileHeight;
         for (var i = 0; i < _wallTiles.Count; i++)
         {
@@ -272,11 +262,11 @@ public sealed partial class HomeView
             t.Height = h;
             t.SetDecodeWidth((int)Math.Round(_wallTile * FocusScale * raster));
             Canvas.SetLeft(t, x0 + i % WallColumns * (_wallTile + _wallGap));
-            Canvas.SetTop(t, _wallTop + _wallPad + i / WallColumns * (h + _wallRowGap));
+            Canvas.SetTop(t, _wallTop + _wallPad + i / WallColumns * (h + _wallGap));
         }
         var rows = (_wallTiles.Count + WallColumns - 1) / WallColumns;
         WallCanvas.Width = vw - split;
-        WallCanvas.Height = _wallTop + 2 * _wallPad + rows * h + Math.Max(0, rows - 1) * _wallRowGap + Math.Round(32 * _scale);
+        WallCanvas.Height = _wallTop + 2 * _wallPad + rows * h + Math.Max(0, rows - 1) * _wallGap + Math.Round(32 * _scale);
         // The strip sits on the content line; the grid starts just under it.
         WallStrip.Margin = new Thickness(_left, PageLayout.ContentY, _right, 0);
         // #348: Stage Left's grid starts on the content line (less the glow's room), right of the split.
@@ -316,7 +306,7 @@ public sealed partial class HomeView
         if (_wallIndex >= _wallTiles.Count) return;
         var h = WallTileHeight;
         var row = _wallIndex / WallColumns;
-        var top = _wallTop + row * (h + _wallRowGap); // the tile's top minus the pad above it
+        var top = _wallTop + row * (h + _wallGap); // the tile's top minus the pad above it
         var bottom = top + h + 2 * _wallPad;
         var offset = WallScroller.VerticalOffset;
         var view = WallScroller.ViewportHeight;

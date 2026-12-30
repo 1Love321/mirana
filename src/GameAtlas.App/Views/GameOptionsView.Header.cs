@@ -27,7 +27,7 @@ public sealed partial class GameOptionsView
     private readonly TextBlock _iconLabel = new()
     {
         HorizontalAlignment = HorizontalAlignment.Right, VerticalAlignment = VerticalAlignment.Top,
-        Margin = new Thickness(0, 76, 24, 0), FontSize = 14, FontWeight = Microsoft.UI.Text.FontWeights.SemiBold,
+        Margin = new Thickness(0, 76, 24, 0), FontSize = 19,
         Foreground = new SolidColorBrush(IconWhite), Visibility = Visibility.Collapsed,
     };
     private List<HeaderIcon> _icons = [];

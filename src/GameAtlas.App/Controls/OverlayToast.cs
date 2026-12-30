@@ -1,6 +1,5 @@
 using System.Runtime.InteropServices;
 using Microsoft.UI;
-using Microsoft.UI.Text;
 using Microsoft.UI.Windowing;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
@@ -34,7 +33,6 @@ public sealed class OverlayToast
             // #226: the font style in use, also over the game (on the pixel grid, never synthetic bold).
             _text!.FontFamily = TypeScale.UiFont;
             _text.FontSize = TypeScale.Fit(19);
-            _text.FontWeight = TypeScale.Current.SingleWeight ? FontWeights.Normal : FontWeights.Bold;
             _text.Text = message;
             _icon!.Background = new SolidColorBrush(kind switch
             {
@@ -87,7 +85,7 @@ public sealed class OverlayToast
         };
         _text = new TextBlock
         {
-            FontSize = 19, FontWeight = FontWeights.Bold, FontFamily = TypeScale.UiFont, Foreground = new SolidColorBrush(TypeScale.Primary),
+            FontSize = 19, FontFamily = TypeScale.UiFont, Foreground = new SolidColorBrush(TypeScale.Primary),
             VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(72, 0, 28, 0), TextTrimming = TextTrimming.CharacterEllipsis,
         };
         _root = new Grid

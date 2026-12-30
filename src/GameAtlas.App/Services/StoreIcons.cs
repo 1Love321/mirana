@@ -75,7 +75,7 @@ public static class StoreIcons
                 ? new TextBlock
                 {
                     Text = letter, FontFamily = TypeScale.DisplayFont, FontSize = Math.Round(size * 0.55),
-                    FontWeight = Microsoft.UI.Text.FontWeights.Bold, Foreground = new SolidColorBrush(TypeScale.Primary),
+                    Foreground = new SolidColorBrush(TypeScale.Primary),
                     HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center,
                 }
                 : new FontIcon

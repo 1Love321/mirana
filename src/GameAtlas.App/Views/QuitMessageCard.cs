@@ -2,7 +2,6 @@ using GameAtlas.App.Controls;
 using GameAtlas.App.Services;
 using GameAtlas.Core.InGame;
 using Microsoft.UI;
-using Microsoft.UI.Text;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Automation;
 using Microsoft.UI.Xaml.Controls;
@@ -84,10 +83,10 @@ public sealed partial class QuitMessageCard : UserControl
     private void Render()
     {
         _panel.Children.Clear();
-        var title = Words(_message.Title, 32, TypeScale.Primary, FontWeights.SemiBold);
+        var title = Words(_message.Title, 32, TypeScale.Primary);
         title.FontFamily = TypeScale.TitleFont;
         _panel.Children.Add(title);
-        _panel.Children.Add(Words(_message.Body, 21, Text2, FontWeights.Normal));
+        _panel.Children.Add(Words(_message.Body, 21, Text2));
         var buttons = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 14, Margin = new Thickness(0, 8, 0, 0) };
         for (var i = 0; i < _message.Buttons.Count; i++) buttons.Children.Add(Button(i));
         _panel.Children.Add(buttons);
@@ -108,7 +107,7 @@ public sealed partial class QuitMessageCard : UserControl
             _fill = new Border { Width = 0, HorizontalAlignment = HorizontalAlignment.Left, Background = new SolidColorBrush(Color.FromArgb(0x80, 0xFF, 0xFF, 0xFF)) };
             body.Children.Add(_fill);
         }
-        var label = Words(b.Hold ? $"Hold {ControllerGlyphs.Label("A")}: {b.Label}" : b.Label, 21, Colors.White, FontWeights.SemiBold);
+        var label = Words(b.Hold ? $"Hold {ControllerGlyphs.Label("A")}: {b.Label}" : b.Label, 21, Colors.White);
         label.Margin = new Thickness(26, 0, 26, 0);
         label.HorizontalAlignment = HorizontalAlignment.Center;
         body.Children.Add(label);
@@ -138,13 +137,13 @@ public sealed partial class QuitMessageCard : UserControl
     {
         var row = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 10 };
         row.Children.Add(PadGlyph.Create(button));
-        row.Children.Add(Words(label, 18, Text2, FontWeights.Medium));
+        row.Children.Add(Words(label, 18, Text2));
         return row;
     }
 
-    private static TextBlock Words(string text, double size, Color color, Windows.UI.Text.FontWeight weight) => new()
+    private static TextBlock Words(string text, double size, Color color) => new()
     {
-        Text = text, FontSize = TypeScale.Scaled(size), FontWeight = weight, FontFamily = TypeScale.UiFont, Foreground = new SolidColorBrush(color),
+        Text = text, FontSize = TypeScale.Scaled(size), FontFamily = TypeScale.UiFont, Foreground = new SolidColorBrush(color),
         VerticalAlignment = VerticalAlignment.Center, TextWrapping = TextWrapping.WrapWholeWords,
     };
 

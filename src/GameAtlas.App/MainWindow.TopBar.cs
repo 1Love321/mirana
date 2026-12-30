@@ -7,6 +7,7 @@ using Microsoft.UI.Xaml.Input;
 using Microsoft.UI.Xaml.Media;
 using GameAtlas.App.Services;
 using GameAtlas.App.Views;
+using GameAtlas.Core.Models;
 using Windows.UI;
 using TextShadow = GameAtlas.App.Controls.TextShadow;
 
@@ -29,24 +30,27 @@ public sealed partial class MainWindow
     }
 
     /// <summary>
-    /// #152: one place on every page. The bar is a 48 px band 24 px from the top with 64 px sides (at 1080p, scaled
-    /// with the window's height; <see cref="PageLayout"/>). The pages start under it, beside the sidebar.
+    /// #152: one place on every page. The bar is a 48 px band 24 px from the top with 64 px sides (<see cref="PageLayout"/>). The pages start under it, beside the sidebar.
     /// </summary>
     private Windows.Foundation.Size _dockCheckedAt;
 
     private void PlaceTopBar()
     {
         if (Shell.XamlRoot is null) return;
-        TypeScale.SetRasterScale(Shell.XamlRoot.RasterizationScale); // pixel fonts snap to whole screen pixels (#82)
         var size = Shell.XamlRoot.Size;
         if (size.Width <= 0) return;
         if (size != _dockCheckedAt) { _dockCheckedAt = size; DockState.Update(_hwnd); } // #371: docking changes the resolution
-        PageLayout.Update(size.Width, size.Height);
+        // #463: the board first, then what's on it.
+        var display = Shell.XamlRoot.RasterizationScale;
+        var next = GameAtlas.Core.Navigation.DesignBoard.For(size.Width, size.Height);
+        (Board.Width, Board.Height) = (next.Width, next.Height);
+        PageLayout.Update(size.Width, size.Height, display);
+        TypeScale.SetRasterScale(PageLayout.Raster); // Famicom snaps to whole screen pixels (#82)
         PlaceSidebar();
         var top = PageLayout.TabsTop;
         var side = _current switch
         {
-            SettingsView => size.Width < 1500 ? 40 : 64,
+            SettingsView => PageLayout.Board.Width < 1500 ? 40 : 64,
             _ => PageLayout.Margin,
         };
         TopBar.Padding = new Thickness(side, top, side, 0);
@@ -57,12 +61,22 @@ public sealed partial class MainWindow
         Settings.SetTitleBand(band, top, 0);
     }
 
+    /// <summary>#447: the tile size set for the screen in use, in every grid at once, with the same game focused.</summary>
+    private void ApplyTileSize(GameAtlasSettings settings)
+    {
+        var size = settings.TileSizeFor(DockState.Docked);
+        if (size == Controls.TileGrid.Size) return;
+        Controls.TileGrid.Size = size;
+        try { Home.SetTileSize(); Library.SetTileSize(); Apps.SetTileSize(); }
+        catch (Exception ex) { CrashLog.Write("Tile size", ex); }
+    }
+
     private void StyleTopBar()
     {
         foreach (var t in new[] { ClockText, BatteryText })
         {
             t.FontFamily = TypeScale.UiFont;
-            t.FontSize = TypeScale.Scaled(22); // #355: 22 px semibold, readable over bright art
+            t.FontSize = TypeScale.Scaled(22); // #355: 22 px, readable over bright art
             TypeScale.Tabular(t);
         }
     }

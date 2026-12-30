@@ -10,7 +10,7 @@ namespace GameAtlas.App;
 
 /// <summary>
 /// #382: the sidebar on Home, Library, Apps, For You and Settings: it replaces the top bar's tabs, cog and picture.
-/// LB/RB switch pages from anywhere on them; a new ◀ on a page's first column opens it (<see cref="SidebarFocus"/>).
+/// LB/RB switch between the first four; a new ◀ on a page's first column moves the focus into it (<see cref="SidebarFocus"/>).
 /// It isn't shown on first run, the launch splash or the pause screen, or while a page has a panel of its own open.
 /// </summary>
 public sealed partial class MainWindow
@@ -44,7 +44,7 @@ public sealed partial class MainWindow
 
     private void PlaceSidebar()
     {
-        var k = PageLayout.SideScale;
+        const double k = PageLayout.Scale;
         Sidebar.SetScale(k);
         Sidebar.Margin = new Thickness(PageLayout.SidebarLeft, Math.Round(AppSidebar.Top * k), 0, Math.Round(AppSidebar.Bottom * k));
     }
@@ -52,7 +52,7 @@ public sealed partial class MainWindow
     private void OpenSidebar()
     {
         if (!SidebarShown || InputTaken) { _services.Sounds.Play(UiSound.Bump); return; }
-        _services.Sounds.Play(UiSound.Open);
+        _services.Sounds.Play(UiSound.Move);
         Sidebar.Open(true);
         CoverPage(true);
         RenderSidebar();
@@ -77,15 +77,13 @@ public sealed partial class MainWindow
     private void RenderSidebar()
     {
         var open = Sidebar.IsOpen;
-        SidebarScrim.OpacityTransition = Motion.Allowed ? new ScalarTransition { Duration = SidebarView.OpenTime } : null;
-        SidebarScrim.Opacity = open ? 1 : 0;
         SidebarScrim.IsHitTestVisible = open;
         SidebarHints.Visibility = open ? Visibility.Visible : Visibility.Collapsed;
         if (open) SidebarHints.SetHints(("B", "Back"), ("A", SidebarOpens()));
     }
 
-    /// <summary>What A does: in the Library, its own item shows the categories (#383).</summary>
-    private string SidebarOpens() => Sidebar.Focused == SidebarItem.Library && ReferenceEquals(_current, Library) ? "Categories" : "Open";
+    /// <summary>What A does: in the Library, its own icon shows the categories (#383).</summary>
+    private string SidebarOpens() => Sidebar.Focused == SidebarItem.Library && ReferenceEquals(_current, Library) ? "Categories" : AppSidebar.Opens(Sidebar.Focused);
 
     /// <summary>Input while the sidebar is open. True when used; B and ▶ always leave it.</summary>
     private bool HandleSidebarAction(GameAction action)

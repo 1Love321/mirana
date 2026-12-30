@@ -57,7 +57,37 @@ Be online, and give it a few minutes on Home after the first sync: games are loo
 5. Turn on airplane mode and start Game Atlas again. **Check:** what was found is still there.
 - **Not visible:** answers are kept for half a year, nothing is looked up while a game is in front, and the IGDB service is no longer asked about games.
 
-Steps further down about frame generation, scaling, View + RB, Settings › Game improvements, Lossless Scaling, SteamGridDB, Change artwork, Wrong game?,
+### DQ. One scale for everything, regular text (#463, #449)
+1. Look at **Home, Library, Apps, For You, Settings**, Game options and the pause screen. **Check:** nothing overlaps or is cut off, and no text is hard to read.
+2. **Windows Settings › Display › Scale**: 100 %, then 125 %, then 150 %, opening Game Atlas each time. **Check:** Home and the Library look exactly the same.
+3. **Settings › Appearance › Text size**, the largest, and go through the same pages. **Check:** still nothing cut off.
+4. **Settings › Appearance › Font style**: Bitcount, Atlas, Famicom. **Check:** no bold text anywhere. **Bitcount** is now drawn at any size: is it still sharp?
+5. **Settings › Library › Clear saved artwork**. **Check:** the question is as large as the rest, and **A** and **B** work.
+6. If you can, on a TV or a 4K monitor. **Check:** the same picture, larger and sharp.
+
+### DR. The sidebar is icons only (#382)
+This replaces DD.
+1. **Home**, on the first game, press **Left**. **Check:** the focus moves to the Home icon; no panel opens and the page doesn't dim. The prompt says
+   **A Open Home**.
+2. **Up/Down.** **Check:** the prompt names each icon ("Open Library"). **A** opens it. **Right** or **B** goes back to the same game.
+3. **Hold Left** from the middle of a row. **Check:** it stops at the first game.
+4. **LB / RB.** **Check:** Home, Library, Apps, For You, and no further. **Settings** opens from the sidebar only, and LB/RB do nothing there; **B** leaves it.
+5. **Check:** the space left of the sidebar, above it, above the prompts and to the page looks the same.
+6. Tap an icon; with the focus in the sidebar, tap the page. **Check:** the page opens; the second tap gives the focus back.
+
+### DS. Tile size (#447), and the page beside the sidebar (#384, #415)
+This replaces DF. Tile spacing is gone.
+1. **Settings › Appearance › Tile size**: Large, Medium, Small. **Check** after each: the **Library** and Home's **Wall of Fame** have 6, 8 and 10 covers in a row,
+   **Stage Left** 4, 5 and 6, and **Top Shelf** and **Footlights** get smaller covers. Apps follows too.
+2. In the Library pick a game in the middle, change the size and go back. **Check:** the same game has the focus, and its white ring and glow aren't cut off
+   in the first and last column.
+3. At **Small**, a game without artwork. **Check:** its name shows only while it's selected.
+4. **Tile size on an external display** is Medium. Plug the handheld into a TV or monitor. **Check:** the covers change size without a restart, and
+   change back when you unplug it.
+5. Home, **Stage Left**. **Check:** the space between the sidebar and the game's details is the same as between the details and the first cover, also with
+   the largest text.
+
+Steps further down about Tile spacing, frame generation, scaling, View + RB, Settings › Game improvements, Lossless Scaling, SteamGridDB, Change artwork, Wrong game?,
 square artwork, Epic and GOG no longer apply.
 
 ## New in 0.29.825: the Game Bar widget is gone (#378)

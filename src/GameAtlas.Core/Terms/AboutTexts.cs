@@ -14,7 +14,8 @@ public static class AboutTexts
     /// <summary>The same lines as "What's new in this version" in docs/store-submission.md (a test keeps them equal).</summary>
     public static IReadOnlyList<string> WhatsNew { get; } =
     [
-        "A sidebar on every page: Home, Library, Apps, For You, Settings and your profile picture. Press Left from the first column to open it with names, or LB and RB (L1 and R1) to change page from anywhere, Settings included.",
+        "A sidebar on every page: Home, Library, Apps, For You, Settings and your profile picture. Press Left from the first column to go to it, or LB and RB (L1 and R1) to change page from anywhere.",
+        "Everything is drawn at one scale, so the text and the covers keep the same size next to each other on every screen and at every Windows display scale. Choose the tile size, Large, Medium or Small, for your handheld's screen and for a TV or monitor (Settings, Appearance).",
         "The Library has more room: the categories open when you need them. LT and RT (L2 and R2) step through them, with the previous and next shown beside the heading; choose Library in the sidebar again, or tap the heading, for the whole list with your collections.",
         "Pause screen: while a game you started from Game Atlas is running, hold View and Menu (Create and Options) for half a second, or press the Library button on a ROG Xbox Ally. The game minimises and Game Atlas shows Resume and Quit. Online games keep running while minimised.",
         "Each game's description, genre, release year and artwork now come from its own store: Steam or the Microsoft Store. A game without artwork shows a card with its name.",

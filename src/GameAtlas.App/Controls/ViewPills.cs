@@ -1,4 +1,3 @@
-using Microsoft.UI.Text;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Automation;
 using Microsoft.UI.Xaml.Controls;
@@ -82,10 +81,10 @@ public sealed partial class ViewPills : StackPanel
             logo.VerticalAlignment = VerticalAlignment.Center;
             content.Children.Add(logo);
         }
-        else content.Children.Add(Text(item.Label, ink, FontWeights.SemiBold));
+        else content.Children.Add(Text(item.Label, ink));
         if (item.Count is { } count)
         {
-            var c = Text(count.ToString(), ink, FontWeights.Medium);
+            var c = Text(count.ToString(), ink);
             c.Opacity = 0.65;
             content.Children.Add(c);
         }
@@ -113,14 +112,13 @@ public sealed partial class ViewPills : StackPanel
         return glyph;
     }
 
-    private static TextBlock Text(string text, Color color, Windows.UI.Text.FontWeight weight)
+    private static TextBlock Text(string text, Color color)
     {
         var t = new TextBlock
         {
             Text = text,
             FontFamily = TypeScale.UiFont,
             FontSize = TypeScale.Scaled(18),
-            FontWeight = weight,
             Foreground = new SolidColorBrush(color),
             VerticalAlignment = VerticalAlignment.Center,
         };

@@ -1,4 +1,3 @@
-using Microsoft.UI.Text;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Automation;
 using Microsoft.UI.Xaml.Controls;
@@ -98,42 +97,41 @@ public sealed partial class FontStyleView : UserControl, IInputView
     private Border BuildCard(FontStyleInfo style)
     {
         var applied = style.Id == _applied;
-        var scale = XamlRoot?.RasterizationScale ?? TypeScale.RasterScale;
+        var scale = TypeScale.RasterScale;
         FontFamily Font(string file, string family) => new($"ms-appx:///Assets/Fonts/{file}#{family}, Segoe UI");
         var ui = Font(style.UiFile, style.UiFamily);
         var title = Font(style.DisplayFile, style.DisplayFamily);
         // Sized for the style shown on the card, not the one in use (#221: pixel styles snap to their own grid).
         double Size(double s)
         {
-            var size = Math.Round(Math.Max(15, s) * TypeScale.Factor);
+            var size = Math.Round(Math.Max(TypeScale.Smallest, s) * TypeScale.Factor);
             return style.IsPixel ? FontStyles.SnapSize(size, style.PixelGrid, scale) : size;
         }
-        Windows.UI.Text.FontWeight Weight(ushort w) => new() { Weight = style.SingleWeight ? (ushort)400 : w };
 
         var name = new TextBlock
         {
             Text = FontStyles.Label(style.Id),
-            FontFamily = TypeScale.UiFont, FontSize = TypeScale.Scaled(17), FontWeight = FontWeights.Medium,
+            FontFamily = TypeScale.UiFont, FontSize = TypeScale.Scaled(17),
             Foreground = new SolidColorBrush(applied ? Green : TypeScale.OverlineColor),
         };
         var heading = new TextBlock
         {
             Text = style.Id == FontStyleId.Famicom ? "Level clear · ステージクリア" : "Level clear", FontFamily = title, FontSize = Size(36),
-            FontWeight = Weight(700), Foreground = new SolidColorBrush(TypeScale.Primary), TextWrapping = TextWrapping.WrapWholeWords,
+            Foreground = new SolidColorBrush(TypeScale.Primary), TextWrapping = TextWrapping.WrapWholeWords,
         };
         var number = new TextBlock
         {
-            Text = "62%", FontFamily = title, FontSize = Size(64), FontWeight = Weight(800),
+            Text = "62%", FontFamily = title, FontSize = Size(64),
             Foreground = new SolidColorBrush(style.Id == FontStyleId.Bitcount ? Green : Amber),
         };
         var body = new TextBlock
         {
-            Text = "About 11 hours to the first ending.", FontFamily = ui, FontSize = Size(20), FontWeight = Weight(400),
+            Text = "About 11 hours to the first ending.", FontFamily = ui, FontSize = Size(20),
             Foreground = new SolidColorBrush(TypeScale.Primary), TextWrapping = TextWrapping.WrapWholeWords, LineHeight = Math.Round(Size(20) * 1.45),
         };
         var note = new TextBlock
         {
-            Text = style.Note, FontFamily = ui, FontSize = Size(16), FontWeight = Weight(400),
+            Text = style.Note, FontFamily = ui, FontSize = Size(16),
             Foreground = new SolidColorBrush(TypeScale.SecondaryColor), TextWrapping = TextWrapping.WrapWholeWords,
             VerticalAlignment = VerticalAlignment.Bottom,
         };

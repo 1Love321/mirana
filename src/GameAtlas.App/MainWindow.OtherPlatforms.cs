@@ -87,7 +87,7 @@ public sealed partial class MainWindow
             CloseButtonText = "Cancel",
         };
         panel.Loaded += (_, _) => (panel.Children[1] as Control)?.Focus(FocusState.Programmatic);
-        try { await _dialog.ShowAsync(); }
+        try { await Fitted(_dialog).ShowAsync(); }
         catch (Exception ex) { CrashLog.Write("Launcher options", ex); }
         finally
         {
@@ -138,7 +138,7 @@ public sealed partial class MainWindow
             DefaultButton = ContentDialogButton.Primary,
         };
         box.Loaded += (_, _) => { box.Focus(FocusState.Programmatic); box.SelectionStart = box.Text.Length; };
-        try { return await _dialog.ShowAsync() == ContentDialogResult.Primary ? box.Text : null; }
+        try { return await Fitted(_dialog).ShowAsync() == ContentDialogResult.Primary ? box.Text : null; }
         catch (Exception) { return null; }
         finally
         {

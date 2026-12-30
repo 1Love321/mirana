@@ -60,7 +60,7 @@ public sealed partial class GameTile : UserControl
         set
         {
             _focusScale = value;
-            if (_focus == TileFocus.Focused) Root.Scale = new Vector3(value, value, 1); // #350: Tile spacing changed while focused
+            if (_focus == TileFocus.Focused) Root.Scale = new Vector3(value, value, 1);
         }
     }
     private float _focusScale = TileGrid.Focus;
@@ -164,10 +164,14 @@ public sealed partial class GameTile : UserControl
             FaintRing.Visibility = value == TileFocus.Current ? Visibility.Visible : Visibility.Collapsed;
             if (Root.ScaleTransition is { } t) t.Duration = Motion.Allowed ? Motion.Focus : TimeSpan.FromMilliseconds(1);
             Root.Scale = focused ? new Vector3(FocusScale, FocusScale, 1) : Vector3.One;
+            ShowTitle();
             Canvas.SetZIndex(this, focused ? 1 : 0); // #350: the focused tile draws on top of its neighbours
             if (changed) LiftShadow(focused);
         }
     }
+
+    /// <summary>#447: at Small a tile without artwork is too narrow for its name, so it shows only on the selected one.</summary>
+    private void ShowTitle() => FallbackTitle.Opacity = TileGrid.Size != GameAtlas.Core.Navigation.TileSize.Small || _focus == TileFocus.Focused ? 1 : 0;
 
     private Microsoft.UI.Composition.DropShadow? _shadow;
     private Microsoft.UI.Composition.CompositionRoundedRectangleGeometry? _shadowShape;
@@ -229,7 +233,7 @@ public sealed partial class GameTile : UserControl
     private void LiftShadow(bool lifted, bool animate = true)
     {
         if (_shadow is null) return;
-        // #350: the glow and the shadow shrink with Tile spacing, so they don't spill onto the next tile.
+        // The glow and the shadow don't spill onto the next tile.
         var shrink = TileGrid.GlowFactor;
         var offset = new Vector3(0, lifted ? 0 : 8 * shrink, 0);
         var blur = (lifted ? (float)TileGrid.Glow : 24f) * shrink; // #354: a tight 22 px glow
@@ -277,9 +281,9 @@ public sealed partial class GameTile : UserControl
         StoreMark.Width = StoreMark.Height = Math.Round(24 * k);
         StoreLetter.FontSize = Math.Round(22 * k);
         StoreGlyph.FontSize = Math.Round(20 * k);
-        StatusText.FontSize = Math.Max(15, Math.Round(15 * k));
+        StatusText.FontSize = TypeScale.Smallest;
         StatusGlyph.FontSize = Math.Round(16 * k);
-        FallbackTitle.FontSize = Math.Clamp(width * (_shape == TileShape.Poster ? 0.12 : 0.1), 18, 40);
+        FallbackTitle.FontSize = Math.Clamp(width * (_shape == TileShape.Poster ? 0.12 : 0.1), TypeScale.Smallest, 40);
         // The status badge never pushes past the tile or under the store badge (#34): a right margin, not a width
         // worked out from one size, so the layout gives it whatever room the tile has now.
         PlaceStatusBadge();
@@ -329,6 +333,7 @@ public sealed partial class GameTile : UserControl
         FallbackTitle.Text = game.Title;
         FallbackTitle.FontFamily = TypeScale.DisplayFont;
         FallbackTitle.Visibility = Visibility.Visible;
+        ShowTitle();
         // #309: the store is part of the tile's name, also when its icon is hidden ("Starfall Tactics, Steam").
         AutomationProperties.SetName(this, game.Other is null ? $"{game.Title}, {game.Store.Display()}" : game.Title);
         ShowStore(game.Store);
@@ -569,7 +574,7 @@ public sealed partial class GameTile : UserControl
             });
             var stack = new StackPanel { Spacing = 14, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center };
             stack.Children.Add(new FontIcon { Glyph = "\uE710", FontSize = 40, Foreground = new SolidColorBrush(Colors.White), HorizontalAlignment = HorizontalAlignment.Center });
-            stack.Children.Add(new TextBlock { Text = "Add a game", FontFamily = TypeScale.UiFont, FontSize = 18, FontWeight = Microsoft.UI.Text.FontWeights.SemiBold,
+            stack.Children.Add(new TextBlock { Text = "Add a game", FontFamily = TypeScale.UiFont, FontSize = TypeScale.Smallest,
                 Foreground = new SolidColorBrush(Colors.White), HorizontalAlignment = HorizontalAlignment.Center });
             _addOverlay.Children.Add(stack);
             Root.Children.Insert(1, _addOverlay);

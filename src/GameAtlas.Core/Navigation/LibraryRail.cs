@@ -102,34 +102,3 @@ public static class LibraryRail
         chip == LibraryChip.All ? games
             : games.Where(g => ChipOf(g, statuses.TryGetValue(g.Id, out var s) ? s : null) == chip).ToList();
 }
-
-/// <summary>#371: the Library's sizes at 1080p; everything scales with the window's height except the text.</summary>
-public sealed record LibraryLayout(double Margin, double Bottom, int Columns)
-{
-    public const double RailWidth = 128, RailInset = 8, OpenWidth = 480, OpenWidthLarge = 560;
-    /// <summary>From text size 1.4 up the open rail is wider, names take two lines and counts a line of their own.</summary>
-    public const double LargeText = 1.4;
-
-    /// <summary>The handheld's own screen, and any PC: 64 px margins, six columns.</summary>
-    public static readonly LibraryLayout Handheld = new(64, 0, 6);
-    /// <summary>A handheld on a TV or monitor: 96 × 54 px margins, five bigger columns.</summary>
-    public static readonly LibraryLayout Docked = new(96, 54, 5);
-
-    /// <summary>The sidebar's left edge (#382), and the category panel's: 8 px outside the page margin, so its tiles line up with it better (56 px).</summary>
-    public double RailLeft => Columns == 5 ? Margin : Margin - RailInset;
-    /// <summary>Where the heading and the grid start: 224 px, 264 docked.</summary>
-    public double Left => RailLeft + RailWidth + 40;
-
-    public static double RailOpenWidth(double textScale) => textScale >= LargeText ? OpenWidthLarge : OpenWidth;
-
-    /// <summary>
-    /// The posters' width and gap. <paramref name="spacing"/> is the Tile spacing setting (40, 24, 16 or 8); 238 × 357
-    /// at Roomy, 280 × 420 docked. Rounded down to device pixels, so rounding never drops a column.
-    /// </summary>
-    public (double Column, double Gap) Grid(double width, double scale, double spacing, double raster = 1)
-    {
-        var gap = Math.Round(spacing * scale);
-        var room = width - Math.Round(Left * scale) - Math.Round(Margin * scale);
-        return (Math.Max(1, Math.Floor((room - (Columns - 1) * gap) / Columns * raster) / raster), gap);
-    }
-}

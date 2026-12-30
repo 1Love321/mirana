@@ -4,7 +4,7 @@ namespace GameAtlas.App.Services;
 
 /// <summary>
 /// #371: whether Game Atlas is on a TV or monitor plugged into a handheld (a PC with a battery, and its window on a
-/// screen that isn't built in). The Library then uses bigger margins and posters.
+/// screen that isn't built in). Tiles then have the size set for an external display (#447).
 /// </summary>
 public static partial class DockState
 {

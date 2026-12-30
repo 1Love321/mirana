@@ -261,12 +261,11 @@ public sealed partial class AnalyticsView : UserControl, IInputView
         return t;
     }
 
-    internal static TextBlock Plain(string text, double size = 19, bool semibold = false)
+    internal static TextBlock Plain(string text, double size = 19)
     {
         var t = TypeScale.Text(text, TypeScale.BodyToken);
         t.FontSize = TypeScale.Scaled(size);
         t.LineHeight = 0;
-        if (semibold) t.FontWeight = FontWeights.SemiBold;
         t.TextWrapping = TextWrapping.WrapWholeWords;
         return t;
     }
@@ -327,7 +326,7 @@ public sealed partial class AnalyticsView : UserControl, IInputView
         return new Border
         {
             Width = 32, Height = 32, CornerRadius = new CornerRadius(16), Background = new SolidColorBrush(color), VerticalAlignment = VerticalAlignment.Center,
-            Child = new TextBlock { Text = button, FontWeight = FontWeights.Bold, FontSize = 15, Foreground = new SolidColorBrush(button == "Y" ? Color.FromArgb(255, 0x11, 0x11, 0x11) : Colors.White), HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center },
+            Child = new TextBlock { Text = button, FontSize = 16, Foreground = new SolidColorBrush(button == "Y" ? Color.FromArgb(255, 0x11, 0x11, 0x11) : Colors.White), HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center },
         };
     }
 

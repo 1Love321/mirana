@@ -100,7 +100,7 @@ public sealed partial class MainWindow
             panel.Children.Add(new TextBlock { Text = "These stores aren't supported for now. Your games are still installed.", TextWrapping = TextWrapping.Wrap, MaxWidth = 420 });
             _dialog = new ContentDialog { XamlRoot = Shell.XamlRoot, Content = panel, CloseButtonText = "OK", DefaultButton = ContentDialogButton.Close };
             OnceMarker.Set(_services.DataDir, OnceMarker.StoresOut, DateTimeOffset.Now);
-            try { await _dialog.ShowAsync(); }
+            try { await Fitted(_dialog).ShowAsync(); }
             finally
             {
                 _dialog = null;

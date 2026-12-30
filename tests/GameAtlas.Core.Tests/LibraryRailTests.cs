@@ -88,33 +88,6 @@ public class LibraryRailTests
         Assert.Equal(5, LibraryRail.Narrow(Games, LibraryChip.All, statuses).Count);
     }
 
-    [Theory]
-    [InlineData(1920, 40, 238, 6)]
-    [InlineData(1920, 8, 265, 6)]
-    public void Grid_is_six_columns_that_fit(double width, double spacing, double column, int columns)
-    {
-        var l = LibraryLayout.Handheld;
-        Assert.Equal(224, l.Left);
-        Assert.Equal(56, l.RailLeft);
-        var (c, gap) = l.Grid(width, 1, spacing);
-        Assert.Equal((column, spacing, columns), (c, gap, l.Columns));
-        Assert.True(l.Left + columns * c + (columns - 1) * gap <= width - l.Margin);
-    }
-
-    [Fact]
-    public void Docked_is_five_columns_of_280()
-    {
-        Assert.Equal(264, LibraryLayout.Docked.Left);
-        Assert.Equal((280, 40), LibraryLayout.Docked.Grid(1920, 1, 40));
-    }
-
-    [Fact]
-    public void Large_text_widens_the_open_rail()
-    {
-        Assert.Equal(480, LibraryLayout.RailOpenWidth(1));
-        Assert.Equal(560, LibraryLayout.RailOpenWidth(1.5));
-    }
-
     // ---- Collections ------------------------------------------------------------------------------------------------
 
     [Theory]

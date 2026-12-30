@@ -1,6 +1,5 @@
 using Microsoft.UI;
 using Microsoft.UI.Composition;
-using Microsoft.UI.Text;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Automation;
 using Microsoft.UI.Xaml.Controls;
@@ -24,6 +23,8 @@ public sealed partial class LibraryRailView : UserControl
     /// <summary>The + above the categories.</summary>
     public const int Plus = -1;
     public static readonly TimeSpan OpenTime = TimeSpan.FromMilliseconds(240);
+    /// <summary>From text size 1.4 up the panel is wider and names take two lines.</summary>
+    private const double LargeText = 1.4;
     private static readonly Color OpenFill = C(0x151A25), FocusFill = C(0x222836), CountColor = C(0x9AA3B2);
 
     private readonly Border _panel = new() { HorizontalAlignment = HorizontalAlignment.Left };
@@ -114,7 +115,7 @@ public sealed partial class LibraryRailView : UserControl
         _frames.Clear();
         _plus = null;
         while (_body.Children.Count > 1) _body.Children.RemoveAt(1);
-        _panel.Width = K(LibraryLayout.RailOpenWidth(TypeScale.Factor));
+        _panel.Width = K(TypeScale.Factor >= LargeText ? 720 : 600);
         _panel.CornerRadius = new CornerRadius(K(18));
         _panel.Background = new SolidColorBrush(OpenFill);
         _panel.Padding = new Thickness(K(14), K(18), K(14), 0);
@@ -133,7 +134,7 @@ public sealed partial class LibraryRailView : UserControl
         head.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
         head.Children.Add(new TextBlock
         {
-            Text = "Your library", FontFamily = TypeScale.TitleFont, FontSize = TypeScale.Scaled(30 * TextK), FontWeight = FontWeights.SemiBold,
+            Text = "Your library", FontFamily = TypeScale.TitleFont, FontSize = TypeScale.Scaled(30 * TextK),
             Foreground = new SolidColorBrush(TypeScale.Primary), VerticalAlignment = VerticalAlignment.Center, TextTrimming = TextTrimming.CharacterEllipsis,
         });
         var plus = PlusButton();
@@ -166,9 +167,9 @@ public sealed partial class LibraryRailView : UserControl
         if (item.Kind != RailKind.Store)
             words.Children.Add(new TextBlock
             {
-                Text = item.Name, FontFamily = TypeScale.UiFont, FontSize = TypeScale.Scaled(26 * TextK), FontWeight = FontWeights.SemiBold,
+                Text = item.Name, FontFamily = TypeScale.UiFont, FontSize = TypeScale.Scaled(26 * TextK),
                 Foreground = new SolidColorBrush(TypeScale.Primary), TextWrapping = TextWrapping.WrapWholeWords,
-                MaxLines = TypeScale.Factor >= LibraryLayout.LargeText ? 2 : 1, TextTrimming = TextTrimming.CharacterEllipsis,
+                MaxLines = TypeScale.Factor >= LargeText ? 2 : 1, TextTrimming = TextTrimming.CharacterEllipsis,
             });
         words.Children.Add(new TextBlock
         {
@@ -328,7 +329,7 @@ public sealed partial class LibraryRailView : UserControl
             var clip = c.CreateInsetClip();
             visual.Clip = clip;
             var wipe = c.CreateScalarKeyFrameAnimation();
-            wipe.InsertKeyFrame(0f, (float)(_panel.Width - K(LibraryLayout.RailWidth)));
+            wipe.InsertKeyFrame(0f, (float)(_panel.Width - K(AppSidebar.Width)));
             wipe.InsertKeyFrame(1f, 0f, Motion.Ease(c));
             wipe.Duration = OpenTime;
             clip.StartAnimation("RightInset", wipe);

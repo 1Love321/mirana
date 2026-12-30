@@ -348,7 +348,7 @@ public sealed partial class Backdrop : UserControl
         if (game is null) { Clear(); return; }
         _lastGame = game;
 
-        var width = (int)Math.Clamp(ActualWidth > 0 ? ActualWidth : 1280, 640, 2560);
+        var width = (int)Math.Clamp(XamlRoot?.Size.Width ?? 1280, 640, 2560); // the window's, not the board's (#463)
         BitmapSource? image = null;
         var blurred = false;
         double? duoLuminance = null;
@@ -357,7 +357,7 @@ public sealed partial class Backdrop : UserControl
         {
             // #121: the duotone, made once per game and kept; any failure falls back to the original art.
             DuotoneArt.Result? duo = null;
-            var view = (ActualWidth, ActualHeight, XamlRoot?.RasterizationScale ?? 1.0);
+            var view = (ActualWidth, ActualHeight, PageLayout.Raster);
             try { duo = await DuotoneArt.LoadAsync(game, width, _style, FilmGrain.ShowsOn(_style, _grainSetting), view, _softFocus); }
             catch (Exception ex) { CrashLog.Write("Backdrop duotone", ex); }
             if (duo is not null) { image = duo.Image; blurred = duo.Blurred; duoLuminance = duo.Luminance; shadeBaked = duo.ShadeBaked; }

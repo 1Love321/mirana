@@ -8,7 +8,9 @@
     Title="Game Atlas">
     <!-- A focusable root so keyboard input always reaches GameAtlas; navigation itself is custom. -->
     <UserControl x:Name="Shell" IsTabStop="True" UseSystemFocusVisuals="False" KeyDown="Shell_KeyDown">
-        <Grid Background="{StaticResource BgBrush}">
+        <!-- #463: everything is laid out on one board and scaled once to the window; PlaceTopBar sets the board's size. -->
+        <Viewbox Stretch="Fill">
+        <Grid x:Name="Board" Width="1280" Height="800" Background="{StaticResource BgBrush}">
             <Grid.RowDefinitions>
                 <RowDefinition Height="Auto" />
                 <RowDefinition Height="*" />
@@ -37,15 +39,15 @@
                     <FontIcon x:Name="NetworkIcon" FontSize="22" Foreground="#FFF4F7FA" Visibility="Collapsed" />
                     <StackPanel x:Name="BatteryPanel" Orientation="Horizontal" Spacing="8" Visibility="Collapsed">
                         <FontIcon x:Name="BatteryIcon" FontSize="22" Foreground="#FFF4F7FA" />
-                        <!-- #355: 22 px semibold white with a soft shadow (TextShadow), readable over bright art. -->
+                        <!-- #355: 22 px white with a soft shadow (TextShadow), readable over bright art. -->
                         <Grid VerticalAlignment="Center">
                             <Canvas x:Name="BatteryShadow" IsHitTestVisible="False" />
-                            <TextBlock x:Name="BatteryText" FontSize="22" FontWeight="SemiBold" Foreground="White" VerticalAlignment="Center" />
+                            <TextBlock x:Name="BatteryText" FontSize="22" Foreground="White" VerticalAlignment="Center" />
                         </Grid>
                     </StackPanel>
                     <Grid VerticalAlignment="Center">
                         <Canvas x:Name="ClockShadow" IsHitTestVisible="False" />
-                        <TextBlock x:Name="ClockText" FontSize="22" FontWeight="SemiBold" Foreground="White" VerticalAlignment="Center" />
+                        <TextBlock x:Name="ClockText" FontSize="22" Foreground="White" VerticalAlignment="Center" />
                     </Grid>
                 </StackPanel>
             </Grid>
@@ -66,8 +68,8 @@
                 <views:TuningView x:Name="TuningPage" Visibility="Collapsed" />
             </Grid>
 
-            <!-- #382: the sidebar, over the page and beside its content; the page and the top bar dim while it's open. -->
-            <Border x:Name="SidebarScrim" Grid.RowSpan="2" Background="#8006080C" Opacity="0" IsHitTestVisible="False"
+            <!-- #382: the sidebar, beside the page's content. While it has the focus, a tap anywhere else goes back to the page. -->
+            <Border x:Name="SidebarScrim" Grid.RowSpan="2" Background="Transparent" IsHitTestVisible="False"
                     Canvas.ZIndex="3" Tapped="SidebarScrim_Tapped" />
             <controls:SidebarView x:Name="Sidebar" Grid.RowSpan="2" Canvas.ZIndex="4" HorizontalAlignment="Left"
                                   VerticalAlignment="Stretch" Visibility="Collapsed" />
@@ -95,7 +97,7 @@
             <!-- First run (#261): the Beta Terms, full screen over everything but the splash and toasts. Built in code. -->
             <views:TermsView x:Name="Terms" Grid.RowSpan="2" Canvas.ZIndex="9" Visibility="Collapsed" />
 
-            <!-- While the sidebar is open its hints replace the page's (#382). -->
+            <!-- While the sidebar has the focus its hints replace the page's (#382). -->
             <controls:HintsBar x:Name="SidebarHints" Grid.Row="1" VerticalAlignment="Bottom" Canvas.ZIndex="6"
                                Visibility="Collapsed" />
 
@@ -120,12 +122,11 @@
                 <!-- The cover card: the selected tile lands here. Its drop shadow (the tile's, scaled up with the art) is drawn
                      in SplashCoverShadow, under the face, so it flies with the card. -->
                 <Grid x:Name="SplashCoverCard" HorizontalAlignment="Right" VerticalAlignment="Center"
-                      Margin="0,0,120,40" Width="620" Height="620">
+                      Margin="0,0,88,40" Width="456" Height="456">
                     <Grid x:Name="SplashCoverShadow" IsHitTestVisible="False" />
                     <Border x:Name="SplashCoverFace" CornerRadius="16">
                         <Grid>
-                            <TextBlock x:Name="SplashCoverTitle" Margin="32" TextWrapping="WrapWholeWords" FontSize="44"
-                                       FontWeight="Bold" VerticalAlignment="Bottom" MaxLines="4" TextTrimming="WordEllipsis" />
+                            <TextBlock x:Name="SplashCoverTitle" Margin="32" TextWrapping="WrapWholeWords" FontSize="44" VerticalAlignment="Bottom" MaxLines="4" TextTrimming="WordEllipsis" />
                             <Image x:Name="SplashCover" Stretch="UniformToFill" />
                         </Grid>
                     </Border>
@@ -137,21 +138,22 @@
                     </Grid.ColumnDefinitions>
                     <StackPanel x:Name="SplashInfo" Spacing="18" VerticalAlignment="Bottom">
                         <Image x:Name="SplashLogo" MaxWidth="520" MaxHeight="200" Stretch="Uniform" HorizontalAlignment="Left" />
-                        <TextBlock x:Name="SplashTitle" FontSize="48" FontWeight="Bold" TextWrapping="WrapWholeWords"
+                        <TextBlock x:Name="SplashTitle" FontSize="48" TextWrapping="WrapWholeWords"
                                    MaxLines="2" TextTrimming="CharacterEllipsis" MaxWidth="900" HorizontalAlignment="Left" />
                         <StackPanel Orientation="Horizontal" Spacing="14">
                             <ProgressRing x:Name="SplashRing" Width="24" Height="24" IsActive="False" Foreground="White" />
-                            <TextBlock x:Name="SplashStatus" FontSize="20" FontWeight="SemiBold" VerticalAlignment="Center"
+                            <TextBlock x:Name="SplashStatus" FontSize="20" VerticalAlignment="Center"
                                        TextWrapping="Wrap" MaxWidth="900" />
                             <ContentControl x:Name="SplashVia" IsTabStop="False" VerticalAlignment="Center" Visibility="Collapsed" />
                         </StackPanel>
                     </StackPanel>
-                    <TextBlock x:Name="SplashHint" Grid.Column="1" FontSize="16" VerticalAlignment="Bottom" />
+                    <TextBlock x:Name="SplashHint" Grid.Column="1" FontSize="19" VerticalAlignment="Bottom" />
                 </Grid>
             </Grid>
 
             <!-- Toasts (#110): console-style, never focusable, above everything -->
             <controls:ToastHost x:Name="Toasts" Grid.RowSpan="2" Canvas.ZIndex="11" />
         </Grid>
+        </Viewbox>
     </UserControl>
 </Window>

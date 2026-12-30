@@ -187,7 +187,7 @@ public sealed partial class ShareSheet : UserControl
         var on = i == _focus;
         var row = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 14 };
         if (on) row.Children.Add(AnalyticsView.ButtonDot("A"));
-        var t = AnalyticsView.Plain(Actions[i], 22, semibold: true);
+        var t = AnalyticsView.Plain(Actions[i], 22);
         t.Foreground = new SolidColorBrush(on ? Color.FromArgb(255, 0x10, 0x12, 0x18) : TypeScale.Primary);
         t.VerticalAlignment = VerticalAlignment.Center;
         row.Children.Add(t);
@@ -353,7 +353,7 @@ public sealed partial class ShareSheet : UserControl
         panel.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
         panel.Children.Add(new Viewbox { Child = canvas, Width = 360, Height = 360, VerticalAlignment = VerticalAlignment.Center });
         var steps = new StackPanel { Spacing = 14, VerticalAlignment = VerticalAlignment.Center };
-        steps.Children.Add(AnalyticsView.Plain("Scan with your phone's camera", 26, semibold: true));
+        steps.Children.Add(AnalyticsView.Plain("Scan with your phone's camera", 26));
         steps.Children.Add(AnalyticsView.Muted("Your phone needs to be on the same Wi-Fi as this PC. The image opens in its browser; save it from there.", 18));
         steps.Children.Add(AnalyticsView.Muted("The link only works while this is open. If Windows asks, allow Game Atlas on private networks.", 18));
         var link = AnalyticsView.Muted(_server.Link.ToString(), 15);

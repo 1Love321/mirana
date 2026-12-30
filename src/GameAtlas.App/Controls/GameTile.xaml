@@ -15,8 +15,7 @@
                 <Image x:Name="CoverImage" Stretch="UniformToFill" />
                 <!-- No art: the title in the display face on the title's own colour (#21). -->
                 <TextBlock x:Name="FallbackTitle" TextWrapping="WrapWholeWords" TextAlignment="Center"
-                           HorizontalAlignment="Center" VerticalAlignment="Center" Margin="20"
-                           FontWeight="Bold" FontSize="28" MaxLines="3" TextTrimming="CharacterEllipsis" />
+                           HorizontalAlignment="Center" VerticalAlignment="Center" Margin="20" FontSize="28" MaxLines="3" TextTrimming="CharacterEllipsis" />
                 <!-- Depth: a gentle darkening over the bottom 30 % and a faint top-lit edge. -->
                 <Rectangle x:Name="BottomShade" VerticalAlignment="Bottom" IsHitTestVisible="False">
                     <Rectangle.Fill>
@@ -48,7 +47,7 @@
                             <ColumnDefinition Width="*" />
                         </Grid.ColumnDefinitions>
                         <FontIcon x:Name="StatusGlyph" FontSize="16" VerticalAlignment="Center" />
-                        <TextBlock x:Name="StatusText" Grid.Column="1" FontSize="15" FontWeight="SemiBold" VerticalAlignment="Center"
+                        <TextBlock x:Name="StatusText" Grid.Column="1" FontSize="19" VerticalAlignment="Center"
                                    TextTrimming="CharacterEllipsis" TextWrapping="NoWrap" />
                     </Grid>
                 </Border>
@@ -59,7 +58,7 @@
                     <Grid>
                         <Image x:Name="StoreMark" Width="24" Height="24" Stretch="Uniform" Visibility="Collapsed" />
                         <FontIcon x:Name="StoreGlyph" FontSize="20" Foreground="White" Visibility="Collapsed" />
-                        <TextBlock x:Name="StoreLetter" FontSize="22" FontWeight="ExtraBold" Foreground="White"
+                        <TextBlock x:Name="StoreLetter" FontSize="22" Foreground="White"
                                    HorizontalAlignment="Center" VerticalAlignment="Center" Margin="0,0,0,2" />
                     </Grid>
                 </Border>
@@ -72,17 +71,17 @@
                 <Border x:Name="PlatformBadge" HorizontalAlignment="Left" VerticalAlignment="Bottom" Margin="10" Padding="8,3,8,4"
                         CornerRadius="6" Background="#D90B0F14" BorderBrush="#59FFFFFF" BorderThickness="1" Visibility="Collapsed">
                     <StackPanel Orientation="Horizontal" Spacing="6">
-                        <TextBlock x:Name="PlatformText" FontSize="14" FontWeight="Bold" CharacterSpacing="60" Foreground="White" VerticalAlignment="Center" />
+                        <TextBlock x:Name="PlatformText" FontSize="19" CharacterSpacing="60" Foreground="White" VerticalAlignment="Center" />
                         <StackPanel x:Name="DiscTag" Orientation="Horizontal" Spacing="6" Visibility="Collapsed">
-                            <TextBlock Text="·" FontSize="14" Foreground="#B3FFFFFF" VerticalAlignment="Center" />
+                            <TextBlock Text="·" FontSize="19" Foreground="#B3FFFFFF" VerticalAlignment="Center" />
                             <FontIcon Glyph="&#xE958;" FontSize="13" Foreground="White" VerticalAlignment="Center" />
-                            <TextBlock x:Name="DiscText" FontSize="14" Foreground="White" VerticalAlignment="Center" />
+                            <TextBlock x:Name="DiscText" FontSize="19" Foreground="White" VerticalAlignment="Center" />
                         </StackPanel>
                     </StackPanel>
                 </Border>
                 <Border x:Name="MissingMark" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="10" Width="30" Height="30"
                         CornerRadius="15" Background="#FFC98A1B" Visibility="Collapsed">
-                    <TextBlock Text="!" FontWeight="Bold" FontSize="17" Foreground="#FF0B0F14" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                    <TextBlock Text="!" FontSize="19" Foreground="#FF0B0F14" HorizontalAlignment="Center" VerticalAlignment="Center" />
                 </Border>
 
                 <!-- Update / install progress (#21): 6 px along the bottom edge. -->
