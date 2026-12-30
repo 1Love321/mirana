@@ -38,15 +38,21 @@ For your profile picture and play time, Game Atlas reads your Windows account pi
 
 ## What Game Atlas sends
 
-Nothing about you. Game Atlas has no account, no analytics, no ads and no tracking, and it does not send your
-library or any personal information anywhere. The one thing it can send, only if you say yes, is a crash report
-(below).
+Game Atlas has no account, no analytics, no ads and no tracking, and it does not send your
+library or your play time anywhere. Two requests contain your public Steam account number, both to Steam: the ones for your
+achievements and your profile picture. A crash report is sent only if you say yes (below).
 
 The only network requests it makes are:
 
 - **Steam games:** the game's public store page (`store.steampowered.com`) for its description, genre, release year and
   developer, and its public artwork from Steam's image servers (`shared.steamstatic.com` and Steam's other image
   addresses). These requests contain the game's public Steam app ID and your Windows language and region.
+- **Steam achievements:** for Steam games you've played, and one you rest on in Home's Stage Left layout, your public achievements
+  (`steamcommunity.com/profiles/<your Steam ID>/stats/<app ID>/achievements`) and how many players have each one
+  (`api.steampowered.com`). The first request contains your public Steam account number and the game's app ID, the second only the app ID.
+  No key or sign-in is used, and nothing comes back unless your profile's game details are public.
+- **Game updates:** in Home's Stage Left layout, the latest update of a Steam game you rest on, from Steam's public news
+  (`api.steampowered.com`). The request contains only the game's app ID. The answer is kept on your device for at least six hours.
 - **Xbox games:** the Microsoft Store's public catalogue (`displaycatalog.mp.microsoft.com`) for the same details, and the
   game's artwork from Microsoft's image servers (`store-images.s-microsoft.com`). These requests contain the game's package
   name or store ID and your Windows language and region.
@@ -77,7 +83,7 @@ The only network requests it makes are:
   also share crash data with Microsoft (and through it with us, as Partner Center health reports) according to
   your Windows diagnostic data settings.
 
-These services have their own privacy policies (Valve, Microsoft, the Wikimedia Foundation and Sentry).
+Like every internet connection, these show your IP address to the service that answers. The services have their own privacy policies (Valve, Microsoft, the Wikimedia Foundation and Sentry).
 
 ## Game Atlas for SteamOS
 

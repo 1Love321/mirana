@@ -51,13 +51,18 @@ public static class AboutTexts
             "Your game list, play time, settings, artwork and profile picture are kept in Game Atlas's own folder on this device. " +
             "Game Atlas reads the stores' own files on this PC to list your games; it never asks for a store password and doesn't sign in to any store."),
         new("What Game Atlas sends",
-            "Nothing about you: no account, no analytics, no ads, no tracking. The only requests it makes are for each game's public description and artwork from its own store " +
-            "(Steam, with the game's app ID; the Microsoft Store, with the game's package name; both with your Windows language and region), " +
-            "a short description from Wikipedia for games no store knows (with the title), " +
-            "your public Steam profile picture if you choose it, " +
-            "and update checks (the Microsoft Store and Windows Update; test builds also read the public list of test builds on GitHub)."),
+            "No account, no analytics, no ads, no tracking. Your library and what you play are never sent. The services below see your IP address, like every service you connect to, and only what's named here."),
+        new("Steam",
+            "The app ID of a game, for its description, artwork and latest update, with your Windows language and region. " +
+            "Your public Steam account number, for your achievements in games you play and, if you choose it, your Steam profile picture. No password or sign-in."),
+        new("Microsoft",
+            "An Xbox game's package name, for its description and artwork, with your Windows language and region. Update checks go through the Microsoft Store and Windows Update."),
+        new("Wikipedia and Wikidata",
+            "The title of a game no store knows, for a short description."),
+        new("GitHub",
+            "Test builds only: the public list of test builds, and the build you choose to install."),
         new("Crash reports",
-            "Only if you say yes (Settings › System › Crash reports). A report is cleaned of your names, accounts, game titles, folders and keys before it is sent to Sentry, which stores it so the crash can be fixed."),
+            "Only if you say yes (Settings › System › Crash reports). A report goes to Sentry (sentry.io). It is cleaned of your names, accounts, game titles, folders and keys before it is sent, and stored there so the crash can be fixed."),
         new("The full policy",
             "PRIVACY.md at https://github.com/bertology1/mirana. Questions: open an issue there."),
     ];

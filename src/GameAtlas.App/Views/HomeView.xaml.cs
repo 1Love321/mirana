@@ -593,6 +593,31 @@ public sealed partial class HomeView : UserControl, IInputView, IGameMenuPage
     /// </summary>
     private void RenderFacts()
     {
+        FillFacts();
+        FactsBlock.Orientation = Orientation.Horizontal;
+        if (!IsStage || FactsBlock.Children.Count < 2) return;
+        // Stage Left's column is narrow: what doesn't fit beside the genre goes on a second line, never cut off.
+        double width = -FactsBlock.Spacing;
+        foreach (var c in FactsBlock.Children)
+        {
+            c.Measure(new Windows.Foundation.Size(double.PositiveInfinity, double.PositiveInfinity));
+            width += c.DesiredSize.Width + FactsBlock.Spacing;
+        }
+        if (width <= PageLayout.StageInfo) return;
+        var second = new StackPanel { Orientation = Orientation.Horizontal, Spacing = FactsBlock.Spacing };
+        while (FactsBlock.Children.Count > 1)
+        {
+            var c = FactsBlock.Children[1];
+            FactsBlock.Children.RemoveAt(1);
+            second.Children.Add(c);
+        }
+        if (FactsBlock.Children[0] is FrameworkElement first) first.HorizontalAlignment = HorizontalAlignment.Left;
+        FactsBlock.Orientation = Orientation.Vertical;
+        FactsBlock.Children.Add(second);
+    }
+
+    private void FillFacts()
+    {
         FactsBlock.Children.Clear();
         if (Selected is not { } game) return;
 

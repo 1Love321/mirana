@@ -154,6 +154,10 @@ This replaces DE and CO. Stay online for a few minutes first, so the genres of y
 2. **A** on one: the install screen opens. Start it. **Check:** the tile says Installing or the percentage, and so does the line under the details. When it's done, the focus is still on it.
 3. Uninstall a game. **Check:** the focus stays in the grid. With one row of games only (nothing to suggest), it's in the middle.
 
+### ED. Privacy window (#455, first part)
+1. **Settings › System › About Game Atlas › Privacy.** **Check:** one entry per service (Steam, Microsoft, Wikipedia and Wikidata, GitHub), each with what is sent. Steam's names your public
+   account number, for achievements and the profile picture. **Up/Down** scroll to the end.
+
 Older steps that say **Game options** now mean the **game page** (X).
 
 ## New in 0.29.825: the Game Bar widget is gone (#378)
