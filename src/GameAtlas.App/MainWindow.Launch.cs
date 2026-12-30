@@ -235,7 +235,8 @@ public sealed partial class MainWindow
             var (_, glow) = await ArtSampler.LogoAsync(game.Art.TitleLogo);
             if (run != _splashRun || !_launching || logo is null) return;
             _splashLight ??= new Controls.LogoLight(SplashLogoLight, SplashLogo, shadow: false); // #458
-            _splashLight.On = glow;
+            await _splashLight.SetAsync(game.Art.TitleLogo, glow);
+            if (run != _splashRun || !_launching) return;
             SplashLogo.Source = logo;
             SplashTitle.Visibility = Visibility.Collapsed;
             logo.ImageFailed += (_, _) => { SplashLogo.Source = null; SplashTitle.Visibility = Visibility.Visible; };

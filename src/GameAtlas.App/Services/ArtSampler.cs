@@ -13,17 +13,21 @@ public static class ArtSampler
 {
     private static readonly Dictionary<string, Color?> Accents = [];
 
+    internal static async Task<IRandomAccessStream> OpenAsync(string source)
+    {
+        source = await ArtFiles.LocalAsync(source);
+        return ArtFiles.IsWeb(source)
+            ? await RandomAccessStreamReference.CreateFromUri(new Uri(source)).OpenReadAsync()
+            : File.OpenRead(source).AsRandomAccessStream();
+    }
+
     /// <summary>BGRA pixels of the image scaled to <paramref name="width"/> wide, or null if it can't be read.</summary>
     public static async Task<(byte[] Pixels, int Width, int Height)?> SampleAsync(string? source, uint width = 48, bool alpha = false)
     {
         if (string.IsNullOrEmpty(source)) return null;
         try
         {
-            source = await ArtFiles.LocalAsync(source);
-            IRandomAccessStream stream = ArtFiles.IsWeb(source)
-                ? await RandomAccessStreamReference.CreateFromUri(new Uri(source)).OpenReadAsync()
-                : File.OpenRead(source).AsRandomAccessStream();
-            using (stream)
+            using (var stream = await OpenAsync(source))
             {
                 var decoder = await BitmapDecoder.CreateAsync(stream);
                 var h = Math.Max(1u, (uint)Math.Round(width * (double)decoder.PixelHeight / Math.Max(1, decoder.PixelWidth)));

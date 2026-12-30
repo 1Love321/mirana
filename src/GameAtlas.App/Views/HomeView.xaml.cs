@@ -786,7 +786,8 @@ public sealed partial class HomeView : UserControl, IInputView, IGameMenuPage
         var (bounds, glow) = await ArtSampler.LogoAsync(source);
         if (source != _logoSource) return;
         _logoBounds = bounds;
-        _logoLight.On = glow; // #458: known before the logo shows
+        await _logoLight.SetAsync(source, glow); // #458: there before the logo shows
+        if (source != _logoSource) return;
         LogoImage.Source = image;
         void Show()
         {

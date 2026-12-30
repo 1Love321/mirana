@@ -267,7 +267,7 @@ public sealed partial class PauseView : UserControl
         var logo = new Image { Stretch = Stretch.Uniform, MaxHeight = K(200), MaxWidth = K(760), HorizontalAlignment = HorizontalAlignment.Left, Visibility = Visibility.Collapsed };
         var behind = new Border { IsHitTestVisible = false };
         var light = new LogoLight(behind, logo, shadow: false); // #458
-        void Show(ImageSource art) { light.On = _logoGlow; logo.Source = art; logo.Visibility = Visibility.Visible; name.Visibility = Visibility.Collapsed; }
+        void Show(ImageSource art) { _ = light.SetAsync(game.Art.TitleLogo, _logoGlow); logo.Source = art; logo.Visibility = Visibility.Visible; name.Visibility = Visibility.Collapsed; }
         logo.ImageFailed += (_, _) => { logo.Visibility = Visibility.Collapsed; name.Visibility = Visibility.Visible; };
         if (_logoArt is { } had) Show(had);
         else if (game.Art.TitleLogo is { } source) _ = LoadAsync(source);
