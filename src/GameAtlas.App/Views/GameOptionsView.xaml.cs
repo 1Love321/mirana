@@ -3,7 +3,6 @@ using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using GameAtlas.App.Controls;
 using GameAtlas.App.Services;
-using GameAtlas.Core.FrameGen;
 using GameAtlas.Core.Models;
 using GameAtlas.Core.Stores;
 
@@ -117,14 +116,11 @@ public sealed partial class GameOptionsView : UserControl, IInputView
     {
         if (!IsOpen) return;
         IsOpen = false;
-        CancelHold();
         _iconFocus = null;
         if (_page != Page.Main)
         {
-            var wasFrameGen = _page is not (Page.Main or Page.Collections);
             _page = Page.Main;
             Hints.SetHints(MainHints);
-            if (wasFrameGen) FrameGenDone?.Invoke();
         }
         Panel.Translation = new Vector3(Motion.Allowed ? 32 : 0, 0, 0);
         Panel.Opacity = 0;
@@ -141,7 +137,7 @@ public sealed partial class GameOptionsView : UserControl, IInputView
     private async void SetGame(Game game)
     {
         var fresh = !ReferenceEquals(game, _game) && game.Id != _game?.Id;
-        if (fresh && _page != Page.Main) { var frameGen = _page != Page.Collections; _page = Page.Main; if (frameGen) FrameGenDone?.Invoke(); }
+        if (fresh && _page != Page.Main) _page = Page.Main;
         _game = game;
         ShowHeader(game);
         Rebuild(resetFocus: fresh || !IsOpen);
@@ -167,24 +163,9 @@ public sealed partial class GameOptionsView : UserControl, IInputView
 
     public void OnAction(GameAction action)
     {
-        if (_holdTimer is not null && action != GameAction.A) CancelHold();
         if (HandleIconAction(action)) return; // #279: the icons on the art
         if (action == GameAction.Y && _game is { } g)
         {
-            // Y in the panel: Reset to defaults. Y on the row of an untested LS version: check for a Game Atlas update.
-            if (_page == Page.FrameGen && Info(g) is { Status.Availability: not LsAvailability.UnsupportedVersion } info
-                && info.Settings.State != FrameGenState.FollowLsProfile)
-            {
-                App.Services.Sounds.Play(UiSound.Back);
-                Change(g, info.Settings.ResetTuning());
-                return;
-            }
-            if (_page == Page.Main && _iconFocus is null && List.Focused?.Key == "frameGen" && Info(g) is { Status.Availability: LsAvailability.UnsupportedVersion })
-            {
-                App.Services.Sounds.Play(UiSound.Open);
-                UpdateCheckRequested?.Invoke();
-                return;
-            }
             // #279: Y toggles Favourite from anywhere in the drawer (a toast says which way).
             if (_page == Page.Main)
             {
@@ -229,9 +210,6 @@ public sealed partial class GameOptionsView : UserControl, IInputView
         var favourite = settings.Favourites.Contains(game.Id);
         var hidden = settings.HiddenFromHome.Contains(game.Id);
         if (_page != Page.Main) HideHeaderIcons(); // #279: the icons are for the main list only
-        if (_page == Page.FrameGen) { List.SetRows(FrameGenPanelRows(game), resetFocus); return; }
-        if (_page == Page.ExePick) { List.SetRows(ExePickRows(game), resetFocus); return; }
-        if (_page == Page.ManualSetup) { List.SetRows(ManualSetupRows(game), resetFocus); return; }
         if (_page == Page.Collections) { List.SetRows(CollectionRows(game, settings), resetFocus); return; } // #372
         var nowPlaying = NowPlaying is { } now && now.GameId == game.Id;
         var rows = new List<OptionRow>();
@@ -379,10 +357,9 @@ public sealed partial class GameOptionsView : UserControl, IInputView
         return $"{GameAtlas.Core.OtherPlatforms.OtherPlatformsLibrary.OpensWith(o)}{disc} · {played}";
     }
 
-    /// <summary>#279: Game improvements: Frame generation (#128) and Tuning (#97).</summary>
+    /// <summary>#279: Game improvements: Tuning (#97) and Auto SR.</summary>
     private IEnumerable<OptionRow> Improvements(Game game)
     {
-        foreach (var row in FrameGenRows(game)) yield return row with { Section = row.Section ?? "Game improvements" };
         yield return new OptionRow("tuning", "Tuning")
         {
             Section = "Game improvements", Glyph = "\uEC4A", Opens = true, Detail = "Find the sweet spot: power limit and frame cap",

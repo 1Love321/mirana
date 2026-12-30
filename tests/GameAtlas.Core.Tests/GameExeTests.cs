@@ -1,4 +1,4 @@
-using GameAtlas.Core.FrameGen;
+using GameAtlas.Core.InGame;
 using GameAtlas.Core.Models;
 
 namespace GameAtlas.Core.Tests;

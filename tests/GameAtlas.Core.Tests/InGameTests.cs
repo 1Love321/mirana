@@ -1,4 +1,3 @@
-using GameAtlas.Core.FrameGen;
 using GameAtlas.Core.InGame;
 using GameAtlas.Core.Models;
 using GameAtlas.Core.Navigation;
@@ -64,7 +63,7 @@ public class InGameTests
             Assert.Null(s.Update(pads, At(3))); // once per hold
             return fired;
         }
-        Assert.Equal(InGameShortcut.FrameGeneration, Held(view | PadButtons.RB));
+        Assert.Null(Held(view | PadButtons.RB)); // frame generation went with Lossless Scaling (#465)
         Assert.Equal(InGameShortcut.Mute, Held(PadButtons.None, view | PadButtons.LB));
         Assert.Null(Held(view));
         Assert.Null(Held(PadButtons.LB | PadButtons.RB));
@@ -290,28 +289,5 @@ public class InGameTests
         Assert.False(f.Settled(At(2)));
         f.PlayerLeft();
         Assert.True(f.Settled(At(2)));
-    }
-
-    // ---- Improvements ---------------------------------------------------------------------------------------------------
-
-    [Fact]
-    public void Improvements_are_the_games_rows_under_two_headings()
-    {
-        var model = new ImprovementsModel("Hades", null, antiCheat: false);
-        var rows = DrawerImprovements.Rows(model);
-        Assert.Equal(model.Rows.Select(r => r.Id), rows.Select(r => r.Row.Id));
-        Assert.Equal(DrawerImprovements.FrameGeneration, rows[0].Section);
-        Assert.Contains(rows, r => r.Section == DrawerImprovements.Scaling);
-    }
-
-    [Fact]
-    public void A_change_keeps_the_anti_cheat_answer_and_delay()
-    {
-        var previous = FrameGenSettings.Defaults with { AntiCheat = AntiCheatSetting.No, AutoScaleDelay = 4 };
-        var model = new ImprovementsModel("Hades", previous, antiCheat: false);
-        model.Press(ImprovementsModel.FrameGenId);
-        var stored = DrawerImprovements.ToStore(model, previous);
-        Assert.True(stored.IsOn);
-        Assert.Equal((AntiCheatSetting.No, 4), (stored.AntiCheat, stored.AutoScaleDelay));
     }
 }

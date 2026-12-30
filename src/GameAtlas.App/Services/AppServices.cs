@@ -1,5 +1,4 @@
 using GameAtlas.Core.Art;
-using GameAtlas.Core.FrameGen;
 using GameAtlas.Core.Models;
 using GameAtlas.Core.Platform;
 using GameAtlas.Core.Profile;
@@ -43,13 +42,8 @@ public sealed class AppServices
         Synopses = new GameAtlas.Core.Details.SynopsisService(http, Path.Combine(DataDir, "synopses.json"), agent, metadata) { Log = m => CrashLog.Note("Synopsis", m) };
         AiArtwork.Init(DataDir); // #336
         AiArtwork.Log = m => CrashLog.Note("AI artwork", m);
-        LosslessService.Note = CrashLog.Note;
-        LosslessService.Error = CrashLog.Write;
-        Lossless = new LosslessService(DataDir);
     }
 
-    /// <summary>Lossless Scaling, for frame generation (#122–#129). Sold separately; nothing of it ships with Game Atlas.</summary>
-    public LosslessService Lossless { get; }
 
     /// <summary>#332: short plot synopses from Wikipedia, looked up once per game.</summary>
     public GameAtlas.Core.Details.SynopsisService Synopses { get; }

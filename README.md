@@ -67,18 +67,9 @@ in the spirit of Steam Big Picture and Winhanced. Built with C#, .NET 10 and Win
 - **Navigation sounds.** Short, original UI sounds (CC0, see `src/GameAtlas.App/Assets/Sounds/LICENSE.md`), with
   an on/off switch and volume in *Settings › Sounds*.
 - **Game options** (X, or the button on Home). Change a game's cover, background, logo or icon from [SteamGridDB](https://www.steamgriddb.com/),
-  reset it to the store's artwork, or turn on frame generation for it.
+  or reset it to the store's artwork.
 - **SteamGridDB artwork.** Epic and GOG games (and anything else without art) get covers, backgrounds and logos
   filled in automatically during sync. Your own choices survive re-syncs.
-- **Frame generation.** Works with Lossless Scaling (sold separately). Game Atlas isn't affiliated with or endorsed by
-  Lossless Scaling's developer. If you own it on Steam, set it up once (Windows asks for permission once) and it runs
-  hidden in the background: no window, no permission prompt and no focus change when a game starts. Then turn frame
-  generation on per game in *Game options › Frame generation* (Fixed 2x/3x/4x or Adaptive to a target frame rate,
-  flow scale, performance mode, start delay) with the controller. Game Atlas keeps one `GameAtlas · <Game>` profile
-  per game in Lossless Scaling's settings, backs the file up before every change (the last 10 copies), never touches
-  your own profiles, and only writes on Lossless Scaling versions it has been tested with; any other version is shown
-  read-only. Games with anti-cheat start as *Not recommended*. Before uninstalling Game Atlas, use *Settings › Frame
-  Generation › Remove the Lossless Scaling setup*.
 - **Xbox full screen experience home app.** The package declares the `windows.gamingApp` extension,
   so on Windows 11 24H2+ Game Atlas shows up under *Settings › Gaming › Full screen experience › Home app*
   as soon as it's installed. No script and no Developer Mode needed.
@@ -226,8 +217,7 @@ Layout:
 src/GameAtlas.Core/        .NET 10 library: models, store scanners, library sync + cache, launching
   Stores/               SteamScanner, EpicScanner, GogScanner, XboxScanner
   Art/                  SteamGridDB client, artwork cache, overrides and automatic fill-in
-  FrameGen/             Lossless Scaling: locating it, the Settings.xml reader, schema gate and transactional
-                        writer, per-game profiles, the start task, game exe lookup, anti-cheat detection
+  InGame/               The pause screen, the running game's program, quitting it
   Parsing/              Valve VDF parser, MSIX package family name calculation
   Services/             LibraryService, SettingsStore, GameLauncher
 src/GameAtlas.App/         WinUI 3 app (MSIX)

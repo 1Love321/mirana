@@ -10,7 +10,7 @@ public class WidgetLeftoversTests
     {
         using var dir = new TempDir();
         foreach (var f in WidgetLeftovers.Files) dir.Write(f, "x");
-        string[] kept = ["settings.json", "library.json", "log.txt", "ls-focus.txt", "ls-backups/Settings.xml"];
+        string[] kept = ["settings.json", "library.json", "log.txt", "ls-backups/Settings.xml"];
         Directory.CreateDirectory(Path.Combine(dir.Path, "ls-backups"));
         foreach (var f in kept) File.WriteAllText(Path.Combine(dir.Path, f), "x");
 
@@ -37,7 +37,7 @@ public class WidgetLeftoversTests
         var store = new SettingsStore(file);
         var settings = await store.LoadAsync();
         Assert.True(settings.InGameControlsEnabled);
-        Assert.Equal(3, settings.FrameGenByGame["steam:1"].Multiplier);
+        Assert.Equal(3, settings.FrameGenByGame!.Value.GetProperty("steam:1").GetProperty("multiplier").GetInt32());
         await store.SaveAsync(settings);
         Assert.DoesNotContain("widget", File.ReadAllText(file), StringComparison.OrdinalIgnoreCase);
     }

@@ -4,7 +4,7 @@ using System.Xml.Linq;
 using GameAtlas.Core.Models;
 using GameAtlas.Core.Stores;
 
-namespace GameAtlas.Core.FrameGen;
+namespace GameAtlas.Core.InGame;
 
 /// <summary>Where a game's exe came from (#127).</summary>
 [System.Text.Json.Serialization.JsonConverter(typeof(System.Text.Json.Serialization.JsonStringEnumConverter<ExeSource>))]
@@ -20,8 +20,8 @@ public enum ExeSource
 
 /// <summary>
 /// The exe a game really runs as (#127), stored per game. Store launches (steam://rungameid/…, Epic URIs, Xbox AUMIDs)
-/// often start a launcher or stub first, so the launch command doesn't say which exe ends up in front; LS profiles
-/// (#126) and Now playing need that exe.
+/// often start a launcher or stub first, so the launch command doesn't say which exe ends up in front; Now
+/// playing and Quit game need that exe.
 /// </summary>
 public sealed record ResolvedExe(string Name, string? Path, string? WindowTitle, DateTimeOffset ResolvedAt, ExeSource Source)
 {

@@ -1,6 +1,5 @@
 using GameAtlas.App.Controls;
 using GameAtlas.App.Services;
-using GameAtlas.Core.FrameGen;
 using GameAtlas.Core.InGame;
 using GameAtlas.Core.Models;
 using GameAtlas.Core.Notifications;
@@ -10,14 +9,14 @@ namespace GameAtlas.App;
 /// <summary>
 /// #379: the pause screen. The hold (or the Library button) over a game started from Game Atlas brings Game Atlas to the
 /// front on it and minimises the game; Resume, B or the same again puts the game back. No window is drawn over the game.
-/// #381: the shortcuts, which leave the game in front. What the device test (#380) needs is in the log under "Pause
+/// #381: the sound shortcut, which leaves the game in front. What the device test (#380) needs is in the log under "Pause
 /// screen": the game's screen mode and size before and after, how long each step took and what had the front.
 /// </summary>
 public sealed partial class MainWindow
 {
-    /// <summary>The game the pause screen is open for, its window, how it was shown before, whether Lossless Scaling was scaling it, and
+    /// <summary>The game the pause screen is open for, its window, how it was shown before, and
     /// whether the change of places is hidden behind the curtain (any game that isn't borderless).</summary>
-    private sealed record PausedGame(Game Game, nint Window, string Before, bool Scaling = false, bool Behind = false);
+    private sealed record PausedGame(Game Game, nint Window, string Before, bool Behind = false);
 
     private PausedGame? _paused;
     /// <summary>On the way to the pause screen or back to the game: another press waits until that's done.</summary>
@@ -29,9 +28,6 @@ public sealed partial class MainWindow
         PauseScreen.Status = () => string.Join(" · ", new[] { BatteryPanel.Visibility == Microsoft.UI.Xaml.Visibility.Visible ? BatteryText.Text : "", ClockText.Text }.Where(t => t.Length > 0));
         PauseScreen.ResumeRequested += () => _ = ResumeFromPauseAsync("Resume");
         PauseScreen.QuitRequested += () => { if (_paused is { } p) _ = QuitGameAsync(p.Game, 0); };
-        PauseScreen.Adjusted += (id, by) => DrawerChange(m => m.Adjust(id, by));
-        PauseScreen.Pressed += id => DrawerChange(m => m.Press(id) == ImprovementPress.Changed);
-        PauseScreen.HoldConfirmed += () => DrawerChange(m => m.ConfirmHold());
         PauseScreen.Sound += sound => _services.Sounds.Play(sound);
         _holds!.Shortcut += s => _ = OnShortcutAsync(s);
     }
@@ -54,7 +50,7 @@ public sealed partial class MainWindow
         var front = GetForegroundWindow();
         var running = GameStillRunning();
         if (running && IsPlayingWindow(front)) return front;
-        if (!running && LooksLikeTheGame(front) && LsHotkey.ProcessName(front) is { } name)
+        if (!running && LooksLikeTheGame(front) && ProcessTools.NameOf(front) is { } name)
         {
             CrashLog.Note("Pause screen", $"The game's program was {(_playingProcess is { Length: > 0 } was ? $"stored as {was}, which isn't running" : "not known")}: using {name}, which is in front");
             _playingProcess = name;
@@ -65,7 +61,7 @@ public sealed partial class MainWindow
     }
 
     /// <summary>Not a launcher or Windows itself; when another program was expected, it also has to fill the screen.</summary>
-    private bool LooksLikeTheGame(nint window) => window != 0 && window != _hwnd && LsHotkey.ProcessName(window) is { } name
+    private bool LooksLikeTheGame(nint window) => window != 0 && window != _hwnd && ProcessTools.NameOf(window) is { } name
         && !NotTheGame.Contains(name) && !LibraryTakeover.IsItsApp(name)
         && (_playingProcess is not { Length: > 0 } || ScreenMode(window) != GameScreenMode.Windowed);
 
@@ -77,8 +73,8 @@ public sealed partial class MainWindow
         {
             var since = DateTimeOffset.Now;
             var curtain = NeedsCover(game, window);
-            _paused = new PausedGame(game, window, Shape(window), LsHotkey.IsScaling(), curtain); // before the front is taken: that can end exclusive full screen
-            (_drawerGame, _drawerOver, _drawerView, _drawerModel) = (game, window, PauseScreen, null);
+            _paused = new PausedGame(game, window, Shape(window), curtain); // before the front is taken: that can end exclusive full screen
+            (_drawerGame, _drawerOver) = (game, window);
             _front.PlayerLeft();
             if (_launching) EndLaunch();
             if (GameOptions.IsOpen) CloseGameOptions();
@@ -103,7 +99,7 @@ public sealed partial class MainWindow
             if (GetForegroundWindow() != _hwnd)
             {
                 // The game won't let go of the front: minimised, it has to.
-                CrashLog.Note("Pause screen", $"{LsHotkey.ProcessName(GetForegroundWindow()) ?? "Another window"} kept the front: minimising the game first");
+                CrashLog.Note("Pause screen", $"{ProcessTools.NameOf(GetForegroundWindow()) ?? "Another window"} kept the front: minimising the game first");
                 ShowWindowAsync(window, 6 /* SW_MINIMIZE */);
                 for (var i = 0; i < 20 && GetForegroundWindow() != _hwnd; i++)
                 {
@@ -114,9 +110,8 @@ public sealed partial class MainWindow
             if (GetForegroundWindow() != _hwnd)
             {
                 _foreground.StopTaking();
-                CrashLog.Note("Pause screen", $"Windows kept the front with {LsHotkey.ProcessName(GetForegroundWindow()) ?? "another window"}: the game stays as it was");
+                CrashLog.Note("Pause screen", $"Windows kept the front with {ProcessTools.NameOf(GetForegroundWindow()) ?? "another window"}: the game stays as it was");
                 EndPause();
-                _drawerModel = null;
                 if (IsIconic(window)) ShowWindowAsync(window, 9 /* SW_RESTORE */);
                 OverToast("The pause screen couldn't open", ToastKind.Attention);
                 return;
@@ -138,9 +133,6 @@ public sealed partial class MainWindow
             return;
         }
         finally { _pauseMoving = false; }
-        if (_paused is null) return;
-        try { await LoadDrawerImprovementsAsync(game, PauseScreen); }
-        catch (Exception ex) { CrashLog.Write("Pause screen", ex); }
     }
 
     /// <summary>The display is back from the game's own mode: Game Atlas's window has kept one size for a moment. At most 1.5 s.</summary>
@@ -192,7 +184,7 @@ public sealed partial class MainWindow
             }
             if (!back)
             {
-                CrashLog.Note("Pause screen", $"{how}: {paused.Game.Title} didn't come back ({(window == 0 ? "no window" : IsIconic(window) ? "still minimised" : $"{LsHotkey.ProcessName(GetForegroundWindow()) ?? "nothing"} has the front")})");
+                CrashLog.Note("Pause screen", $"{how}: {paused.Game.Title} didn't come back ({(window == 0 ? "no window" : IsIconic(window) ? "still minimised" : $"{ProcessTools.NameOf(GetForegroundWindow()) ?? "nothing"} has the front")})");
                 _takeover.End();
                 BringToFront();
                 PauseScreen.Reveal();
@@ -207,24 +199,13 @@ public sealed partial class MainWindow
         }
         catch (Exception ex) { CrashLog.Write("Pause screen", ex); PauseScreen.Reveal(); return; }
         finally { _pauseMoving = _resuming = false; }
-        if (back) await FinishPauseAsync(paused, window);
     }
 
-    /// <summary>The Lossless Scaling values take effect. Back before they were read: scaling goes on if it was on.</summary>
-    private async Task FinishPauseAsync(PausedGame paused, nint window)
-    {
-        if (_drawerModel is not null) { await FinishDrawerImprovementsAsync(paused.Game, window, inFront: true); return; }
-        if (!paused.Scaling) return;
-        _toggleOnResume = true;
-        await ToggleOnResumeAsync(paused.Game);
-    }
-
-    /// <summary>The pause screen goes. The Lossless Scaling values stay for whoever finishes them.</summary>
+    /// <summary>The pause screen goes.</summary>
     private void EndPause()
     {
         if (_paused is null) return;
         _paused = null;
-        _drawerView = null;
         PauseScreen.Close(curtain: !_windowActive);
         if (_windowActive) Backdrop.SetActive(!_launching);
     }
@@ -235,7 +216,6 @@ public sealed partial class MainWindow
         if (_paused is not { } paused) return;
         CrashLog.Note("Pause screen", $"{paused.Game.Title} ended while paused");
         EndPause();
-        _drawerModel = null; // stored, and written to Lossless Scaling now that the game has closed
         _holds?.Stop();
         if (!_windowActive) return; // noticed when the player comes back
         BackInFront();
@@ -252,7 +232,6 @@ public sealed partial class MainWindow
             if (_pauseMoving || _windowActive || _paused is not { } paused || !IsPlayingWindow(front)) return;
             CrashLog.Note("Pause screen", $"{paused.Game.Title} came to the front by itself: {Shape(front)}, was {paused.Before}");
             EndPause();
-            await FinishPauseAsync(paused, front);
         }
         catch (Exception ex) { CrashLog.Write("Pause screen", ex); }
     }
@@ -265,12 +244,11 @@ public sealed partial class MainWindow
     {
         var front = GetForegroundWindow();
         if (_shortcutBusy || !_settings.InGameShortcuts || _windowActive || _paused is not null || _pauseMoving || _quitting || _overGame?.IsOpen == true
-            || _lastLaunched is not { } game || !IsPlayingWindow(front)) return;
+            || _lastLaunched is null || !IsPlayingWindow(front)) return;
         _shortcutBusy = true;
         try
         {
             if (shortcut == InGameShortcut.Mute) await ToggleMuteAsync();
-            else await ToggleFrameGenerationAsync(game, front);
         }
         catch (Exception ex) { CrashLog.Write("In-game shortcut", ex); }
         finally { _shortcutBusy = false; }
@@ -282,52 +260,6 @@ public sealed partial class MainWindow
         CrashLog.Note("In-game shortcut", $"Sound: {muted switch { true => "muted", false => "on", null => "no sound device" }}");
         // Muted, nothing can be heard: the silence says it, and the toast when it can be seen.
         await AnswerAsync(muted switch { true => "Sound off", false => "Sound on", null => "No sound device found" }, muted is false ? UiSound.Confirm : UiSound.Bump, muted is not null);
-    }
-
-    /// <summary>
-    /// Lossless Scaling on or off for the game in front, stored like a change on the pause screen. Never turns it on for a
-    /// game with anti-cheat, or in exclusive full screen, where it can't scale.
-    /// </summary>
-    private async Task ToggleFrameGenerationAsync(Game game, nint window)
-    {
-        var on = !LsHotkey.IsScaling();
-        CrashLog.Note("In-game shortcut", $"Frame generation {(on ? "on" : "off")} for {game.Title}; {ScreenMode(window)}");
-        await LoadDrawerImprovementsAsync(game, null);
-        if (_paused is not null || _drawerModel is not { } model) return; // the pause screen opened meanwhile
-        var message = ImprovementsMessage(game);
-        var theirs = message.State == ImprovementState.UserProfile; // the player's own profile: only switched, never changed
-        var no = Ls.Status.Install is null || !message.ShowsControls && !theirs
-            ? (string.IsNullOrEmpty(message.Title) ? "Lossless Scaling isn't set up" : $"Lossless Scaling: {message.Title}")
-            : on && model.AntiCheat ? "This game has anti-cheat: frame generation stays off"
-            : on && InExclusiveFullScreen() ? "Set the game to Borderless or Windowed for frame generation"
-            : null;
-        if (no is not null)
-        {
-            _drawerModel = null;
-            await AnswerAsync(no, UiSound.Bump, done: false);
-            return;
-        }
-        _ = AnswerAsync(on ? "Turning frame generation on" : "Turning frame generation off", on ? UiSound.Confirm : UiSound.Back, done: true);
-        LsHotkeyResult? result;
-        if (theirs)
-        {
-            _drawerModel = null;
-            var settings = Ls.Status.Install!.SettingsPath;
-            result = await Task.Run(() => LsHotkey.SetScalingAsync(on, settings, on ? CanScale : IsPlayingWindow, TimeSpan.FromMilliseconds(500), null));
-        }
-        else
-        {
-            if (model.Current.IsOn != on && model.Adjust(ImprovementsModel.FrameGenId, on ? 1 : -1))
-            {
-                _drawerPending = true;
-                await StoreImprovementsAsync(game, model);
-            }
-            _drawerWasOn = !on; // what Lossless Scaling is doing, whatever was stored
-            result = await FinishDrawerImprovementsAsync(game, window, inFront: true);
-        }
-        var worked = on ? result is LsHotkeyResult.Started or LsHotkeyResult.AlreadyScaling : result is LsHotkeyResult.Stopped or LsHotkeyResult.AlreadyOff;
-        CrashLog.Note("In-game shortcut", $"Frame generation {(on ? "on" : "off")}: {result?.ToString() ?? "not tried"}");
-        if (!worked && !_windowActive) await AnswerAsync($"Frame generation didn't turn {(on ? "on" : "off")}", UiSound.Bump, done: false);
     }
 
     /// <summary>A sound, which also reaches a game in exclusive full screen, and a toast that never takes the front.</summary>

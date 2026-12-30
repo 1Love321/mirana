@@ -24,10 +24,6 @@ Game Atlas never asks for a store password and doesn't sign in to any store; it 
 Turning a store's owned games off removes them from the list at the next sync. Installing hands off to the store's
 own app (`steam://install/<appid>`, or the game's page in GOG Galaxy).
 
-If Lossless Scaling is installed and you turn it on for a game, Game Atlas reads and edits Lossless Scaling's
-settings file (`%LocalAppData%\Lossless Scaling\Settings.xml`) on your PC to add that game's profile. It keeps a
-backup of the original file next to it and only changes profiles it created.
-
 ## What Game Atlas stores
 
 Your game list, the time you last played each game, your settings, downloaded artwork and a

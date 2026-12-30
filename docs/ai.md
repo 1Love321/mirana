@@ -43,7 +43,7 @@ API isn't supported, Settings shows "Not available on this device" and the norma
 - Windows gives apps **no supported API** to read or change Automatic Super Resolution per game. It's set by the
   player in Windows Settings › System › Display › Graphics (per app) and in Game Bar while playing.
 - Microsoft lists it as a preview NPU feature on the ROG Xbox Ally X among handhelds; it applies to games running
-  below the display's resolution, and should not be stacked with Lossless Scaling's own scaling on the same game.
+  below the display's resolution.
 - So Game Atlas shows **Auto SR (Windows)** in Game options › Game improvements and Settings › Game improvements, only
   on the ROG Xbox Ally X (`AutoSr.Supported`); A opens Windows' Graphics page (`ms-settings:display-advancedgraphics`).
   It changes nothing itself.

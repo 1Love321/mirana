@@ -330,10 +330,10 @@ public class LibraryServiceTests
 
         var other = new SettingsStore(file);
         await Task.WhenAll(Enumerable.Range(1, 20).Select(i => i % 2 == 0
-            ? store.SaveAsync(new GameAtlasSettings { LsSetupVersion = i })
+            ? store.SaveAsync(new GameAtlasSettings { LsStartTaskAsked = i })
             : (Task)other.LoadAsync()));
         Assert.Empty(Directory.GetFiles(t.Path, "*.tmp"));
-        var landed = (await new SettingsStore(file).LoadAsync()).LsSetupVersion;
+        var landed = (await new SettingsStore(file).LoadAsync()).LsStartTaskAsked;
         Assert.True(landed is > 0 and <= 20 && landed % 2 == 0, $"one of the saves, whole: {landed}");
     }
 
@@ -350,15 +350,15 @@ public class LibraryServiceTests
         Assert.False(otherCopy.InGameControlsAsked);
 
         await Task.Delay(30);
-        await app.SaveAsync(await app.LoadAsync() with { InGameControlsAsked = true, LsSetupVersion = 1 });
+        await app.SaveAsync(await app.LoadAsync() with { InGameControlsAsked = true, LsStartTaskAsked = 1 });
         var latest = await other.LoadAsync();
         Assert.True(latest.InGameControlsAsked);
-        Assert.Equal(1, latest.LsSetupVersion);
+        Assert.Equal(1, latest.LsStartTaskAsked);
 
         await Task.Delay(30);
-        await other.SaveAsync(latest with { LsLegacyCleaned = true });
+        await other.SaveAsync(latest with { LsDelayLowered = true });
         var back = await app.LoadAsync();
-        Assert.True(back.LsLegacyCleaned);
+        Assert.True(back.LsDelayLowered);
         Assert.True(back.InGameControlsAsked);
     }
 }

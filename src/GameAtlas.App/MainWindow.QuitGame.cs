@@ -37,7 +37,6 @@ public sealed partial class MainWindow
     {
         var over = _drawerOver;
         HideDrawer(over);
-        _drawerModel = null; // its changes are stored, and queued for Lossless Scaling once the game has closed
         await QuitGameAsync(game, over);
     }
 
@@ -75,7 +74,6 @@ public sealed partial class MainWindow
             if (result is not QuitResult.Closed) { Say(QuitMessage.Line(result, game.Title), _windowActive ? 0 : over, ToastKind.Attention); return; }
             _holds?.Stop();
             EndPause(); // #379
-            _drawerModel = null; // its changes are stored, and queued for Lossless Scaling
             GameOptions.NowPlaying = null;
             if (GameOptions.IsOpen) GameOptions.Refresh(null);
             _launchedSinceActive = false;
@@ -83,7 +81,6 @@ public sealed partial class MainWindow
             _services.Analytics.SessionEnded();
             if (!_windowActive) BringToFront();
             ShowToast(QuitMessage.Line(QuitResult.Closed, game.Title));
-            _ = CatchUpFrameGenAsync(); // what waited for the game to close
         }
         catch (Exception ex) { CrashLog.Write("Quit game", ex); }
         finally { _quitting = false; }

@@ -5,7 +5,7 @@ namespace GameAtlas.Core.Services;
 /// <summary>
 /// settings.json. A load reads the file again whenever
 /// it changed on disk since this store last read or wrote it: a stale copy saved back would undo the other's changes
-/// (the in-game controls answer and the Lossless Scaling setup were lost that way). Loads and saves take turns, and a
+/// (answers were lost that way). Loads and saves take turns, and a
 /// read that the file's sharing refuses keeps the copy already loaded.
 /// </summary>
 public sealed class SettingsStore(string file)
@@ -80,7 +80,7 @@ public sealed class SettingsStore(string file)
         // Stores added after the file was written default to on.
         var stores = new GameAtlasSettings().EnabledStores;
         foreach (var (store, on) in saved.EnabledStores) stores[store] = on;
-        return _value = WithKeptLists(FrameGen.FrameGenSettings.LowerOldDelays(FontStyles.Migrate(saved)) with
+        return _value = WithKeptLists(FontStyles.Migrate(saved) with
         {
             EnabledStores = stores,
             Sounds = saved.Sounds ?? new(),

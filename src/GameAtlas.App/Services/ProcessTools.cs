@@ -35,6 +35,14 @@ public static partial class ProcessTools
         finally { CloseHandle(process); }
     }
 
+    public static string? NameOf(nint window)
+    {
+        if (window == 0) return null;
+        GetWindowThreadProcessId(window, out var id);
+        try { using var p = System.Diagnostics.Process.GetProcessById((int)id); return p.ProcessName; }
+        catch (Exception) { return null; }
+    }
+
     public static int ProcessOf(nint window)
     {
         GetWindowThreadProcessId(window, out var id);

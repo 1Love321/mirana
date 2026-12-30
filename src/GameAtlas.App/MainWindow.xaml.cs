@@ -226,8 +226,7 @@ public sealed partial class MainWindow : Window
         _foreground.NeedsTap += () => ShowToast("Tap the screen to start using your controller.");
         InitGameExe();
         _foreground.ForegroundWindowChanged += OnForegroundForFront; // #194
-        InitFrameGen();
-        Settings.LsWithEveryGameToggled += on => _ = SetLsWithEveryGameAsync(on);
+        Settings.LsTaskRemoveRequested += () => _ = RemoveLsTaskAsync(); // #465
         InitInGameDrawer(); // #366-#370
         InitTerms(); // #261
         Closed += (_, _) =>
@@ -262,7 +261,6 @@ public sealed partial class MainWindow : Window
         _foreground.TakeForeground(); // #33: at sign-in Windows may not hand over the foreground on the first try
         _settings = await _services.Settings.LoadAsync();
         _settingsLoaded = true;
-        Step("Lossless Scaling with every game", RestoreLsWithEveryGame); // #214
         Step("Beta Terms", RestoreTermsConsent); // #289
         Step("Square artwork", RestoreSquareTiles); // #302
         if (!_settings.AppsSeeded || _services.Settings.Restored is not null)
@@ -297,11 +295,10 @@ public sealed partial class MainWindow : Window
             if (Environment.GetCommandLineArgs().Any(a => a.Equals("--demo-terms", StringComparison.OrdinalIgnoreCase)))
                 _ = AskForTermsAsync(demo: true);
             await StartDemoAsync();
-            ShowLsState();
             return;
         }
         // #261: first run: the Beta Terms come first. The library loads behind them; nothing that changes anything
-        // (Lossless Scaling, crash reports, sync) starts before the player agrees.
+        // (crash reports, sync) starts before the player agrees.
         var terms = AskForTermsAsync();
         // #314: each step on its own, so one that fails at sign-in doesn't skip the rest (the Apps tab, the sync).
         try { ApplyLibrary(await _services.Library.LoadAsync()); }
@@ -310,7 +307,7 @@ public sealed partial class MainWindow : Window
         Step("Performance", InitPerformance); // #315: start-up time at the first frame of Home
         await terms;
         Step("Activity", () => _ = InitActivityAsync()); // #237
-        Step("Frame generation", () => _ = CatchUpFrameGenAsync()); // #122/#123: find LS, retry unwritten changes, start it if a game uses it
+        Step("Lossless Scaling start task", () => _ = LookForLsTaskAsync()); // #465
         Step("Crash report", MaybeOfferCrashReport);
         Step("Widget leftovers", () => _ = CleanUpWidgetAsync()); // #378
         Step("Sync", () => _ = SyncAsync(announce: false)); // refresh in the background on every start
@@ -463,7 +460,6 @@ public sealed partial class MainWindow : Window
                 if (!_front.Settled(DateTimeOffset.Now)) OnEarlyReturn();
                 else BackInFront();
             }
-            else if (!_launchedSinceActive) _ = RefreshLsAsync(); // #129: states refresh on resume
             if (_installHandedOff || _services.Library.Current.SyncedAt is { } at && DateTimeOffset.UtcNow - at > ResyncAfter)
             {
                 _installHandedOff = false; // back from the store's installer: pick up the new game (#27)
@@ -475,7 +471,7 @@ public sealed partial class MainWindow : Window
         else
         {
             _clock.Stop();
-            if (_launchedSinceActive) { OnGameInFront(); WatchForDrawer(); }
+            if (_launchedSinceActive) WatchForDrawer();
             if (_paused is not null) OnLeftPauseScreen();
             if (_launching && !_preparingLaunch) FadeOutSplash(); // the game has focus: fade to black, then stop
 
@@ -489,7 +485,6 @@ public sealed partial class MainWindow : Window
         // The game has ended (if it's still running, Game options opened on Now playing, #112).
         _launchedSinceActive = false;
         _services.Analytics.SessionEnded();
-        _ = CatchUpFrameGenAsync(); // the game closed: write what waited, learned exes included
     }
 
     private void Shell_KeyDown(object sender, KeyRoutedEventArgs e)
@@ -657,7 +652,7 @@ public sealed partial class MainWindow : Window
         Show(view);
     }
 
-    /// <summary>#324: Settings › Updates (the start-up toast, Frame Generation's Check for update).</summary>
+    /// <summary>#324: Settings › Updates (the start-up toast).</summary>
     private void OpenUpdates()
     {
         _notices.MarkSeen(); // #355: opened, so the number on the avatar goes
@@ -733,7 +728,6 @@ public sealed partial class MainWindow : Window
     private void CloseGameOptions()
     {
         GameOptions.Close();
-        _ = FlushFrameGenAsync(); // #125: written when you leave the page
         Home.SetCovered(false);
         Library.SetCovered(false);
         HintsBar.SetCovered(false); // #149
@@ -1257,7 +1251,6 @@ public sealed partial class MainWindow : Window
 
         try
         {
-            await PrepareFrameGenAsync(game); // #123: LS running (hidden) before a frame generation game starts
             if (game.Other is not null && game.Launch is ExeLaunch other) await StartOtherAsync(game, other); // #319
             else if (game.Shortcut is not null && game.Launch is ExeLaunch direct) await Task.Run(() => { using var started = GameLauncher.StartDirect(direct); if (started is not null) _launch?.AddStarted(started.Id); }); // #343, #369
             else await Task.Run(() => GameLauncher.Launch(game.Launch));

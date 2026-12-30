@@ -32,8 +32,6 @@ public sealed partial class MainWindow
         _playStarted = DateTimeOffset.Now;
         _front.Start(_playStarted);
         (_gameFront, _gameLeft) = (0, null);
-        _launchFrameGenOn = FrameGenOf(game).IsOn;
-        _toggleOnResume = null;
         _earlyReturn++;
         GameOptions.NowPlaying = null;
         TrackProcesses(game); // #369
@@ -58,7 +56,7 @@ public sealed partial class MainWindow
     /// <summary>Not the game: Game Atlas itself, Game Bar, launchers, the shell, Lossless Scaling.</summary>
     private static readonly HashSet<string> NotTheGame = new(StringComparer.OrdinalIgnoreCase)
     {
-        "GameAtlas", GameAtlas.Core.FrameGen.LsLocator.ProcessName, "GameBar", "GameBarFTServer",
+        "GameAtlas", "LosslessScaling", "GameBar", "GameBarFTServer",
         "XboxGameBarWidgets", "explorer", "ShellExperienceHost", "StartMenuExperienceHost", "SearchHost", "steam", "steamwebhelper",
         "EpicGamesLauncher", "EpicWebHelper", "GalaxyClient", "GOG Galaxy Notifications Renderer", "XboxPcApp", "ApplicationFrameHost",
         "conhost", "powershell", "LockApp", "TextInputHost",
@@ -67,14 +65,14 @@ public sealed partial class MainWindow
     /// <summary>Whether a window is the running game's: its program when known, else anything that isn't on the list above.</summary>
     private bool IsPlayingWindow(nint window)
     {
-        var name = GameAtlas.Core.FrameGen.LsHotkey.ProcessName(window);
+        var name = ProcessTools.NameOf(window);
         if (name is null || NotTheGame.Contains(name)) return false;
         return _playingProcess is not { Length: > 0 } playing || name.Equals(playing, StringComparison.OrdinalIgnoreCase);
     }
 
     /// <summary>
     /// #194: Game Atlas came back in front before the game settled there. Windows does this on its own while a game
-    /// starts (a launcher window closes before the game's appears, or Lossless Scaling's window comes and goes); it isn't
+    /// starts (a launcher window closes before the game's appears); it isn't
     /// the player coming back, so Game options stays shut. Once the game's window is there it's put back in front. If
     /// the game ends, or it's still not in front after <see cref="GameFrontTracker.GiveUpAfter"/>, it's handled as
     /// coming back.
@@ -122,17 +120,6 @@ public sealed partial class MainWindow
         return running.Length > 0;
     }
 
-    /// <summary>A game took the foreground after Play.</summary>
-    private async void OnGameInFront()
-    {
-        // #135: once the game has settled in front, check whether it's in exclusive full screen.
-        if (_lastLaunched is not { } game) return;
-        if (_hotkeyLaunch != _playStarted) { _hotkeyLaunch = _playStarted; _ = StartScalingByHotkeyAsync(game); }
-        else if (_toggleOnResume is not null) _ = ToggleOnResumeAsync(game); // #202
-        await Task.Delay(TimeSpan.FromSeconds(5));
-        if (_activeState == false && _launchedSinceActive && ReferenceEquals(_lastLaunched, game)) MaybeBorderlessHint(game);
-    }
-
     /// <summary>
     /// Back in Game Atlas after Play. True when the game is still running: Game options opens on Now playing and the
     /// session stays open. False when it has ended.
@@ -143,7 +130,6 @@ public sealed partial class MainWindow
         {
             if (GameStillRunning()) return true; // #379: the pause screen is what they come back to
             EndPause();
-            _drawerModel = null;
             _holds?.Stop();
         }
         if (_lastLaunched is { } playing && GameStillRunning())

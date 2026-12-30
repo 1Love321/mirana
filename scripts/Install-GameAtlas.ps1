@@ -11,7 +11,7 @@
   The window always stays open at the end, so any error can be read. A log is written to
   install-log.txt next to this script.
 
-  -Uninstall removes Game Atlas and the hidden Lossless Scaling start task it set up (#136):
+  -Uninstall removes Game Atlas and the hidden Lossless Scaling start task builds before 0.30 set up (#465):
   the \GameAtlas folder in Task Scheduler. Lossless Scaling and its own settings stay.
 #>
 param([switch]$Uninstall)
@@ -38,7 +38,7 @@ if (-not $principal.IsInRole([Security.Principal.WindowsBuiltInRole]::Administra
 }
 
 function Remove-LosslessTask {
-  # The task Game Atlas registers to start Lossless Scaling hidden (#123), and its \GameAtlas folder.
+  # The task Game Atlas registered before 0.30 to start Lossless Scaling hidden (#123), and its \GameAtlas folder.
   try {
     $scheduler = New-Object -ComObject Schedule.Service
     $scheduler.Connect()

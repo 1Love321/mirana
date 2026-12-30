@@ -7,7 +7,7 @@ namespace GameAtlas.App;
 
 /// <summary>
 /// #261: the Beta Terms, agreed to once on first launch, before Home. Until then nothing else takes input, and the
-/// start-up work that changes things (Lossless Scaling, crash reports, sync) waits. B quits; it shows again next time.
+/// start-up work that changes things (crash reports, sync) waits. B quits; it shows again next time.
 /// </summary>
 public sealed partial class MainWindow
 {

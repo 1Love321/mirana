@@ -274,9 +274,9 @@ public class OtherPlatformsTests
     {
         var other = new OtherGame { LauncherId = "l", Platform = "PS1", ProgramName = "R", ProgramPath = @"C:\R\r.exe", Discs = ["f"] };
         var game = new Game { Id = "other:l:f", Store = StoreId.Other, StoreGameId = "f", Title = "F", Launch = OtherLaunch.For(other), Other = other };
-        var exe = FrameGen.GameExeLookup.Prefill(game, DateTimeOffset.UnixEpoch);
+        var exe = InGame.GameExeLookup.Prefill(game, DateTimeOffset.UnixEpoch);
         Assert.Equal("r.exe", exe!.Name);
-        Assert.Equal(FrameGen.ExeSource.Chosen, exe.Source);
+        Assert.Equal(InGame.ExeSource.Chosen, exe.Source);
     }
 
     /// <summary>#306's wording rule: none of the feature's own text uses other words for it.</summary>

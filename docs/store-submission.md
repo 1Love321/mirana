@@ -55,15 +55,15 @@ No account, ads or tracking
 
 **Search terms:** game launcher, handheld, ROG Ally, Legion Go, Steam Deck, Big Picture, Game Pass
 
-## What's new in this version (0.29.0)
+## What's new in this version (0.30.0)
 
 Paste into the submission's *What's new in this version* field:
 
 • A sidebar on every page: Home, Library, Apps, For You, Settings and your profile picture. Press Left from the first column to open it with names, or LB and RB (L1 and R1) to change page from anywhere, Settings included.
 • The Library has more room: the categories open when you need them. LT and RT (L2 and R2) step through them, with the previous and next shown beside the heading; choose Library in the sidebar again, or tap the heading, for the whole list with your collections.
-• Pause screen: while a game you started from Game Atlas is running, hold View and Menu (Create and Options) for half a second, or press the Library button on a ROG Xbox Ally. The game minimises and Game Atlas shows Resume, its frame generation and scaling settings, and Quit. Online games keep running while minimised.
-• The Game Bar widget is gone: the pause screen has a game's frame generation and scaling settings, and works on every device. Its picture (brightness, contrast, colour) controls are in AMD Software.
-• In-game shortcuts: hold View and RB (Create and R1) to turn frame generation on or off, or View and LB (Create and L1) for the sound, without leaving the game. Frame generation uses Lossless Scaling (sold separately).
+• Pause screen: while a game you started from Game Atlas is running, hold View and Menu (Create and Options) for half a second, or press the Library button on a ROG Xbox Ally. The game minimises and Game Atlas shows Resume and Quit. Online games keep running while minimised.
+• The Game Bar widget is gone; the pause screen works on every device. The widget's picture (brightness, contrast, colour) controls are in AMD Software.
+• Sound shortcut: hold View and LB (Create and L1) to turn the sound off or on without leaving the game.
 • Collections: make your own groups of games. Name one with the controller, tick the games in it, or use Add to collection in Game options.
 • Xbox games are uninstalled in Windows Settings: Game Atlas opens the game's page there and you confirm. Add app lists every app in Windows' own app list.
 
@@ -235,9 +235,9 @@ Game Atlas is a desktop game launcher built with WinUI 3 and the Windows App SDK
 the packaged desktop (Win32) app model, and to read the install records that Steam, Epic Games, GOG and the
 Xbox app keep in the registry and in their own data folders, then launch those games through their store
 clients. Game Atlas reads only game install information, stores everything locally and collects no personal data.
-It also finds the running game's program and changes the player's own Lossless Scaling settings, when they ask.
+It also finds the running game's program, to show that it's playing and to close it when the player asks.
 
-## Before resubmitting (0.29)
+## Before resubmitting (0.30)
 
 1. Publish a support page that isn't on GitHub, with a contact email, and set it as the support contact (#376). Not done yet:
    the support, privacy and terms links in this file and in the app still point to GitHub and change once the page has an address.

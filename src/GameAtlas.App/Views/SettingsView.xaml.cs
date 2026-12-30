@@ -21,14 +21,13 @@ public sealed partial class SettingsView : UserControl, IInputView
 
     private static int IndexOf(string name) => Array.FindIndex(Categories, c => c.Name == name);
 
-    // #327: seven categories, grouped by what people come to do; nothing was removed, only moved.
+    // #327: grouped, grouped by what people come to do; nothing was removed, only moved.
     private static readonly Category[] Categories =
     [
         new("Accounts & profile", "\uE77B", "Who you are on the Home screen, and which stores Game Atlas reads your games from.", []),
         new("Library", "\uF0E2", "Stores, sync and Other platforms.", ["Library", "Other platforms", "Your launchers", "Good to know"]),
         new("Appearance", "\uE790", "Home screen, artwork, text and motion.", ["Home screen", "Artwork", "Text & motion", "Accessibility"], KeepFirstHeader: true),
         new("For You", "\uE734", "Suggestions, release reminders and where For You's numbers come from. Worked out on this handheld.", ["For You", "Data sources"]),
-        new("Game improvements", "\uE7F4", "Frame generation and scaling, set per game and changed while you play.", ["Game improvements", "Frame Generation"]),
         new("System", "\uE713", "Controls, sounds, notifications, start-up and the small print.",
             ["Controls", "Sounds", "Notifications", "Start-up and crash reports", "About Game Atlas", "Exit"], KeepFirstHeader: true),
         new("Updates", "\uE72C", "Game Atlas, Windows and drivers. Nothing installs or restarts unless you choose it.",
@@ -44,6 +43,11 @@ public sealed partial class SettingsView : UserControl, IInputView
     /// <summary>False: focus is on the category rail. True: on the chosen category's rows.</summary>
     private bool _inPane;
     private readonly List<Border> _railItems = [];
+
+    /// <summary>#465: Lossless Scaling's start task is still on this device: a row in System removes it.</summary>
+    public bool LsTaskThere { get => _lsTaskThere; set { if (_lsTaskThere == value) return; _lsTaskThere = value; Rebuild(); } }
+    private bool _lsTaskThere;
+    public event Action? LsTaskRemoveRequested;
 
     public event Action? BackRequested;
     public event Action? SyncRequested;
@@ -231,12 +235,6 @@ public sealed partial class SettingsView : UserControl, IInputView
             LeavePane();
             return true;
         }
-        if (action == GameAction.Y && List.Focused?.Key == "ls-card" && _ls.Availability == GameAtlas.Core.FrameGen.LsAvailability.UnsupportedVersion && !_ls.Corrupt)
-        {
-            App.Services.Sounds.Play(UiSound.Open);
-            ShowUpdates(); // #129: Y = Check for Game Atlas update
-            return true;
-        }
         if (List.HandleAction(action)) return true;
         if (action == GameAction.X && Categories[_category].Name == "Updates" && _updates is { } u) // #324: X checks again
         {
@@ -258,7 +256,6 @@ public sealed partial class SettingsView : UserControl, IInputView
         if (changed) _layoutLook = -1; // #331
         _category = index;
         var category = Categories[index];
-        if (changed && category.Sections.Contains("Frame Generation")) LsRefreshRequested?.Invoke(); // #122: when settings open
         PaneIcon.Glyph = category.Glyph;
         PaneTitle.Text = category.Name;
         PaneText.Text = category.Text;
@@ -1019,11 +1016,20 @@ public sealed partial class SettingsView : UserControl, IInputView
         yield return new OptionRow("inGameShortcuts", "In-game shortcuts")
         {
             Section = "Controls", Glyph = "\uE945",
-            Detail = "Hold for half a second while playing: View + RB turns frame generation on or off, View + LB the sound (Create + R1 and L1 on PlayStation). The game gets these buttons too.",
+            Detail = "Hold for half a second while playing: View + LB turns the sound off or on (Create + L1 on PlayStation). The game gets these buttons too.",
             Value = OnOff(s.InGameShortcuts),
             Activate = () => Change(s with { InGameShortcuts = !s.InGameShortcuts }),
             Adjust = _ => Change(s with { InGameShortcuts = !s.InGameShortcuts }),
         };
+
+        // #337: Auto SR is Windows' own, set per game in Windows' Graphics settings; shown only where it's supported.
+        if (GameAtlas.Core.Ai.AutoSr.Supported(App.Services.Device.Value.HandheldName))
+            yield return new OptionRow("auto-sr", GameAtlas.Core.Ai.AutoSr.Title)
+            {
+                Section = "Controls", Glyph = "\uE8A7", Opens = true,
+                Detail = "Windows can upscale games with the AI chip. Opens Windows' Graphics settings, where each game is set.",
+                Activate = () => _ = Windows.System.Launcher.LaunchUriAsync(new Uri(GameAtlas.Core.Ai.AutoSr.SettingsUri)),
+            };
 
         if (App.Services.Analytics.Demo is not null)
             yield return new OptionRow("previewNow", "Preview: back in the middle of a game")
@@ -1032,8 +1038,13 @@ public sealed partial class SettingsView : UserControl, IInputView
                 Detail = "Demo only. Game options as it opens when you come back while a game is still running.",
                 Activate = () => NowPlayingPreviewRequested?.Invoke(),
             };
-        foreach (var row in GameImprovementsRows(library)) yield return row;
-        foreach (var row in FrameGenRows(s)) yield return row;
+        if (LsTaskThere)
+            yield return new OptionRow("ls-task", "Remove the Lossless Scaling start task")
+            {
+                Section = "Start-up and crash reports", Glyph = "\uE74D",
+                Detail = "Left from when Game Atlas started Lossless Scaling. Windows asks for permission. Your Lossless Scaling settings stay.",
+                Activate = () => LsTaskRemoveRequested?.Invoke(),
+            };
 
         yield return new OptionRow("startup", "Start Game Atlas when Windows starts")
         {

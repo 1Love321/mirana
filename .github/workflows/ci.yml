@@ -168,15 +168,6 @@ jobs:
         shell: pwsh
         run: .\scripts\Check-WidgetGone.ps1 -Paths artifacts
 
-      # The Lossless Scaling task's script (#123), run for real with a stand-in exe: starts and minimises, then stops.
-      - name: Lossless Scaling task script
-        shell: pwsh
-        run: dotnet test --project tests/GameAtlas.Core.Tests --filter "FullyQualifiedName~LsTaskScriptWindowsTests"
-
-      - name: Check no Lossless Scaling files ship (#136)
-        shell: pwsh
-        run: .\scripts\Check-NoLosslessFiles.ps1
-
       - name: Add install script
         shell: pwsh
         run: |
@@ -450,15 +441,6 @@ jobs:
       - name: Check the Game Bar widget is gone from the package
         shell: pwsh
         run: .\scripts\Check-WidgetGone.ps1 -Paths store
-
-      # The Lossless Scaling task's script (#123), run for real with a stand-in exe: starts and minimises, then stops.
-      - name: Lossless Scaling task script
-        shell: pwsh
-        run: dotnet test --project tests/GameAtlas.Core.Tests --filter "FullyQualifiedName~LsTaskScriptWindowsTests"
-
-      - name: Check no Lossless Scaling files ship (#136)
-        shell: pwsh
-        run: .\scripts\Check-NoLosslessFiles.ps1
 
       - uses: actions/upload-artifact@v5
         with:

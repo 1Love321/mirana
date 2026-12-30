@@ -2,15 +2,15 @@ namespace GameAtlas.Core.Services;
 
 /// <summary>
 /// #378: what the Game Bar widget and its helper (Atlas Broker) left behind on an install that had them. Windows removes
-/// the programs with the update; their files in Game Atlas's data folder are deleted here. Never Lossless Scaling's
-/// profiles or backups, settings.json, or ls-focus.txt, which Game Atlas itself uses.
+/// the programs with the update; their files in Game Atlas's data folder are deleted here. Never settings.json
+/// or the copies of Lossless Scaling's settings in ls-backups, which are the player's.
 /// </summary>
 public static class WidgetLeftovers
 {
     public static readonly IReadOnlyList<string> Processes = ["GameAtlas.Widget", "GameAtlas.Broker"];
 
     public static readonly IReadOnlyList<string> Files =
-        ["widget.log", "broker.log", "widget-request.json", "overlay-notice.json", "overlay-notice.json.tmp"];
+        ["widget.log", "broker.log", "widget-request.json", "overlay-notice.json", "overlay-notice.json.tmp", "ls-focus.txt"];
 
     /// <summary>In a toast, so it's short. Said once, only where the widget was.</summary>
     public const string Note = "The Game Bar widget is gone. Use the pause screen while you play";

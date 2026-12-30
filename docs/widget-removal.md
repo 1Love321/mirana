@@ -1,5 +1,7 @@
 # The Game Bar widget is removed (#378)
 
+Lossless Scaling was taken out after this (#465, `taken-out.md`): what this page says about it no longer applies.
+
 The widget and its helper (Atlas Broker) left the package after 0.29.824, on the user's request, before the pause screen's
 device test (#380) was reported. The pause screen (#379) replaces them. What only the widget did, and what became of it:
 

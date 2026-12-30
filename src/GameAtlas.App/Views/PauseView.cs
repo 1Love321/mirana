@@ -1,6 +1,5 @@
 using GameAtlas.App.Controls;
 using GameAtlas.App.Services;
-using GameAtlas.Core.FrameGen;
 using GameAtlas.Core.InGame;
 using GameAtlas.Core.Models;
 using Microsoft.UI;
@@ -13,18 +12,12 @@ using Windows.UI;
 
 namespace GameAtlas.App.Views;
 
-/// <summary>Where a game's Lossless Scaling rows are shown while it runs: the pause screen (#379), or the drawer it replaces.</summary>
-public interface IShowsImprovements
-{
-    void SetImprovements(DrawerImprovementsState state);
-}
-
 /// <summary>
 /// #379: the pause screen: the game is minimised and this fills Game Atlas's own window, so nothing is drawn over the
-/// game. Its cover and the in-game shortcuts on the left; Resume (focused first), the Lossless Scaling rows, which take
-/// effect when the game is back, and Quit, which has to be held. B resumes. Built in code, sized to the window.
+/// game. #465: its cover on the left; its logo or name, the session time, Resume (focused first) and Quit, which has to be
+/// held, on the right. B resumes. Built in code; sizes are values on a 1920 x 1200 board (#463).
 /// </summary>
-public sealed partial class PauseView : UserControl, IShowsImprovements
+public sealed partial class PauseView : UserControl
 {
     private static readonly Color Back = C(0x0E111A), RowFill = C(0x161A25), FocusFill = C(0x1C2330), Light = C(0xF4F7FA), Ink = C(0x10131A),
         Text2 = C(0xC4CAD6), Muted = C(0x9AA3B2), Red = C(0xFF9A9A), Amber = C(0xF5B041);
@@ -34,22 +27,19 @@ public sealed partial class PauseView : UserControl, IShowsImprovements
     /// <summary>The page, over a plain background of the same colour (the curtain) that can also stand alone.</summary>
     private readonly Grid _root = new();
     private readonly Grid _curtain = new() { Background = new SolidColorBrush(Back) };
-    private readonly StackPanel _rows = new();
     private readonly DispatcherTimer _tick = new() { Interval = TimeSpan.FromSeconds(5) };
     private readonly List<string> _keys = [];
     private TextBlock? _played, _status;
     private StackPanel? _hints;
     private Border? _resumeHost, _quitHost;
     private Image? _cover;
-    private ImageSource? _coverArt; // kept, so drawing again doesn't blink
-    private ScrollViewer? _scroller;
+    private ImageSource? _coverArt, _logoArt; // kept, so drawing again doesn't blink
     private double _k = 1;
     private Windows.Foundation.Size _drawnFor;
     private Game? _game;
     private DateTimeOffset _started;
     private bool _library, _shortcuts;
     private int _index;
-    private DrawerImprovementsState _state = new([], null, null, "");
     private string? _problem;
     private DispatcherTimer? _hold;
     private DateTime _holdStarted;
@@ -58,10 +48,6 @@ public sealed partial class PauseView : UserControl, IShowsImprovements
 
     public event Action? ResumeRequested;
     public event Action? QuitRequested;
-    public event Action<string, int>? Adjusted;
-    public event Action<string>? Pressed;
-    /// <summary>A held for a second on Frame generation, for a game with anti-cheat.</summary>
-    public event Action? HoldConfirmed;
     public event Action<UiSound>? Sound;
 
     /// <summary>The battery and time for the top right corner.</summary>
@@ -107,11 +93,10 @@ public sealed partial class PauseView : UserControl, IShowsImprovements
     }
 
     /// <param name="library">The Library button opens and closes it (ROG Xbox Ally), not the hold.</param>
-    /// <param name="shortcuts">The in-game shortcuts are on, so they're listed.</param>
+    /// <param name="shortcuts">The sound shortcut is on, so it's shown.</param>
     public void Open(Game game, DateTimeOffset started, bool library, bool shortcuts)
     {
         (_game, _started, _library, _shortcuts) = (game, started, library, shortcuts);
-        _state = new([], null, null, "");
         _problem = null;
         _index = 0;
         Visibility = Visibility.Visible;
@@ -126,22 +111,11 @@ public sealed partial class PauseView : UserControl, IShowsImprovements
         StopHold();
         _tick.Stop();
         _game = null;
-        _coverArt = null;
+        _coverArt = _logoArt = null;
         if (curtain) DrawCurtain();
         else Visibility = Visibility.Collapsed;
         _root.Children.Clear(); // nothing left to draw while a game runs
-        _rows.Children.Clear();
         _cover = null;
-    }
-
-    /// <summary>New values for the Lossless Scaling rows; the focus stays on its row.</summary>
-    public void SetImprovements(DrawerImprovementsState state)
-    {
-        var on = _index < _keys.Count ? _keys[_index] : Resume;
-        _state = state;
-        if (!IsOpen) return;
-        RenderRows();
-        if (_keys.IndexOf(on) is >= 0 and var at && at != _index) { _index = at; RenderRows(); }
     }
 
     /// <summary>Why the game isn't back, above Resume; null takes it away.</summary>
@@ -167,15 +141,10 @@ public sealed partial class PauseView : UserControl, IShowsImprovements
         {
             case GameAction.B: ResumeRequested?.Invoke(); break;
             case GameAction.Up or GameAction.Down:
-                // Up from Resume goes round to Quit, so it's one press away whatever the number of rows; a held press stops.
                 var next = _index + (action == GameAction.Up ? -1 : 1);
-                if (InputRouter.IsRepeat || action == GameAction.Down) next = Math.Clamp(next, 0, _keys.Count - 1);
-                else if (next < 0) next = _keys.Count - 1;
+                next = Math.Clamp(next, 0, _keys.Count - 1);
                 Sound?.Invoke(next == _index ? UiSound.Bump : UiSound.Move);
                 if (next != _index) FocusRow(next);
-                break;
-            case GameAction.Left or GameAction.Right when RowOf(_keys[_index]) is not null:
-                Adjusted?.Invoke(_keys[_index], action == GameAction.Left ? -1 : 1);
                 break;
             case GameAction.A: Press(_keys[_index], () => InputRouter.Current?.IsDown(GameAction.A) ?? false); break;
         }
@@ -187,14 +156,10 @@ public sealed partial class PauseView : UserControl, IShowsImprovements
         RenderRows();
     }
 
-    private ImprovementRow? RowOf(string key) => _state.Rows.Where(r => r.Row.Id == key).Select(r => r.Row).FirstOrDefault();
-
     private void Press(string key, Func<bool> down)
     {
         if (key == Resume) ResumeRequested?.Invoke();
-        else if (key == Quit) StartHold(down, () => QuitRequested?.Invoke());
-        else if (RowOf(key)?.HoldToTurnOn == true) StartHold(down, () => HoldConfirmed?.Invoke());
-        else Pressed?.Invoke(key);
+        else StartHold(down, () => QuitRequested?.Invoke());
     }
 
     /// <summary>A bar fills for a second while A is down; letting go empties it and nothing happens.</summary>
@@ -230,52 +195,41 @@ public sealed partial class PauseView : UserControl, IShowsImprovements
     private void Draw()
     {
         if (_game is not { } game) return;
-        var (width, height) = (ActualWidth > 0 ? ActualWidth : 1920, ActualHeight > 0 ? ActualHeight : 1080);
+        var (width, height) = (ActualWidth > 0 ? ActualWidth : 1920, ActualHeight > 0 ? ActualHeight : 1200);
         _drawnFor = new Windows.Foundation.Size(ActualWidth, ActualHeight);
-        _k = Math.Clamp(Math.Min(width / 1920, height / 1080), 0.5, 1.5);
+        _k = Math.Min(width / 1920, height / 1200);
 
         _root.Children.Clear();
         _root.RowDefinitions.Clear();
-        _root.Padding = new Thickness(K(72), K(48), K(72), K(32));
+        _root.Padding = new Thickness(K(56), K(56), K(56), K(32));
         foreach (var h in new[] { GridLength.Auto, new GridLength(1, GridUnitType.Star), GridLength.Auto }) _root.RowDefinitions.Add(new RowDefinition { Height = h });
 
-        var top = new Grid();
-        _played = Words("", 24, Text2, FontWeights.Medium);
-        _played.TextWrapping = TextWrapping.NoWrap;
-        _played.TextTrimming = TextTrimming.CharacterEllipsis;
-        _played.Margin = new Thickness(0, 0, K(320), 0);
-        _status = Words("", 24, Text2, FontWeights.Medium);
+        _status = Words("", 30, Text2);
         _status.HorizontalAlignment = HorizontalAlignment.Right;
-        top.Children.Add(_played);
-        top.Children.Add(_status);
-        _root.Children.Add(top);
+        _root.Children.Add(_status);
 
-        var middle = new Grid { ColumnSpacing = K(56), Margin = new Thickness(0, K(32), 0, K(16)) };
-        middle.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(K(448)) });
+        var middle = new Grid { ColumnSpacing = K(96), MaxWidth = K(1560), VerticalAlignment = VerticalAlignment.Center };
+        middle.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
         middle.ColumnDefinitions.Add(new ColumnDefinition());
         Grid.SetRow(middle, 1);
-        middle.Children.Add(Left(game));
-        var right = new Grid();
-        foreach (var h in new[] { GridLength.Auto, new GridLength(1, GridUnitType.Star), GridLength.Auto }) right.RowDefinitions.Add(new RowDefinition { Height = h });
+        middle.Children.Add(Cover(game));
+        var right = new StackPanel { VerticalAlignment = VerticalAlignment.Center };
+        right.Children.Add(Title(game));
+        _played = Words("", 34, Text2);
+        _played.Margin = new Thickness(0, K(20), 0, K(48));
+        right.Children.Add(_played);
         _resumeHost = new Border();
-        _quitHost = new Border { Margin = new Thickness(0, K(12), 0, 0) };
-        // The rows' focus ring sits inside the scroller's padding, so it's never cut off.
-        if (_scroller is not null) _scroller.Content = null;
-        _scroller = new ScrollViewer { Content = _rows, VerticalScrollBarVisibility = ScrollBarVisibility.Hidden, HorizontalScrollMode = ScrollMode.Disabled, IsTabStop = false };
-        EdgeFade.Attach(_scroller, top: 24, bottom: 36, eased: true);
-        Grid.SetRow(_scroller, 1);
-        Grid.SetRow(_quitHost, 2);
+        _quitHost = new Border { Margin = new Thickness(0, K(24), 0, 0) };
         right.Children.Add(_resumeHost);
-        right.Children.Add(_scroller);
         right.Children.Add(_quitHost);
+        if (_shortcuts) right.Children.Add(Shortcut());
         Grid.SetColumn(right, 1);
         middle.Children.Add(right);
         _root.Children.Add(middle);
 
         _hints = new StackPanel { Orientation = Orientation.Horizontal, Spacing = K(40), HorizontalAlignment = HorizontalAlignment.Right };
-        var bar = new Border { Child = _hints, BorderBrush = new SolidColorBrush(C(0x262C3A)), BorderThickness = new Thickness(0, 2, 0, 0), Padding = new Thickness(0, K(20), 0, 0) };
-        Grid.SetRow(bar, 2);
-        _root.Children.Add(bar);
+        Grid.SetRow(_hints, 2);
+        _root.Children.Add(_hints);
 
         ShowTimes();
         RenderRows();
@@ -283,39 +237,62 @@ public sealed partial class PauseView : UserControl, IShowsImprovements
 
     private void ShowTimes()
     {
-        if (_game is not { } game) return;
-        if (_played is { } played) played.Text = $"Now playing · {game.Title} · {SessionClock.Words(DateTimeOffset.Now - _started)}";
+        if (_game is null) return;
+        if (_played is { } played) played.Text = $"Playing for {SessionClock.Words(DateTimeOffset.Now - _started)}";
         if (_status is { } status) status.Text = Status();
     }
 
-    /// <summary>The cover, and under it the shortcuts that work while playing (#381).</summary>
-    private FrameworkElement Left(Game game)
+    private FrameworkElement Cover(Game game)
     {
-        var left = new StackPanel { Spacing = K(14) };
-        var title = Words(game.Title, 40, TypeScale.Primary, FontWeights.SemiBold);
+        var title = Words(game.Title, 44, TypeScale.Primary);
         title.VerticalAlignment = VerticalAlignment.Bottom;
         title.Margin = new Thickness(K(28));
         _cover = new Image { Stretch = Stretch.UniformToFill, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center };
-        var art = new Grid { Width = K(448), Height = K(672), CornerRadius = new CornerRadius(K(16)), HorizontalAlignment = HorizontalAlignment.Left, Background = new SolidColorBrush(FocusFill) };
+        var art = new Grid { Width = K(480), Height = K(720), CornerRadius = new CornerRadius(K(18)), Background = new SolidColorBrush(FocusFill), VerticalAlignment = VerticalAlignment.Center };
         art.Children.Add(title);
         art.Children.Add(_cover);
-        left.Children.Add(art);
         if (_coverArt is { } had) { _cover.Source = had; title.Visibility = Visibility.Collapsed; }
         else _ = LoadCoverAsync(game, _cover, title);
-        if (!_shortcuts) return left;
+        return art;
+    }
 
-        var heading = Words("While you play, hold", 20, Muted, FontWeights.SemiBold);
-        left.Children.Add(heading);
-        foreach (var s in Enum.GetValues<InGameShortcut>())
+    /// <summary>The game's logo, or its name.</summary>
+    private FrameworkElement Title(Game game)
+    {
+        var name = Words(game.Title, 88, TypeScale.Primary);
+        name.FontFamily = TypeScale.DisplayFont;
+        name.MaxLines = 2;
+        name.TextTrimming = TextTrimming.CharacterEllipsis;
+        AutomationProperties.SetName(name, game.Title);
+        var logo = new Image { Stretch = Stretch.Uniform, MaxHeight = K(200), MaxWidth = K(760), HorizontalAlignment = HorizontalAlignment.Left, Visibility = Visibility.Collapsed };
+        void Show(ImageSource art) { logo.Source = art; logo.Visibility = Visibility.Visible; name.Visibility = Visibility.Collapsed; }
+        logo.ImageFailed += (_, _) => { logo.Visibility = Visibility.Collapsed; name.Visibility = Visibility.Visible; };
+        if (_logoArt is { } had) Show(had);
+        else if (game.Art.TitleLogo is { } source) _ = LoadAsync(source);
+        return new Grid { Children = { name, logo } };
+
+        async Task LoadAsync(string from)
         {
-            var row = new StackPanel { Orientation = Orientation.Horizontal, Spacing = K(10) };
-            row.Children.Add(Glyph("⧉"));
-            row.Children.Add(Words("+", 20, Muted, FontWeights.SemiBold));
-            row.Children.Add(Glyph(ShortcutHold.Button(s)));
-            row.Children.Add(Words(ShortcutHold.Label(s), 20, Text2, FontWeights.Medium));
-            left.Children.Add(row);
+            try
+            {
+                if (await ImageLoader.LoadAsync(from, 760) is not { } image || !ReferenceEquals(_game, game)) return;
+                _logoArt = image;
+                Show(image);
+            }
+            catch (Exception ex) { CrashLog.Write("Pause screen logo", ex); }
         }
-        return left;
+    }
+
+    /// <summary>#381: the sound shortcut, on one line under the rows.</summary>
+    private FrameworkElement Shortcut()
+    {
+        var row = new StackPanel { Orientation = Orientation.Horizontal, Spacing = K(12), Margin = new Thickness(K(6), K(36), 0, 0) };
+        row.Children.Add(Words("While you play, hold", 28, Muted));
+        row.Children.Add(Glyph("⧉"));
+        row.Children.Add(Words("+", 28, Muted));
+        row.Children.Add(Glyph(ShortcutHold.Button(InGameShortcut.Mute)));
+        row.Children.Add(Words(ShortcutHold.Label(InGameShortcut.Mute), 28, Text2));
+        return row;
     }
 
     /// <summary>A button by its name on the controller, also with a keyboard in use: only a controller does these.</summary>
@@ -324,7 +301,7 @@ public sealed partial class PauseView : UserControl, IShowsImprovements
         if (!ControllerGlyphs.Keyboard) return PadGlyph.Create(button);
         return new Border
         {
-            Child = Words(GameAtlas.Core.Input.PadGlyphs.Spoken(ControllerGlyphs.Kind, button), 17, Ink, FontWeights.Bold), Background = new SolidColorBrush(C(0xE3E8EE)),
+            Child = Words(GameAtlas.Core.Input.PadGlyphs.Spoken(ControllerGlyphs.Kind, button), 24, Ink), Background = new SolidColorBrush(C(0xE3E8EE)),
             CornerRadius = new CornerRadius(8), Padding = new Thickness(9, 3, 9, 3), VerticalAlignment = VerticalAlignment.Center,
         };
     }
@@ -333,7 +310,7 @@ public sealed partial class PauseView : UserControl, IShowsImprovements
     {
         try
         {
-            if (await ImageLoader.LoadAsync(game.Art.Cover ?? game.Art.Tile, 448) is not { } image || !ReferenceEquals(into, _cover)) return;
+            if (await ImageLoader.LoadAsync(game.Art.Cover ?? game.Art.Tile, 480) is not { } image || !ReferenceEquals(into, _cover)) return;
             into.Source = _coverArt = image;
             title.Visibility = Visibility.Collapsed;
         }
@@ -344,39 +321,13 @@ public sealed partial class PauseView : UserControl, IShowsImprovements
     {
         if (_resumeHost is not { } resumeHost || _quitHost is not { } quitHost) return;
         _keys.Clear();
-        _rows.Children.Clear();
         _fill = null;
 
         var first = new StackPanel { Spacing = K(12) };
-        if (_problem is { } problem) first.Children.Add(Words(problem, 24, Amber, FontWeights.SemiBold));
+        if (_problem is { } problem) first.Children.Add(Words(problem, 30, Amber));
         first.Children.Add(ResumeRow());
         resumeHost.Child = first;
 
-        if (_state.Title is { Length: > 0 } title)
-        {
-            var note = new StackPanel { Spacing = K(6), Margin = new Thickness(K(8), K(20), K(8), 0) };
-            note.Children.Add(Words(title, 24, TypeScale.Primary, FontWeights.SemiBold));
-            if (_state.Message is { Length: > 0 } message) note.Children.Add(Words(message, 20, Text2, FontWeights.Normal));
-            _rows.Children.Add(note);
-        }
-        string? section = null;
-        foreach (var (name, row) in _state.Rows)
-        {
-            if (name != section)
-            {
-                var heading = Words(section is null ? $"{name} · applies when you resume" : name, 22, Muted, FontWeights.Medium);
-                heading.Margin = new Thickness(K(8), K(20), 0, K(8));
-                _rows.Children.Add(heading);
-                section = name;
-            }
-            _rows.Children.Add(ValueRow(row));
-        }
-        if (_state.Rows.Count > 0)
-        {
-            var footer = Words(_state.Footer, 20, Muted, FontWeights.Normal);
-            footer.Margin = new Thickness(K(8), K(12), K(8), K(24));
-            _rows.Children.Add(footer);
-        }
         quitHost.Child = QuitRow();
         _index = Math.Clamp(_index, 0, _keys.Count - 1);
         RenderHints();
@@ -387,10 +338,9 @@ public sealed partial class PauseView : UserControl, IShowsImprovements
         if (_hints is not { } hints) return;
         hints.Children.Clear();
         var key = _keys[_index];
-        if (RowOf(key) is { ReadOnly: false }) hints.Children.Add(Hint([PadGlyph.Create("◀▶")], "Change"));
-        hints.Children.Add(Hint([PadGlyph.Create("A")], key == Quit ? "Hold to quit" : RowOf(key)?.HoldToTurnOn == true ? "Hold to turn on" : "Select"));
-        hints.Children.Add(Hint([PadGlyph.Create("B")], "Resume"));
-        if (_library) hints.Children.Add(Words("Library, or hold View and Menu · back to game", 22, Text2, FontWeights.Medium));
+        hints.Children.Add(Hint([PadGlyph.Create("A")], key == Quit ? "Hold to quit" : "Resume game"));
+        hints.Children.Add(Hint([PadGlyph.Create("B")], "Back to game"));
+        if (_library) hints.Children.Add(Words("Library, or hold View and Menu · back to game", 28, Text2));
         else hints.Children.Add(Hint([Glyph("⧉"), Glyph("☰")], "Hold · back to game"));
     }
 
@@ -398,66 +348,36 @@ public sealed partial class PauseView : UserControl, IShowsImprovements
     {
         var row = new StackPanel { Orientation = Orientation.Horizontal, Spacing = K(10) };
         foreach (var g in glyphs) row.Children.Add(g);
-        row.Children.Add(Words(label, 22, Text2, FontWeights.Medium));
+        row.Children.Add(Words(label, 28, Text2));
         return row;
     }
 
     private FrameworkElement ResumeRow()
     {
         var focused = _keys.Count == _index;
-        var label = Words("Resume game", 34, focused ? Ink : TypeScale.Primary, FontWeights.Bold);
-        return Framed(Resume, new Grid { Children = { label }, MinHeight = K(76) }, "Resume game", focused ? Light : RowFill, Accent.Line);
+        var label = Words("Resume game", 44, focused ? Ink : TypeScale.Primary);
+        return Framed(Resume, new Grid { Children = { label }, MinHeight = K(120) }, "Resume game", focused ? Light : RowFill, Accent.Line);
     }
 
     private FrameworkElement QuitRow()
     {
-        var row = new Grid { ColumnSpacing = K(18), MinHeight = K(60) };
+        var row = new Grid { ColumnSpacing = K(18), MinHeight = K(96) };
         row.ColumnDefinitions.Add(new ColumnDefinition());
         row.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
-        row.Children.Add(Words($"Quit game · hold {ControllerGlyphs.Label("A")}", 26, Red, FontWeights.SemiBold));
-        row.Children.Add(HoldBar(160, 1));
+        row.Children.Add(Words($"Quit game · hold {ControllerGlyphs.Label("A")}", 34, Red));
+        row.Children.Add(HoldBar());
         return Framed(Quit, row, "Quit game. Hold to quit. Also closes its program.", _keys.Count == _index ? FocusFill : RowFill, Colors.White);
     }
 
-    private Grid HoldBar(double width, int column)
+    private Grid HoldBar()
     {
-        _fillWidth = K(width);
+        _fillWidth = K(160);
         var bar = new Grid { Width = _fillWidth, Height = K(10), CornerRadius = new CornerRadius(K(5)), Background = new SolidColorBrush(C(0x3A2A33)), VerticalAlignment = VerticalAlignment.Center };
         var fill = new Border { Width = 0, HorizontalAlignment = HorizontalAlignment.Left, Background = new SolidColorBrush(Red) };
         bar.Children.Add(fill);
-        Grid.SetColumn(bar, column);
+        Grid.SetColumn(bar, 1);
         if (_keys.Count == _index) _fill = fill; // the focused row's
         return bar;
-    }
-
-    private FrameworkElement ValueRow(ImprovementRow r)
-    {
-        var focused = _keys.Count == _index;
-        var row = new Grid { ColumnSpacing = K(14), MinHeight = K(58), Opacity = r.Dimmed || r.ReadOnly ? 0.6 : 1 };
-        for (var i = 0; i < 3; i++) row.ColumnDefinitions.Add(new ColumnDefinition { Width = i == 0 ? new GridLength(1, GridUnitType.Star) : GridLength.Auto });
-        var words = new StackPanel { VerticalAlignment = VerticalAlignment.Center };
-        words.Children.Add(Words(r.Label, 26, TypeScale.Primary, FontWeights.Medium));
-        if (focused) words.Children.Add(Words(r.Help, 19, Text2, FontWeights.Normal));
-        row.Children.Add(words);
-        var arrows = !r.ReadOnly && !r.HoldToTurnOn;
-        var value = new StackPanel { Orientation = Orientation.Horizontal, Spacing = K(10), VerticalAlignment = VerticalAlignment.Center };
-        value.Children.Add(Arrow("‹", arrows, focused, r.Id, -1));
-        value.Children.Add(Words(r.HoldToTurnOn ? $"Hold {ControllerGlyphs.Label("A")}" : r.Value, 26, focused ? TypeScale.Primary : Text2, FontWeights.SemiBold));
-        value.Children.Add(Arrow("›", arrows, focused, r.Id, +1));
-        Grid.SetColumn(value, 1);
-        row.Children.Add(value);
-        if (r.HoldToTurnOn) row.Children.Add(HoldBar(100, 2));
-        var frame = Framed(r.Id, row, $"{r.Label}, {r.Value}. {r.Help}", focused ? FocusFill : RowFill, Colors.White);
-        frame.Margin = new Thickness(0, 0, 0, K(4));
-        return frame;
-    }
-
-    private TextBlock Arrow(string text, bool shown, bool focused, string id, int direction)
-    {
-        var arrow = Words(text, 30, !shown ? Colors.Transparent : focused ? Accent.Line : Muted, FontWeights.SemiBold);
-        arrow.Padding = new Thickness(8, 0, 8, 0);
-        if (shown) arrow.Tapped += (_, e) => { e.Handled = true; Adjusted?.Invoke(id, direction); };
-        return arrow;
     }
 
     private FrameworkElement Framed(string key, FrameworkElement child, string name, Color fill, Color ring)
@@ -465,14 +385,14 @@ public sealed partial class PauseView : UserControl, IShowsImprovements
         var index = _keys.Count;
         _keys.Add(key);
         var focused = index == _index;
-        var frame = new Border { Child = child, CornerRadius = new CornerRadius(K(14)), Padding = new Thickness(K(28), K(6), K(28), K(6)), Background = new SolidColorBrush(fill) };
+        var frame = new Border { Child = child, CornerRadius = new CornerRadius(K(14)), Padding = new Thickness(K(36), 0, K(36), 0), Background = new SolidColorBrush(fill) };
         var outer = new Border
         {
             Child = frame, CornerRadius = new CornerRadius(K(14) + 6), BorderThickness = new Thickness(3), Padding = new Thickness(3),
             BorderBrush = new SolidColorBrush(focused ? ring : Colors.Transparent),
         };
         AutomationProperties.SetName(outer, name);
-        var hold = key == Quit || RowOf(key)?.HoldToTurnOn == true;
+        var hold = key == Quit;
         outer.Tapped += (_, e) =>
         {
             e.Handled = true;
@@ -487,7 +407,7 @@ public sealed partial class PauseView : UserControl, IShowsImprovements
             {
                 if (e.HoldingState != Microsoft.UI.Input.HoldingState.Completed) return;
                 Sound?.Invoke(UiSound.Confirm);
-                if (key == Quit) QuitRequested?.Invoke(); else HoldConfirmed?.Invoke();
+                QuitRequested?.Invoke();
             };
             outer.PointerPressed += (_, e) =>
             {
@@ -497,13 +417,12 @@ public sealed partial class PauseView : UserControl, IShowsImprovements
                 Press(key, MouseDown);
             };
         }
-        if (focused) outer.Loaded += (_, _) => outer.StartBringIntoView(new BringIntoViewOptions { AnimationDesired = false, VerticalAlignmentRatio = 0.5 });
         return outer;
     }
 
-    private TextBlock Words(string text, double size, Color color, Windows.UI.Text.FontWeight weight) => new()
+    private TextBlock Words(string text, double size, Color color) => new()
     {
-        Text = text, FontSize = TypeScale.Scaled(size * _k), FontWeight = TypeScale.Weight(weight), FontFamily = TypeScale.UiFont, Foreground = new SolidColorBrush(color),
+        Text = text, FontSize = TypeScale.Scaled(size * _k), FontWeight = FontWeights.Normal, FontFamily = TypeScale.UiFont, Foreground = new SolidColorBrush(color),
         VerticalAlignment = VerticalAlignment.Center, TextWrapping = TextWrapping.WrapWholeWords,
     };
 

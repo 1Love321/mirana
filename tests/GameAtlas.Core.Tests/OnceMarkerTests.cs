@@ -53,9 +53,9 @@ public class OnceMarkerTests
     public void Set_keeps_the_first_time()
     {
         using var dir = new TempDir();
-        OnceMarker.Set(dir.Path, OnceMarker.LsSetup, Now);
-        OnceMarker.Set(dir.Path, OnceMarker.LsSetup, Now.AddDays(3));
-        Assert.Equal(Now, OnceMarker.ShownAt(dir.Path, OnceMarker.LsSetup));
+        OnceMarker.Set(dir.Path, OnceMarker.LsTaskGone, Now);
+        OnceMarker.Set(dir.Path, OnceMarker.LsTaskGone, Now.AddDays(3));
+        Assert.Equal(Now, OnceMarker.ShownAt(dir.Path, OnceMarker.LsTaskGone));
         Assert.False(OnceMarker.Has(dir.Path, OnceMarker.InGameControls)); // markers are separate
     }
 
@@ -68,7 +68,7 @@ public class OnceMarkerTests
         var stale = await new SettingsStore(file).LoadAsync(); // another process read it before the answer
         await app.SaveAsync(await app.LoadAsync() with { InGameControlsAsked = true });
         OnceMarker.Set(dir.Path, OnceMarker.InGameControls, Now);
-        await new SettingsStore(file).SaveAsync(stale with { LsLegacyCleaned = true }); // and saved its old copy back
+        await new SettingsStore(file).SaveAsync(stale with { LsDelayLowered = true }); // and saved its old copy back
 
         var next = await new SettingsStore(file).LoadAsync(); // the next start
         Assert.False(next.InGameControlsAsked);

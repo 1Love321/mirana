@@ -288,7 +288,7 @@ Save-Screen '37-game-options-icons'
 Send '{RIGHT}' 600               # Change artwork, its label under it
 Save-Screen '37b-game-options-icon-label'
 Send '{DOWN}' 400                # back to Play
-1..2 | ForEach-Object { Send '{DOWN}' 250 }    # Play, Frame generation (#128), Tuning (#97)
+Send '{DOWN}' 250                # Play, Tuning (#97)
 Send '~' 3000                    # A: Tuning, "Find the sweet spot" with the demo frame logs
 Save-Screen '55-tuning'
 Assert-Chrome '55-tuning' @('Show guide', 'Back')
@@ -347,7 +347,7 @@ Send '{ESC}' 1500
 Send '{ESC}' 800                 # B: the categories
 Send '{DOWN}' 1200               # For You settings: content rating, Not for me, reminders, data sources (#76, #78)
 Save-Screen '52-settings-for-you'
-1..2 | ForEach-Object { Send '{DOWN}' 300 }    # Game improvements, System
+Send '{DOWN}' 300                # System
 Send '{RIGHT}' 800
 1..2 | ForEach-Object { Send 'c' 800 }         # RT: Sounds, Notifications (#110): Position, Chime, Show test notifications
 Save-Screen '58-settings-notifications'
@@ -366,7 +366,7 @@ Send '`' 1500                    # View on its own opens nothing: the Device dra
 Save-Screen '62-view-opens-nothing'
 Send '^,' 2500                   # Settings opens on the rail
 1..12 | ForEach-Object { Send '{UP}' 150 }
-1..5 | ForEach-Object { Send '{DOWN}' 250 }  # down the rail to System
+1..4 | ForEach-Object { Send '{DOWN}' 250 }  # down the rail to System
 Send '{RIGHT}' 1000
 1..4 | ForEach-Object { Send 'c' 400 }       # RT: About Game Atlas, on Version
 Send '{DOWN}' 600                # Activity log
@@ -389,47 +389,11 @@ Save-Screen '71-settings-duotone-grain'
 Send '{LEFT}' 400
 Send '{LEFT}' 1500               # back to Game duotone for the rest of the run
 Send '{ESC}' 800                 # B: back to the categories
-1..3 | ForEach-Object { Send '{DOWN}' 250 }  # down the rail from Appearance to System (#327)
+1..2 | ForEach-Object { Send '{DOWN}' 250 }  # down the rail from Appearance to System (#327)
 Send '{RIGHT}' 1200              # Controls, first in System: what each button does (#164: no handheld button bindings)
 Save-Screen '66-settings-controller'
 Send '{ESC}' 800                 # B: back to the categories
-Send '{UP}' 250                  # up the rail to Game improvements
-Send '{RIGHT}' 1500              # into the pane: the pause screen row; the demo shows Lossless Scaling as ready
-Save-Screen '85-settings-game-improvements'
-Send '{DOWN}' 400                # Lossless Scaling is ready (#129, #136)
-Save-Screen '72-settings-frame-gen-ready'
-1..4 | ForEach-Object { Send '{DOWN}' 250 }  # to "Preview: Lossless Scaling state" (demo only)
-Send '{RIGHT}' 1200              # Not installed: the card with the Steam logo
-Save-Screen '73-settings-frame-gen-not-installed'
-Send '{RIGHT}' 1200              # Setup needed
-Save-Screen '74-settings-frame-gen-setup'
-Send '{RIGHT}' 1200              # An untested LS version: read-only
-Save-Screen '75-settings-frame-gen-untested'
-Send '{RIGHT}' 1200              # A damaged Settings.xml: restore the copy
-Save-Screen '76-settings-frame-gen-damaged'
-Send '{RIGHT}' 1000              # back to Ready for the rest of the run
-Send '{ESC}' 800                 # B: back to the categories
 Send '{ESC}' 1000                # B: leave Settings
-Send 'f' 2500                    # X (F): Game options, with Frame generation under Play (#128)
-Send '{DOWN}' 600                # the Frame generation row: Off
-Save-Screen '77-game-options-frame-gen-off'
-Send 'f' 1500                    # X (F): quick toggle, On · 2x
-Save-Screen '78-game-options-frame-gen-on'
-Send '~' 1800                    # A: the Frame generation panel
-Save-Screen '79-frame-gen-panel'
-Send '{DOWN}' 400                # Mode
-Send '{RIGHT}' 1200              # Adaptive: Target fps replaces Multiplier
-Save-Screen '80-frame-gen-adaptive'
-1..5 | ForEach-Object { Send '{DOWN}' 300 }  # down to Game exe
-Save-Screen '81-frame-gen-exe-row'
-Send '~' 1500                    # A: the game exe list
-Save-Screen '82-frame-gen-exe-list'
-Send '{ESC}' 1000                # B: back to the panel
-Send '/' 1200                    # Y (/): Reset to defaults (Fixed 2x)
-Save-Screen '83-frame-gen-reset'
-Send '{ESC}' 1200                # B: back to Game options, on the Frame generation row
-Save-Screen '84-game-options-after-panel'
-Send '{ESC}' 1500                # B: close Game options
 
 Send 'e' 2500                    # Library, scrolled to the owned games that aren't installed (#27)
 1..12 | ForEach-Object { Send '{DOWN}' 200 }
@@ -494,8 +458,7 @@ if (Test-Path $crashFile) { Write-Host '--- crash.txt ---'; Get-Content $crashFi
 Stop-Process -Id $appPid -ErrorAction SilentlyContinue
 
 # ---- Real start -------------------------------------------------------------------------------------------------------
-# Everything above runs the demo library. This starts Game Atlas for real, with a stand-in Lossless Scaling "install"
-# (a Steam library with LS's manifest and a placeholder exe) and the files the Game Bar widget left (#378), and reports
+# Everything above runs the demo library. This starts Game Atlas for real, with an empty Steam library and the files the Game Bar widget left (#378), and reports
 # whether it stays running and cleans them up, with the logs and any Windows crash records. Warnings, never thrown.
 $state = Join-Path $env:LOCALAPPDATA "Packages\$($pkg.PackageFamilyName)\LocalState"
 function Show-Logs([string[]] $names) {
@@ -518,10 +481,7 @@ $smokeStart = Get-Date
 try {
     Get-ChildItem $state -Force -ErrorAction SilentlyContinue | Remove-Item -Recurse -Force -ErrorAction SilentlyContinue
     $steam = Join-Path $env:RUNNER_TEMP 'StandInSteam'
-    $ls = Join-Path $steam 'steamapps\common\Lossless Scaling'
-    New-Item -ItemType Directory -Force $ls | Out-Null
-    Copy-Item "$env:WINDIR\System32\where.exe" (Join-Path $ls 'LosslessScaling.exe')
-    Set-Content (Join-Path $steam 'steamapps\appmanifest_993090.acf') "`"AppState`"`n{`n`t`"appid`"`t`t`"993090`"`n`t`"installdir`"`t`t`"Lossless Scaling`"`n`t`"buildid`"`t`t`"1`"`n}"
+    New-Item -ItemType Directory -Force (Join-Path $steam 'steamapps') | Out-Null
     New-Item -Path 'HKCU:\Software\Valve\Steam' -Force | Out-Null
     Set-ItemProperty -Path 'HKCU:\Software\Valve\Steam' -Name SteamPath -Value $steam
 
@@ -530,7 +490,7 @@ try {
     foreach ($n in $leftovers) { Set-Content (Join-Path $state $n) 'left by the widget' }
 
     $appPid = [GaActivator]::Start($aumid, '')
-    Write-Host "Started Game Atlas for real (pid $appPid), with a stand-in Lossless Scaling"
+    Write-Host "Started Game Atlas for real (pid $appPid)"
     Start-Sleep 40
     $process = Get-Process -Id $appPid -ErrorAction SilentlyContinue
     if ($process) {
@@ -624,8 +584,8 @@ if ($process) {
 }
 else { Write-Warning 'Game Atlas exited before the install screenshot'; Show-WhyExited }
 
-# The pause screen (#379): as it opens, with a Lossless Scaling row focused, and a game that didn't close.
-foreach ($shot in @(@('--demo-ingame', '112-pause'), @('--demo-ingame-improvements', '113-pause-scaling'), @('--demo-ingame-quit', '114-ingame-didnt-close'))) {
+# The pause screen (#379): as it opens, and a game that didn't close.
+foreach ($shot in @(@('--demo-ingame', '112-pause'), @('--demo-ingame-quit', '114-ingame-didnt-close'))) {
     Start-Sleep 2
     $appPid = [GaActivator]::Start($aumid, "--demo $($shot[0])")
     Start-Sleep 16
@@ -714,7 +674,7 @@ if ($scale -eq 'ok') {
     }
     else { Write-Warning 'Game Atlas exited at 150 % before the screenshots' }
     # The pause screen and its message at a handheld's scale.
-    foreach ($shot in @(@('--demo-ingame', '115-pause-150'), @('--demo-ingame-improvements', '119-pause-scaling-150'), @('--demo-ingame-quit', '116-ingame-didnt-close-150'))) {
+    foreach ($shot in @(@('--demo-ingame', '115-pause-150'), @('--demo-ingame-quit', '116-ingame-didnt-close-150'))) {
         Start-Sleep 2
         $appPid = [GaActivator]::Start($aumid, "--demo $($shot[0])")
         Start-Sleep 16

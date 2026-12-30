@@ -1,11 +1,36 @@
 # What's in this build
 
 **First check:** open **Settings**: on Home press **Left** from the first game, go **Down** to Settings, **A**. Then **System**, into the page, and **RT** to
-**About Game Atlas**. **Version** must be **0.29.x.0** (the number in the message with the test link), the same as the
-installer's last lines ("Installed Game Atlas 0.29.x.0"). If it still says 0.28, the install didn't take: run
+**About Game Atlas**. **Version** must be **0.30.x.0** (the number in the message with the test link), the same as the
+installer's last lines ("Installed Game Atlas 0.30.x.0"). If it still says 0.29, the install didn't take: run
 `Install-GameAtlas.ps1` again from this folder and read its last lines. This build installs over the last one and keeps your settings.
 
-## New in this build: the Game Bar widget is gone (#378)
+## New in this build (0.30)
+
+### DL. Lossless Scaling is taken out for now (#465)
+Install over the build you have. Do this on a device where Lossless Scaling was set up from Game Atlas, and if you can also on one where it never was.
+1. **Set up before:** open Game Atlas and wait on Home. **Check:** a question asks to remove the Lossless Scaling start task. Choose **Later** and
+   start Game Atlas again. **Check:** it asks again, three times at most.
+2. **Settings › System**, go down to *Start-up and crash reports*. **Check:** the row **Remove the Lossless Scaling start task** is there. **A**, **Remove**, then allow it
+   in Windows' prompt. **Check:** a message says it's removed, and the row is gone. Start again. **Check:** nothing is asked.
+3. Open **Lossless Scaling** itself. **Check:** its settings and profiles are as they were.
+4. **Never set up:** **Check:** no question and no such row.
+5. **Game options** (X on a game). **Check:** no Frame generation row; Tuning is still there. **Settings.** **Check:** no Game improvements category; **System › Controls**
+   has the pause screen, the shortcut and, on a ROG Xbox Ally X, **Auto SR**.
+6. Start a game. **Check:** Lossless Scaling doesn't start. (It only does if you open it yourself.)
+7. No question about the Beta Terms after the update.
+
+### DM. The pause screen, simpler (#465)
+1. In a game, hold **View + Menu** (or press Library). **Check:** a large cover on the left; the game's logo or name, how long you've played, **Resume game**
+   (focused) and **Quit game** on the right. Nothing is cut off, also with the largest text and on a TV.
+2. **Down**, then hold **A**: the bar fills, and the game quits when it's full. Let go early. **Check:** nothing happens. **Up** and **A**, or **B**: back in the game.
+3. **Check:** one line under the rows says View + LB is the sound. Turn **In-game shortcuts** off in Settings › System › Controls and pause again. **Check:** the line is gone.
+4. In a game, hold **View + LB**. **Check:** the sound goes off, again and it's on. **View + RB** does nothing now.
+- **Not visible:** your frame generation values stay in the settings file, unused.
+
+Steps further down about frame generation, scaling, View + RB, Settings › Game improvements and Lossless Scaling no longer apply.
+
+## New in 0.29.825: the Game Bar widget is gone (#378)
 
 ### DK. The Game Bar widget is gone (#378)
 Install over the build you have, so the update itself is tested. Before that, note the frame generation settings of one game (Game options).

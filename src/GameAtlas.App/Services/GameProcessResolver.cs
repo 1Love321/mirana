@@ -1,7 +1,7 @@
 using System.Diagnostics;
 using System.Runtime.InteropServices;
 using System.Text;
-using GameAtlas.Core.FrameGen;
+using GameAtlas.Core.InGame;
 using GameAtlas.Core.Models;
 using Microsoft.UI.Dispatching;
 

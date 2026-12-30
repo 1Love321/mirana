@@ -128,11 +128,11 @@ public class FontStyleTests
             var s = await app.LoadAsync();
             await app.SaveAsync(s with { FontStyle = id, EasyReadText = easyRead });
             var other = new SettingsStore(file);
-            await other.SaveAsync(await other.LoadAsync() with { LsLegacyCleaned = true });
+            await other.SaveAsync(await other.LoadAsync() with { LsDelayLowered = true });
             var back = await new SettingsStore(file).LoadAsync();
             Assert.Equal(id, back.FontStyle);
             Assert.Equal(easyRead, back.EasyReadText);
-            Assert.True(back.LsLegacyCleaned);
+            Assert.True(back.LsDelayLowered);
         }
         finally { dir.Delete(true); }
     }

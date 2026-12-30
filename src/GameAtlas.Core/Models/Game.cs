@@ -237,33 +237,21 @@ public sealed record GameAtlasSettings
     /// <summary>Unused since #164 removed the device maker's button bindings; kept so older settings files still load.</summary>
     public bool HandheldButtonsSetUp { get; set; }
     /// <summary>Each game's real exe (#127), by game id: guessed from the store's files, then learned at launch.</summary>
-    public Dictionary<string, FrameGen.ResolvedExe> GameExes { get; set; } = [];
+    public Dictionary<string, InGame.ResolvedExe> GameExes { get; set; } = [];
     /// <summary>Extra exe names (wildcards allowed) never taken for a game, on top of the built-in launchers and overlays.</summary>
     public List<string> ExeSkipList { get; set; } = [];
-    /// <summary>Each game's frame generation settings (#126), by game id. A game with none is Off.</summary>
-    public Dictionary<string, FrameGen.FrameGenSettings> FrameGenByGame { get; set; } = [];
-    /// <summary>The title Game Atlas last gave each game's LS profile (#126), by game id: finds it if LS drops the ga:id marker.</summary>
-    public Dictionary<string, string> LsProfileTitles { get; set; } = [];
-    /// <summary>Changes that couldn't be written to LS yet, by game id (#128: "Your change is saved and will retry").</summary>
-    public List<string> LsPendingGames { get; set; } = [];
-    /// <summary>The LS setup Game Atlas has done (#123): 0 none, 1 the hidden scheduled task and tray settings.</summary>
-    public int LsSetupVersion { get; set; }
-    /// <summary>Game Atlas has shown the Lossless Scaling setup (Windows' permission prompt) on its own once: it never
-    /// does again; from then on setup runs only when the player asks (Settings › Frame Generation › Set up).</summary>
-    public bool LsSetupPromptShown { get; set; }
-    /// <summary>#251: games on the old 5 s auto-scale delay were moved to the new default (once).</summary>
-    public bool LsDelayLowered { get; set; }
-    /// <summary>The old integration's "GameAtlas: …" profiles were removed (#126, once).</summary>
-    public bool LsLegacyCleaned { get; set; }
-    /// <summary>Hidden developer setting (#124): write LS settings on an untested LS version.</summary>
-    public bool LsAllowUntested { get; set; }
     /// <summary>
-    /// Settings › Game improvements › Start Lossless Scaling with every game (#241): it starts hidden at Play, so frame
-    /// generation can be turned on from the pause screen without waiting for it. The name is from when it also turned
-    /// the Game Bar widget on (#171, removed in #378), so the player's choice is kept.
+    /// Kept as they were and never read (#465: Lossless Scaling is out for now, docs/taken-out.md): each game's frame generation
+    /// and scaling values, the titles of the profiles Game Atlas added, and whether the old delay was lowered.
     /// </summary>
+    public System.Text.Json.JsonElement? FrameGenByGame { get; set; }
+    public System.Text.Json.JsonElement? LsProfileTitles { get; set; }
+    public bool LsDelayLowered { get; set; }
+    /// <summary>#465: how often the player was asked to remove Lossless Scaling's start task (<see cref="Services.LsStartTask"/>).</summary>
+    public int LsStartTaskAsked { get; set; }
+    /// <summary>Kept, not read (#465): Lossless Scaling started with every game. Once the Game Bar widget's switch (#171).</summary>
     public bool InGameControlsEnabled { get; set; }
-    /// <summary><see cref="InGameControlsEnabled"/> was answered at least once.</summary>
+    /// <summary>The Game Bar widget was offered (#171), so this install is told that it's gone (#378).</summary>
     public bool InGameControlsAsked { get; set; }
     /// <summary>
     /// #261: the Beta Terms version the player agreed to on first launch (e.g. "beta-1.0"). Once set, the first-run
