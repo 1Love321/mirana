@@ -572,8 +572,8 @@ if ($process) {
 }
 else { Write-Warning 'Game Atlas exited before the install screenshot'; Show-WhyExited }
 
-# The pause screen (#379): as it opens, and a game that didn't close.
-foreach ($shot in @(@('--demo-ingame', '112-pause'), @('--demo-ingame-quit', '114-ingame-didnt-close'))) {
+# The pause screen (#379): as it opens, a game that didn't close, and a black logo's glow (#458).
+foreach ($shot in @(@('--demo-ingame', '112-pause'), @('--demo-ingame-quit', '114-ingame-didnt-close'), @('--demo-ingame-dark', '131-pause-dark-logo'))) {
     Start-Sleep 2
     $appPid = [GaActivator]::Start($aumid, "--demo $($shot[0])")
     Start-Sleep 16

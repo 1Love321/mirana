@@ -20,7 +20,6 @@ internal sealed class LogoLight
     // White, close to far: blur radius, opacity.
     private static readonly (float Blur, byte Alpha)[] Glow = [(4, 0xF2), (16, 0xBF), (56, 0x8C)];
 
-    private readonly Image _image;
     private readonly List<SpriteVisual> _light = [];
     private LoadedImageSurface? _surface;
     private int _run;
@@ -30,7 +29,6 @@ internal sealed class LogoLight
 
     public LogoLight(FrameworkElement host, Image image, bool shadow)
     {
-        _image = image;
         _shadow = shadow;
         void Attach()
         {
@@ -39,13 +37,16 @@ internal sealed class LogoLight
             {
                 var c = ElementCompositionPreview.GetElementVisual(host).Compositor;
                 var all = c.CreateContainerVisual();
+                // Follows the image's own size: set by hand it kept the logo before it.
+                var size = c.CreateExpressionAnimation("logo.Size");
+                size.SetReferenceParameter("logo", ElementCompositionPreview.GetElementVisual(image));
                 SpriteVisual Add(float blur, Vector3 offset, Color color)
                 {
                     var drop = c.CreateDropShadow();
                     (drop.BlurRadius, drop.Offset, drop.Color) = (blur, offset, color);
                     var sprite = c.CreateSpriteVisual();
                     sprite.Shadow = drop;
-                    sprite.Size = new Vector2((float)image.ActualWidth, (float)image.ActualHeight);
+                    sprite.StartAnimation("Size", size);
                     all.Children.InsertAtTop(sprite);
                     return sprite;
                 }
@@ -56,7 +57,6 @@ internal sealed class LogoLight
             }
             catch (Exception ex) { CrashLog.Write("Logo light", ex); } // cosmetic only
         }
-        image.SizeChanged += (_, _) => Size();
         if (host.IsLoaded) Attach();
         else host.Loaded += (_, _) => Attach();
     }
@@ -100,16 +100,10 @@ internal sealed class LogoLight
                 brush.Stretch = CompositionStretch.Fill;
                 ((DropShadow)s.Shadow).Mask = brush;
             }
-        Size();
         Show();
     }
 
     private IEnumerable<SpriteVisual> All => _dark is null ? _light : _light.Append(_dark);
-
-    private void Size()
-    {
-        foreach (var s in All) s.Size = new Vector2((float)_image.ActualWidth, (float)_image.ActualHeight);
-    }
 
     private void Show()
     {

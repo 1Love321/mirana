@@ -394,7 +394,7 @@ public sealed partial class MainWindow : Window
             _ = SteamInstall.AskAsync(installGame, new GameAtlas.Core.Stores.SteamInstallModel(installGame.Title, "0", 74 * gb, null, libraries));
         }
         RestyleAfterStart();
-        if (Environment.GetCommandLineArgs().Any(a => a.StartsWith("--demo-ingame", StringComparison.OrdinalIgnoreCase)) && games.FirstOrDefault(g => g.IsInstalled) is { } running)
+        if (Environment.GetCommandLineArgs().Any(a => a.StartsWith("--demo-ingame", StringComparison.OrdinalIgnoreCase)) && games.FirstOrDefault(g => IsDarkLogoDemo ? g.Title == "Half-Life 2" : g.IsInstalled) is { } running)
             _ = DemoInGameAsync(running); // #367-#370: CI screenshots
         if (Environment.GetCommandLineArgs().Any(a => a.Equals("--demo-sync", StringComparison.OrdinalIgnoreCase)))
         {
@@ -404,6 +404,9 @@ public sealed partial class MainWindow : Window
         }
         if (IsFontCheck) await RunFontCheckAsync(); // #227
     }
+
+    /// <summary>--demo-ingame-dark: the pause screen of a game with a black logo (#458), for a CI screenshot.</summary>
+    private static bool IsDarkLogoDemo => Environment.GetCommandLineArgs().Any(a => a.Equals("--demo-ingame-dark", StringComparison.OrdinalIgnoreCase));
 
     /// <summary>
     /// Power: while a game (or anything else) is in the foreground, stop polling the controller,
