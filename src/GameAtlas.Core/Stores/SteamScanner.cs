@@ -65,10 +65,11 @@ public sealed class SteamScanner(IRegistry registry, string? steamRootOverride =
         }
 
         // Each app's type from Steam's own cache (#73), no network: Application → Apps, Tool → hidden, the rest games.
-        var types = ReadTypes(root, manifests.Select(x => x.M.AppId));
+        var known = ReadKnown(root, manifests.Select(x => x.M.AppId));
         foreach (var (apps, m) in manifests)
         {
-            var type = types.GetValueOrDefault(m.AppId);
+            var info = known.GetValueOrDefault(m.AppId);
+            var type = info?.Type;
             if (type is not null && IsToolType(type)) continue;
             games.Add(new Game
             {
@@ -78,7 +79,8 @@ public sealed class SteamScanner(IRegistry registry, string? steamRootOverride =
                 Title = m.Name,
                 InstallDir = Path.Combine(apps, "common", m.InstallDir),
                 Launch = new UriLaunch($"steam://rungameid/{m.AppId}"),
-                Art = FindArt(root, m.AppId),
+                Art = FindArt(root, m.AppId, info?.Assets),
+                Tags = info?.Tags, // #468
                 LastPlayed = m.LastPlayed,
                 PlaytimeMinutes = playtimes.TryGetValue(m.AppId, out var minutes) ? minutes : null,
                 Install = m.State,
@@ -97,16 +99,16 @@ public sealed class SteamScanner(IRegistry registry, string? steamRootOverride =
         return games;
     }
 
-    /// <summary>Steam's types for these app ids, from Steam's app cache (#321: either format); empty when it can't be read.</summary>
-    private static Dictionary<string, string> ReadTypes(string root, IEnumerable<string> appIds)
+    /// <summary>What Steam knows of these apps (type, tags, where its artwork is), from Steam's app cache (#321: either format); empty when it can't be read.</summary>
+    private static Dictionary<string, SteamAppInfoEntry> ReadKnown(string root, IEnumerable<string> appIds)
     {
         var wanted = new HashSet<uint>();
         foreach (var id in appIds) if (uint.TryParse(id, out var n)) wanted.Add(n);
-        var result = new Dictionary<string, string>();
+        var result = new Dictionary<string, SteamAppInfoEntry>();
         if (wanted.Count == 0) return result;
         try
         {
-            foreach (var (id, entry) in SteamAppInfo.ReadFromSteam(root, wanted)) result[id.ToString()] = entry.Type;
+            foreach (var (id, entry) in SteamAppInfo.ReadFromSteam(root, wanted)) result[id.ToString()] = entry;
         }
         catch (Exception e) when (e is IOException or InvalidDataException or EndOfStreamException or UnauthorizedAccessException) { }
         return result;
@@ -184,13 +186,15 @@ public sealed class SteamScanner(IRegistry registry, string? steamRootOverride =
     }
 
     /// <summary>Prefer Steam's local library cache; fall back to the public CDN.</summary>
-    internal static GameArt FindArt(string root, string appId)
+    /// <param name="assets">#468: where Steam says the images are; older games have them under fixed names.</param>
+    internal static GameArt FindArt(string root, string appId, GameArt? assets = null)
     {
         var cache = Path.Combine(root, "appcache", "librarycache");
         var cdn = $"https://shared.steamstatic.com/store_item_assets/steam/apps/{appId}";
 
-        string? Local(string file)
+        string? Local(string file, string? known)
         {
+            if (known is not null && Path.Combine(cache, appId, known.Replace('/', Path.DirectorySeparatorChar)) is var own && File.Exists(own)) return own;
             var flat = Path.Combine(cache, $"{appId}_{file}"); // older layout
             if (File.Exists(flat)) return flat;
             var dir = Path.Combine(cache, appId); // newer layout, sometimes one hashed subfolder deeper
@@ -203,8 +207,8 @@ public sealed class SteamScanner(IRegistry registry, string? steamRootOverride =
         }
 
         return new GameArt(
-            Cover: Local("library_600x900.jpg") ?? $"{cdn}/library_600x900.jpg",
-            Hero: Local("library_hero.jpg") ?? $"{cdn}/library_hero.jpg",
-            Logo: Local("logo.png") ?? $"{cdn}/logo.png");
+            Cover: Local("library_600x900.jpg", assets?.Cover) ?? $"{cdn}/{assets?.Cover ?? "library_600x900.jpg"}",
+            Hero: Local("library_hero.jpg", assets?.Hero) ?? $"{cdn}/{assets?.Hero ?? "library_hero.jpg"}",
+            Logo: Local("logo.png", assets?.Logo) ?? $"{cdn}/{assets?.Logo ?? "logo.png"}");
     }
 }

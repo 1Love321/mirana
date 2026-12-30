@@ -46,14 +46,13 @@ public sealed partial class MainWindow
         var top = PageLayout.TabsTop;
         var side = _current switch
         {
-            ArtPickerView or SettingsView => size.Width < 1500 ? 40 : 64,
+            SettingsView => size.Width < 1500 ? 40 : 64,
             _ => PageLayout.Margin,
         };
         TopBar.Padding = new Thickness(side, top, side, 0);
         TopBar.Height = PageLayout.BarBottom;
-        // The picker's title (#56) and Settings' title (#57) sit in the top bar's row.
+        // Settings' title (#57) sits in the top bar's row.
         var band = PageLayout.BarBottom;
-        ArtPicker.Margin = new Thickness(0, -band, 0, 0);
         Settings.Margin = new Thickness(0, -band, 0, 0);
         Settings.SetTitleBand(band, top, 0);
     }

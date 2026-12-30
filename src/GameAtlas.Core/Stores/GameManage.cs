@@ -9,8 +9,8 @@ namespace GameAtlas.Core.Stores;
 public sealed record ManagePlan(string Uri, string Toast);
 
 /// <summary>
-/// #238: Game options › Manage. The hand-off to a store, used for Epic and as the fallback when Game Atlas can't
-/// uninstall a game itself (#264-#266): Steam's own dialog, Windows' settings page for the app, GOG Galaxy's page.
+/// #238: Game options › Manage. The hand-off to a store, the fallback when Game Atlas can't
+/// uninstall a game itself (#264, #265): Steam's own dialog, or Windows' settings page for the app.
 /// </summary>
 public static class GameManage
 {
@@ -27,8 +27,6 @@ public static class GameManage
         StoreId.Xbox => XboxUninstall.SettingsLink(game.StoreGameId, ownFamily) is { } link
             ? new(link, "Finish in Windows Settings: choose Uninstall")
             : new(InstalledApps, $"Find {game.Title} in the list, then choose Uninstall"),
-        StoreId.Epic => new("com.epicgames.launcher://library", $"Finish in Epic Games: {game.Title} › … › Uninstall"),
-        StoreId.Gog => new($"goggalaxy://openGameView/{game.StoreGameId}", "Finish in GOG Galaxy: Manage installation › Uninstall"),
         _ => throw new ArgumentOutOfRangeException(nameof(game)),
     };
 
@@ -56,8 +54,6 @@ public static class GameManage
     {
         StoreId.Steam => new("steam://nav/downloads", "Steam's downloads are open"),
         StoreId.Xbox => new("ms-windows-store://downloadsandupdates", "Microsoft Store's updates are open"),
-        StoreId.Epic => new("com.epicgames.launcher://library", "Epic Games checks for updates in its library"),
-        StoreId.Gog => new($"goggalaxy://openGameView/{game.StoreGameId}", "GOG Galaxy checks for updates on the game's page"),
         _ => throw new ArgumentOutOfRangeException(nameof(game)),
     };
 
@@ -86,9 +82,7 @@ public static class GameManage
     }
 
     /// <summary>The uninstall finished: the game's folder is gone (Steam's manifest goes with it).</summary>
-    public static bool IsGone(Game game) => game.Store == StoreId.Gog
-        ? GogUninstall.IsGone(game.InstallDir, game.StoreGameId)
-        : string.IsNullOrEmpty(game.InstallDir) || !Directory.Exists(game.InstallDir);
+    public static bool IsGone(Game game) => string.IsNullOrEmpty(game.InstallDir) || !Directory.Exists(game.InstallDir);
 
     /// <summary>#267: the confirm dialog's lines. The store is shown by its logo beside the title, never named.</summary>
     public const string SavesNote = "Saves in the cloud stay. Saves stored only in the game's folder will be deleted.";

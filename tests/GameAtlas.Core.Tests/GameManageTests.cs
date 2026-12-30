@@ -15,8 +15,6 @@ public class GameManageTests
     {
         Assert.Equal("steam://uninstall/570", GameManage.Uninstall(G(StoreId.Steam, "570"))!.Uri);
         Assert.Equal("ms-settings:appsfeatures-app?Microsoft.Halo_8wekyb3d8bbwe", GameManage.Uninstall(G(StoreId.Xbox, "Microsoft.Halo_8wekyb3d8bbwe"))!.Uri);
-        Assert.Equal("com.epicgames.launcher://library", GameManage.Uninstall(G(StoreId.Epic, "Fortnite"))!.Uri);
-        Assert.Equal("goggalaxy://openGameView/1207658924", GameManage.Uninstall(G(StoreId.Gog, "1207658924"))!.Uri);
         Assert.Equal("steam://nav/downloads", GameManage.Updates(G(StoreId.Steam, "570")).Uri);
         Assert.StartsWith("Finish in Steam", GameManage.Uninstall(G(StoreId.Steam, "570"))!.Toast);
     }
@@ -26,7 +24,7 @@ public class GameManageTests
     {
         var steam = G(StoreId.Steam, "570");
         Assert.Equal("Frees 38.4 GB", GameManage.RowDetail(steam, 41_231_686_042L));
-        Assert.Equal("Removes the game from this device", GameManage.RowDetail(G(StoreId.Gog, "1"), null));
+        Assert.Equal("Removes the game from this device", GameManage.RowDetail(G(StoreId.Xbox, "1"), null));
         var model = UninstallConfirmModel.For(steam, 41_231_686_042L, inApp: true);
         Assert.Equal("Uninstall Dota 2?", model.Title);
         Assert.Equal("Frees 38.4 GB", model.FreesLine);

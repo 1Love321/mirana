@@ -107,8 +107,8 @@ public sealed class XboxScanner(IEnumerable<string>? gamingFoldersOverride = nul
             Launch = new AppxLaunch($"{pfn}!{appId}"),
             Art = new GameArt(
                 Cover: Asset(shell?.Attribute("Square480x480Logo")?.Value) ?? Asset(visuals?.Attribute("Square150x150Logo")?.Value),
-                // #330: no Logo: a package's StoreLogo is a square store tile, not a title logo. SteamGridDB fills it in,
-                // or Home shows the game's name.
+                // #330: no Logo: a package's StoreLogo is a square store tile, not a title logo, and the store
+                // has no transparent one: Home shows the game's name. #468: its poster and background go over these two.
                 Hero: Asset(shell?.Attribute("SplashScreenImage")?.Value)),
         };
     }

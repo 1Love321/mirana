@@ -10,7 +10,7 @@ namespace GameAtlas.App.Services;
 public sealed record UninstallOutcome(bool Done, string Message, bool OfferStore = false);
 
 /// <summary>
-/// #265-#267: uninstalls Steam and GOG games inside Game Atlas; Xbox games in Windows Settings (#373). Every path goes through
+/// #265, #267: uninstalls Steam games inside Game Atlas; Xbox games in Windows Settings (#373). Every path goes through
 /// <see cref="UninstallSafety"/> first, and everything removed is written to the crash log (no telemetry).
 /// </summary>
 public static class GameUninstaller
@@ -23,7 +23,7 @@ public static class GameUninstaller
         try { return Package.Current.Id.FamilyName; } catch (Exception) { return ""; }
     }
 
-    public static bool CanDoInApp(Game game) => game.Store is StoreId.Steam or StoreId.Gog;
+    public static bool CanDoInApp(Game game) => game.Store == StoreId.Steam;
 
     private static IReadOnlyList<string> Protected() => UninstallSafety.ProtectedFolders(
     [
@@ -97,34 +97,4 @@ public static class GameUninstaller
     private static void Log(Game game, string path, DeleteResult d) =>
         CrashLog.Note("Uninstall", $"{game.Title}: removed {d.Files} files ({GameAtlas.Core.Activity.ActivityBoard.Size(d.Bytes)}), {d.Links} links from {path}"
             + (d.Complete ? "" : $"; {d.Failed.Count} couldn't be removed"));
-
-    // ---------------------------------------------------------------- GOG (#266)
-
-    /// <summary>Starts the game's own uninstaller silently; false when there is none or it didn't start.</summary>
-    public static bool StartGogUninstaller(Game game)
-    {
-        var exe = GogUninstall.FindUninstaller(game.InstallDir, game.StoreGameId);
-        if (exe is null || game.InstallDir is null) return false;
-        var parent = Path.GetDirectoryName(game.InstallDir);
-        var check = UninstallSafety.CheckFolder(game.InstallDir, [parent], Protected(), DiskProbe.Instance);
-        if (!check.Allowed)
-        {
-            CrashLog.Note("Uninstall", $"{game.Title}: refused, {check.Reason}");
-            return false;
-        }
-        try
-        {
-            // ShellExecute, so Windows can ask for permission when the game is in Program Files.
-            var info = new ProcessStartInfo(exe) { UseShellExecute = true, WorkingDirectory = game.InstallDir };
-            info.Arguments = string.Join(" ", GogUninstall.SilentArgs);
-            Process.Start(info);
-            CrashLog.Note("Uninstall", $"{game.Title}: started {Path.GetFileName(exe)} silently");
-            return true;
-        }
-        catch (Exception ex)
-        {
-            CrashLog.Write("Uninstall", ex);
-            return false;
-        }
-    }
 }

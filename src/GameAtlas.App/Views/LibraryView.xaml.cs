@@ -17,7 +17,7 @@ namespace GameAtlas.App.Views;
 /// <summary>
 /// The Library section: the stores' own 2:3 posters, six to a row (five on a TV or monitor), with the rail of
 /// categories on the left (#371): All games, Installed, Updates, Favourites, each store, Other platforms and the
-/// player's collections (#372). The Library never asks SteamGridDB for anything: posters come from the user's pick,
+/// player's collections (#372). Posters come from the user's pick,
 /// the store's files on this PC, or the art saved by the last sync, and otherwise the title on a generated colour.
 /// X opens the game's options, Y changes the sort, LT/RT step to the previous or next category and B goes Home.
 /// ▲ from the first row goes to the platforms (Other platforms only), then the chips, then the top bar. A new ◀ from

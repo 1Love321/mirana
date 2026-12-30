@@ -7,8 +7,8 @@ in the spirit of Steam Big Picture and Winhanced. Built with C#, .NET 10 and Win
 
 ## Features
 
-- **One library from every store.** Game Atlas finds installed games from Steam, Xbox / PC Game Pass, Epic Games
-  and GOG, and launches each one through its own launcher.
+- **One library from every store.** Game Atlas finds installed games from Steam and Xbox / PC Game Pass,
+  and launches each one through its own launcher.
 - **Console-style home screen.** Your 16 most recent games run along the top as 2:3 posters (the
   same store art as the Library; about 216 × 324 px at 1080p); the row stops when the last tile reaches the right edge. Below it: the game's logo (or its title), a line
   of play facts (play time, last played, store, critic score), genre and year, a three-line description, and **Play**
@@ -28,15 +28,14 @@ in the spirit of Steam Big Picture and Winhanced. Built with C#, .NET 10 and Win
 - **Drawers, SteamOS-style.** **View** (⧉) opens the *Device* drawer on the left: battery and time left, then
   brightness and volume sliders, power mode (Quiet / Balanced / Performance), Wi-Fi and Bluetooth (X opens their
   Windows page), and *All device settings* and *Power* (Restart, Sleep, Hibernate when available, Desktop Mode).
-  **X** (or F, or right-click a game) opens the *Game options* drawer on the right: Launch options, Change artwork
-  and Wrong game?. The Menu button (☰) does nothing.
+  **X** (or F, or right-click a game) opens the *Game options* drawer on the right: Launch options, your own
+  description and more. The Menu button (☰) does nothing.
   Options that can't be used say why;
   changed ones show a dot and Y resets them. B goes back a level and then closes; on touch, swipe in from an edge.
-- **Games you own, not just installed ones.** The Library also lists Steam and GOG games you own but haven't
-  installed, with a *Not installed* badge; A hands off to Steam or GOG Galaxy to install, and the tile updates when you
+- **Games you own, not just installed ones.** The Library also lists Steam games you own but haven't
+  installed, with a *Not installed* badge; A hands off to Steam to install, and the tile updates when you
   come back. *Settings › Accounts* shows each store's account and game count: Steam follows the Steam app's
-  sign-in and GOG reads GOG Galaxy's library, so there's nothing to sign in to in Game Atlas. Epic and Xbox owned
-  games come later; their installed games already show. Home only shows installed games.
+  sign-in, so there's nothing to sign in to in Game Atlas. Installed Xbox games show too. Home only shows installed games.
 - **Search (Y on Home).** An on-screen keyboard and instant results that match titles, words and initials
   ("rdr" finds Red Dead Redemption). A plays the result; X opens its Game options. A keyboard works too.
 - **Tiles with depth.** Every tile has a soft drop shadow, a faint top-lit edge, the store's logo in a dark badge
@@ -45,9 +44,6 @@ in the spirit of Steam Big Picture and Winhanced. Built with C#, .NET 10 and Win
   available* or *Not installed*. Steam games mid-update now stay in the library.
 - **Readable on any art.** A soft dark area sits behind the game's details. Its strength follows how bright the art is
   behind them, measured once per image, and it stays on even with the vignette off.
-- **Square artwork on Home (optional).** Settings › Appearance › Square artwork on Home fetches SteamGridDB's
-  square art for every installed game first, and only then switches Home to square tiles, all at once. A game
-  with no square art shows its poster cropped from the top. Library always keeps posters.
 - **Your sessions.** Under each game on Home: your last session, total time, how long you usually play and a
   small chart of your last seven sessions, from Game Atlas's own session log on the device. No online service.
 - **Library.** Every game in a grid, with the count and how many are installed. X cycles the filter (All,
@@ -55,7 +51,7 @@ in the spirit of Steam Big Picture and Winhanced. Built with C#, .NET 10 and Win
 - **Full-screen backdrop with Ken Burns motion.** The highlighted game's artwork fills the screen and drifts
   slowly. A static vignette darkens the edges and the reading side so text stays legible. *Settings › Home screen*:
   Backdrop On, Dimmed or Off, Backdrop motion on/off, and Vignette Off, Subtle or Strong. Pages full of text
-  (game options, the artwork picker) darken it for readability. The backdrop crossfades over 320 ms once the
+  (game options) darken it for readability. The backdrop crossfades over 320 ms once the
   selection rests for 120 ms; buttons and tiles dip slightly when pressed.
 - **Launch splash, like the Xbox app's.** The game's art fills the screen, clear and undimmed, with its logo and
   status at the bottom until the game takes focus. B returns to Game Atlas without stopping the game.
@@ -66,10 +62,9 @@ in the spirit of Steam Big Picture and Winhanced. Built with C#, .NET 10 and Win
   MSI Center M). See *Updates* below.
 - **Navigation sounds.** Short, original UI sounds (CC0, see `src/GameAtlas.App/Assets/Sounds/LICENSE.md`), with
   an on/off switch and volume in *Settings › Sounds*.
-- **Game options** (X, or the button on Home). Change a game's cover, background, logo or icon from [SteamGridDB](https://www.steamgriddb.com/),
-  or reset it to the store's artwork.
-- **SteamGridDB artwork.** Epic and GOG games (and anything else without art) get covers, backgrounds and logos
-  filled in automatically during sync. Your own choices survive re-syncs.
+- **Details from the game's own store.** Descriptions, genre, year and developer come from Steam or the Microsoft Store, in
+  Windows' language, and are kept on the device. Games no store knows use Wikipedia. A game without artwork gets a card with
+  its name.
 - **Xbox full screen experience home app.** The package declares the `windows.gamingApp` extension,
   so on Windows 11 24H2+ Game Atlas shows up under *Settings › Gaming › Full screen experience › Home app*
   as soon as it's installed. No script and no Developer Mode needed.
@@ -105,34 +100,15 @@ Game Atlas is built to cost nothing while you're playing:
 | Store | Where games come from | How they launch |
 | --- | --- | --- |
 | Steam | `HKCU\Software\Valve\Steam` → `steamapps\libraryfolders.vdf` → `appmanifest_*.acf` in every library | `steam://rungameid/<appid>` |
-| Epic | `%ProgramData%\Epic\EpicGamesLauncher\Data\Manifests\*.item` (skips DLC and non-games) | `com.epicgames.launcher://apps/<ns>:<item>:<app>?action=launch&silent=true` |
-| GOG | `HKLM\SOFTWARE\WOW6432Node\GOG.com\Games\*` | GOG Galaxy `/command=runGame` if Galaxy is installed, otherwise the game's exe |
 | Steam (owned, not installed) | The signed-in account (`config\loginusers.vdf`); app IDs from `appcache\librarycache` and `userdata\<id>\config\localconfig.vdf`; names and types from the binary `appcache\appinfo.vdf` (formats 27–29), games only | `steam://install/<appid>` |
-| GOG (owned, not installed) | GOG Galaxy 2.0's `galaxy-2.0.db` (read-only): `LibraryReleases` `gog_*`, titles from `GamePieces`, without DLC or hidden releases | `goggalaxy://openGameView/<id>` |
 | Xbox | The Xbox app's gaming folders (from each drive's `.GamingRoot`, default `XboxGames`): `Content\appxmanifest.xml` + `MicrosoftGame.config` | `shell:AppsFolder\<PackageFamilyName>!<AppId>` |
 
-Artwork comes from Steam's local `librarycache`, with the Steam CDN as a fallback, and from the Xbox games' own
-logos. Anything still missing (most Epic and GOG games) is filled in from SteamGridDB, and you can pick your own
-per game. Downloaded artwork is cached in Game Atlas's data folder and decoded at display size like the rest.
-
-### SteamGridDB API key
-
-The key is injected at build time and never committed (see below); users can add their own key in
-*Settings › Online services*. Game Atlas uses no game details database for now (#285).
+Artwork comes from Steam's local `librarycache`, with Steam's image servers as a fallback, and for Xbox games from the
+Microsoft Store's catalogue or the game's own logo. Anything still missing shows a card with the game's name. Epic Games,
+GOG and the artwork picker are taken out for now: see [docs/taken-out.md](docs/taken-out.md).
 
 Crash reports (#36) go to Sentry, only with the user's consent: CI builds the DSN in from the `SENTRY_DSN`
 repository secret, the same way. Without it, no crash report is ever offered (and the setting shows "Not available").
-
-The SteamGridDB key is never committed. CI builds it in from the `STEAMGRIDDB_API_KEY` repository secret
-(*Settings › Secrets and variables › Actions*); the build writes it to a generated `BuildSecrets.g.cs` under `obj/`.
-For local builds, set the `STEAMGRIDDB_API_KEY` environment variable. Builds without a key still work: artwork
-features stay off until the user adds their own key in *Settings › Online services*, which is stored in the Windows
-Credential Locker. If SteamGridDB rejects the key (HTTP 401), the picker and Settings say so instead of showing
-"no images".
-
-A key shipped inside an app can be extracted by a determined user. To keep it private, run a small proxy that
-adds the key and forwards `/api/v2/...` requests (for example a Cloudflare Worker), and set its URL as the
-`STEAMGRIDDB_PROXY_URL` Actions variable: the app then calls the proxy and needs no key of its own.
 
 ## Updates
 
@@ -215,16 +191,16 @@ Layout:
 
 ```
 src/GameAtlas.Core/        .NET 10 library: models, store scanners, library sync + cache, launching
-  Stores/               SteamScanner, EpicScanner, GogScanner, XboxScanner
-  Art/                  SteamGridDB client, artwork cache, overrides and automatic fill-in
+  Stores/               SteamScanner, XboxScanner
+  Art/                  Artwork cache, store art and overrides
+  Details/              Descriptions and facts from Steam, the Microsoft Store and Wikipedia
   InGame/               The pause screen, the running game's program, quitting it
   Parsing/              Valve VDF parser, MSIX package family name calculation
   Services/             LibraryService, SettingsStore, GameLauncher
 src/GameAtlas.App/         WinUI 3 app (MSIX)
-  Views/                HomeView (carousel), LibraryView (grid), SettingsView, GameOptionsView,
-                        ArtPickerView (SteamGridDB)
+  Views/                HomeView (carousel), LibraryView (grid), SettingsView, GameOptionsView
   Controls/             GameTile, HintsBar, Backdrop, OptionsList, Drawer
-  Services/             InputRouter (gamepad + keyboard), ImageLoader, SoundService, ApiKeyVault,
+  Services/             InputRouter (gamepad + keyboard), ImageLoader, SoundService,
                         DisplayInfo, SystemIntegration, DeviceControls (volume, brightness, radios, power)
   Package.appxmanifest  identity, gamingApp extension, startup task, capabilities
 tests/GameAtlas.Core.Tests xUnit tests (temp folders shaped like real store installs)
@@ -241,5 +217,5 @@ UI sounds are generated by `scripts/generate-sounds.py` (standard library only);
 
 ## Roadmap ideas
 
-- Owned-but-not-installed games through store accounts (Steam Web API, Epic/GOG sign-in).
+- Owned-but-not-installed games through store accounts (Steam Web API).
 - A quick-access overlay (TDP, brightness, volume).

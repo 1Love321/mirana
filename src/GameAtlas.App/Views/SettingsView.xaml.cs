@@ -56,8 +56,6 @@ public sealed partial class SettingsView : UserControl, IInputView
     public event Action? ExitRequested;
     public event Action<GameAtlasSettings>? SettingsChanged;
     public event Action<string>? Toast;
-    /// <summary>Asks MainWindow to prompt for the user's own key for a service.</summary>
-    public event Action<OnlineService>? ApiKeyRequested;
     /// <summary>#325: a long text for the sheet (title, sections); B closes it.</summary>
     public event Action<string, IReadOnlyList<GameAtlas.Core.Terms.TermsSection>>? SheetRequested;
 
@@ -104,20 +102,6 @@ public sealed partial class SettingsView : UserControl, IInputView
     public event Action<GameAtlas.Core.OtherPlatforms.Launcher>? RescanLauncherRequested;
     /// <summary>#306: X on a launcher: Edit, Rescan, Remove.</summary>
     public event Action<GameAtlas.Core.OtherPlatforms.Launcher>? LauncherOptionsRequested;
-    /// <summary>#287: A on Square artwork on Home: start its sync, cancel it, or turn it off.</summary>
-    public event Action? SquareArtRequested;
-
-    /// <summary>#287: the square-art sync: running (with its count), or stopped short (Failed). Null when idle.</summary>
-    public sealed record SquareArtState(bool Running, int Done, int Total, bool Failed);
-
-    private SquareArtState? _squareArt;
-
-    /// <summary>#287: set by the main window as the sync moves; redraws the row.</summary>
-    public SquareArtState? SquareArt
-    {
-        get => _squareArt;
-        set { if (_squareArt == value) return; _squareArt = value; Rebuild(); }
-    }
     /// <summary>Demo only (CI screenshots): Game options as it opens when you come back mid-game (#112).</summary>
     public event Action? NowPlayingPreviewRequested;
     /// <summary>Settings › Notifications › Show test notifications (#110).</summary>
@@ -585,10 +569,10 @@ public sealed partial class SettingsView : UserControl, IInputView
         yield return new OptionRow("clear-art", "Clear saved artwork")
         {
             Section = "Library",
-            Detail = "Deletes the artwork saved on this PC, except images you picked. The next sync saves it again.",
+            Detail = "Deletes the artwork saved on this PC, except images you picked or that can't be downloaded again. The next sync saves the rest.",
             Activate = _syncing ? null : () => ClearArtworkRequested?.Invoke(),
         };
-        foreach (var store in Enum.GetValues<StoreId>().Where(st => st != StoreId.Other)) // #306: not a store
+        foreach (var store in new[] { StoreId.Steam, StoreId.Xbox }) // #467
         {
             var on = s.IsEnabled(store);
             var r = _library.Results.FirstOrDefault(x => x.Store == store);
@@ -735,28 +719,6 @@ public sealed partial class SettingsView : UserControl, IInputView
             Activate = () => Change(s with { BottomShadow = shadows[(shadowIndex + 1) % shadows.Length] }),
         };
 
-        // #287: square artwork on Home: off by default, saved as On only once its sync has finished.
-        var hasKey = App.Services.Artwork.Client.IsAvailable;
-        var sq = _squareArt;
-        yield return new OptionRow("squareTiles", "Square artwork on Home")
-        {
-            Section = "Artwork",
-            Detail = sq switch
-            {
-                { Running: true } => sq.Total > 0
-                    ? $"Getting square artwork · {sq.Done} of {sq.Total} {(sq.Total == 1 ? "game" : "games")}. Turns on when every game is done. Ⓐ Cancel"
-                    : "Getting square artwork. Turns on when every game is done. Ⓐ Cancel",
-                { Failed: true } => $"Couldn't finish: {sq.Done} of {sq.Total} · Ⓐ Try again",
-                _ => "Square tiles from SteamGridDB for installed games. Library keeps posters.",
-            },
-            Value = sq is { Running: true } ? null : OnOff(s.Artwork.SquareTiles),
-            Busy = sq is { Running: true },
-            Pending = sq is { Running: true },
-            Enabled = hasKey || s.Artwork.SquareTiles || sq is { Running: true },
-            Reason = hasKey || s.Artwork.SquareTiles || sq is { Running: true } ? null : "Needs SteamGridDB. Add your key under Artwork.",
-            Activate = () => SquareArtRequested?.Invoke(),
-            Adjust = _ => SquareArtRequested?.Invoke(),
-        };
         // #309: the store's icon in the corner of Home's tiles; on by default.
         yield return new OptionRow("storeIcons", "Store icons on tiles")
         {
@@ -952,22 +914,6 @@ public sealed partial class SettingsView : UserControl, IInputView
         };
 
         // Artwork
-        yield return new OptionRow("autoArt", "Fill in missing artwork")
-        {
-            Section = "Artwork",
-            Detail = "Looks up covers, backgrounds and logos on SteamGridDB for games that have none.",
-            Value = OnOff(s.Artwork.AutoFill),
-            Activate = () => Change(s with { Artwork = s.Artwork with { AutoFill = !s.Artwork.AutoFill } }),
-            Adjust = _ => Change(s with { Artwork = s.Artwork with { AutoFill = !s.Artwork.AutoFill } }),
-        };
-        yield return new OptionRow("flagged", "Hide flagged images")
-        {
-            Section = "Artwork",
-            Detail = "Hides images SteamGridDB marks as NSFW, humor or epilepsy-triggering.",
-            Value = OnOff(s.Artwork.HideFlagged),
-            Activate = () => Change(s with { Artwork = s.Artwork with { HideFlagged = !s.Artwork.HideFlagged } }),
-            Adjust = _ => Change(s with { Artwork = s.Artwork with { HideFlagged = !s.Artwork.HideFlagged } }),
-        };
         // #336: on-device AI for artwork, one switch each, with the level it runs at on this handheld.
         OptionRow AiRow(string id, string title, bool on, bool supported, Func<GameAtlasSettings, bool, GameAtlasSettings> set) => new(id, title)
         {
@@ -983,7 +929,6 @@ public sealed partial class SettingsView : UserControl, IInputView
             (x, v) => x with { Artwork = x.Artwork with { LogoCutouts = v } });
         yield return AiRow("aiSharpen", "Sharpen small covers", s.Artwork.SharpenCovers, AiArtwork.ScalerSupported,
             (x, v) => x with { Artwork = x.Artwork with { SharpenCovers = v } });
-        foreach (var row in ServiceRows()) yield return row;
 
         // #164: Game Atlas binds nothing to the device maker's buttons (Armoury Crate, Legion, MSI), with one exception:
         // Library on a ROG Xbox Ally opens the in-game drawer, while a game runs (LibraryTakeover). Settings is in the sidebar (#382); Game options stays on X.
@@ -1109,16 +1054,11 @@ public sealed partial class SettingsView : UserControl, IInputView
             Opens = true,
             Activate = () => PerformanceRequested?.Invoke(),
         };
-        yield return new OptionRow("creditSgdb", "Artwork from SteamGridDB")
+        // #468: where descriptions and artwork come from.
+        yield return new OptionRow("credits", "Game details and artwork")
         {
             Section = "About Game Atlas",
-            Detail = "Covers, backgrounds and logos for games without their own",
-        };
-        // #356: IGDB's terms ask for attribution wherever its data is shown.
-        yield return new OptionRow("creditIgdb", "Game data from IGDB")
-        {
-            Section = "About Game Atlas",
-            Detail = "igdb.com · descriptions, genres, release years and developers, through the Game Atlas metadata service",
+            Detail = "From each game's own store: Steam or the Microsoft Store. Games from Other platforms: Wikipedia.",
         };
         // #221: every bundled font is OFL; its licence file ships beside it (Assets\Fonts).
         yield return new OptionRow("licences", "Fonts")
@@ -1163,29 +1103,6 @@ public sealed partial class SettingsView : UserControl, IInputView
     {
         try { _ = Windows.System.Launcher.LaunchUriAsync(new Uri(uri)); }
         catch (Exception) { Toast?.Invoke("Couldn't open it."); }
-    }
-
-    private IEnumerable<OptionRow> ServiceRows()
-    {
-        foreach (var (service, name, vault, status, available, purpose) in new[]
-        {
-            (OnlineService.SteamGridDb, "SteamGridDB", ApiKeyVault.SteamGridDb, App.Services.Artwork.Client.LastStatus,
-                App.Services.Artwork.Client.IsAvailable, "artwork"),
-        })
-        {
-            var detail = !available ? $"Not set up in this build: add your own free key to get {purpose}."
-                : ServiceMessages.Line(status, name) is { } problem ? problem
-                : vault.HasUserKey ? "Using your own key."
-                : "Using Game Atlas's built-in access.";
-            yield return new OptionRow($"key-{service}", vault.HasUserKey ? $"Change or remove your {name} API key" : $"Use your own {name} API key")
-            {
-                Section = "Artwork",
-                Detail = detail,
-                Value = !available || status == SgdbStatus.InvalidKey || status == SgdbStatus.NoKey ? "Needs a key" : status == SgdbStatus.Ok ? "Working" : null,
-                Help = "Your key is stored encrypted in Windows' Credential Locker and is never shown.",
-                Activate = () => ApiKeyRequested?.Invoke(service),
-            };
-        }
     }
 
     private async void PickProfilePicture()

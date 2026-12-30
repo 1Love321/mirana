@@ -19,7 +19,7 @@ public enum ExeSource
 }
 
 /// <summary>
-/// The exe a game really runs as (#127), stored per game. Store launches (steam://rungameid/…, Epic URIs, Xbox AUMIDs)
+/// The exe a game really runs as (#127), stored per game. Store launches (steam://rungameid/…, Xbox AUMIDs)
 /// often start a launcher or stub first, so the launch command doesn't say which exe ends up in front; Now
 /// playing and Quit game need that exe.
 /// </summary>
@@ -88,7 +88,7 @@ public static class GameExeLookup
     }
 
     /// <summary>The exe from the store's own files, without launching (#127), or null.</summary>
-    public static ResolvedExe? Prefill(Game game, DateTimeOffset now, string? epicManifestDir = null)
+    public static ResolvedExe? Prefill(Game game, DateTimeOffset now)
     {
         // #307: a game from Other platforms runs as its program: known from the start, never a guess.
         if (game.Other is { ProgramPath: { Length: > 0 } program })
@@ -102,13 +102,11 @@ public static class GameExeLookup
             {
                 StoreId.Steam => SteamGuess(game.InstallDir),
                 StoreId.Xbox => XboxConfig(game.InstallDir),
-                StoreId.Epic => EpicManifestExe(game, epicManifestDir ?? EpicScanner.DefaultManifestDir),
-                StoreId.Gog => GogInfo(game.InstallDir, game.StoreGameId),
                 _ => null,
             };
             return path is null ? null : new ResolvedExe(Path.GetFileName(path), path, null, now, ExeSource.Guessed);
         }
-        catch (Exception e) when (e is IOException or UnauthorizedAccessException or JsonException or System.Xml.XmlException) { return null; }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException or System.Xml.XmlException) { return null; }
     }
 
     /// <summary>Steam: the only exe of 5 MB or more in the install folder (three levels down), skipping redistributables.</summary>
@@ -127,38 +125,6 @@ public static class GameExeLookup
         if (!File.Exists(config)) return null;
         var name = XDocument.Load(config).Descendants().FirstOrDefault(e => e.Name.LocalName == "Executable")?.Attribute("Name")?.Value;
         return string.IsNullOrWhiteSpace(name) ? null : Path.Combine(contentDir, name.Replace('/', Path.DirectorySeparatorChar));
-    }
-
-    /// <summary>Epic: LaunchExecutable from the game's .item manifest.</summary>
-    public static string? EpicManifestExe(Game game, string manifestDir)
-    {
-        if (!Directory.Exists(manifestDir)) return null;
-        foreach (var file in Directory.EnumerateFiles(manifestDir, "*.item"))
-        {
-            var m = JsonSerializer.Deserialize(File.ReadAllText(file), Services.GameAtlasJson.Default.EpicManifest);
-            if (m?.AppName != game.StoreGameId || string.IsNullOrWhiteSpace(m.LaunchExecutable)) continue;
-            var root = m.InstallLocation ?? game.InstallDir;
-            return root is null ? m.LaunchExecutable : Path.Combine(root, m.LaunchExecutable.Replace('/', Path.DirectorySeparatorChar));
-        }
-        return null;
-    }
-
-    /// <summary>GOG: playTasks[0].path from goggame-&lt;id&gt;.info (the primary task when one is marked).</summary>
-    public static string? GogInfo(string? installDir, string id)
-    {
-        if (installDir is null) return null;
-        var info = Path.Combine(installDir, $"goggame-{id}.info");
-        if (!File.Exists(info)) return null;
-        using var doc = JsonDocument.Parse(File.ReadAllText(info));
-        if (!doc.RootElement.TryGetProperty("playTasks", out var tasks) || tasks.ValueKind != JsonValueKind.Array) return null;
-        JsonElement? pick = null;
-        foreach (var t in tasks.EnumerateArray())
-        {
-            pick ??= t;
-            if (t.TryGetProperty("isPrimary", out var p) && p.ValueKind == JsonValueKind.True) { pick = t; break; }
-        }
-        if (pick is not { } task || !task.TryGetProperty("path", out var path) || path.GetString() is not { Length: > 0 } rel) return null;
-        return Path.Combine(installDir, rel.Replace('/', Path.DirectorySeparatorChar));
     }
 
     /// <summary>The exes in an install folder, three levels down, without redistributables and launchers (the manual pick list).</summary>

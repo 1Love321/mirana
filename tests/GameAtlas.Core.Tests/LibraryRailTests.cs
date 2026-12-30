@@ -15,7 +15,7 @@ public class LibraryRailTests
     };
 
     private static readonly Game[] Games =
-        [G("a"), G("b"), G("c", StoreId.Xbox), G("d", StoreId.Epic, InstallState.NotInstalled), G("e", StoreId.Other)];
+        [G("a"), G("b"), G("c", StoreId.Xbox), G("d", StoreId.Xbox, InstallState.NotInstalled), G("e", StoreId.Other)];
 
     private static GameCollection C(string id, string name, params string[] games) => new() { Id = id, Name = name, Games = [.. games] };
 
@@ -23,9 +23,9 @@ public class LibraryRailTests
     public void Categories_come_in_the_agreed_order()
     {
         var items = LibraryRail.Items(Games, ["a"], [C("1", "Couch", "a", "b", "c", "d"), C("2", "Later")]);
-        Assert.Equal([RailKind.All, RailKind.Installed, RailKind.Favourites, RailKind.Store, RailKind.Store, RailKind.Store,
+        Assert.Equal([RailKind.All, RailKind.Installed, RailKind.Favourites, RailKind.Store, RailKind.Store,
             RailKind.OtherPlatforms, RailKind.Collection, RailKind.Collection], items.Select(i => i.Kind));
-        Assert.Equal([5, 4, 1, 2, 1, 1, 1, 4, 0], items.Select(i => i.Count));
+        Assert.Equal([5, 4, 1, 2, 2, 1, 4, 0], items.Select(i => i.Count));
         Assert.Equal("All games", items[0].Name);
     }
 

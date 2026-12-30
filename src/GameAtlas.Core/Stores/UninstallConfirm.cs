@@ -37,7 +37,7 @@ public sealed class UninstallConfirmModel
         Buttons = buttons;
     }
 
-    /// <param name="inApp">Game Atlas removes it itself (#265, #266); false hands it to the store (Epic, or a fallback).</param>
+    /// <param name="inApp">Game Atlas removes it itself (#265); false hands it to the store.</param>
     /// <param name="storeRunning">Steam is open: its own dialog is offered beside Uninstall (#265); it stays open (#298).</param>
     public static UninstallConfirmModel For(Game game, long? bytes, bool inApp, bool storeRunning = false)
     {

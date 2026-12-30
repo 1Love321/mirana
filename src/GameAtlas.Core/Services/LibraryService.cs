@@ -8,9 +8,7 @@ namespace GameAtlas.Core.Services;
 public interface ILibraryEnricher
 {
     Task<IReadOnlyList<Game>> ApplyKnownAsync(IReadOnlyList<Game> games, CancellationToken ct);
-    /// <summary>Returns the updated games, or null when nothing changed.</summary>
-    Task<IReadOnlyList<Game>?> FetchMissingAsync(IReadOnlyList<Game> games, CancellationToken ct);
-    /// <summary>Saves the stores' own artwork on this PC (#64, pass 1). Returns how many images were saved.</summary>
+    /// <summary>Saves the stores' own artwork on this PC (#64). Returns how many images were saved.</summary>
     Task<int> SaveStoreArtAsync(IReadOnlyList<Game> games, CancellationToken ct) => Task.FromResult(0);
 }
 
@@ -25,11 +23,11 @@ public sealed class LibraryService(string cacheFile, IReadOnlyList<IStoreScanner
     public event EventHandler<GameLibrary>? Changed;
 
     public static IReadOnlyList<IStoreScanner> DefaultScanners(IRegistry registry) =>
-        [new SteamScanner(registry), new EpicScanner(), new GogScanner(registry), new XboxScanner(), new OtherPlatforms.OtherPlatformsScanner()];
+        [new SteamScanner(registry), new XboxScanner(), new OtherPlatforms.OtherPlatformsScanner()];
 
-    /// <summary>Owned-game sources (#27): Steam and GOG, read from their apps on this PC.</summary>
+    /// <summary>Owned-game sources (#27): Steam, read from its own files on this PC.</summary>
     public static IReadOnlyList<IOwnedGamesSource> DefaultOwnedSources(IRegistry registry) =>
-        [new SteamOwnedSource(new SteamScanner(registry)), new GogOwnedSource()];
+        [new SteamOwnedSource(new SteamScanner(registry))];
 
     public GameLibrary Current => _library;
 
@@ -95,9 +93,27 @@ public sealed class LibraryService(string cacheFile, IReadOnlyList<IStoreScanner
         }
     }
 
+    /// <summary>#467: the stores Game Atlas lists games from now.</summary>
+    public static readonly IReadOnlySet<StoreId> Supported = new HashSet<StoreId> { StoreId.Steam, StoreId.Xbox, StoreId.Other };
+
+    /// <summary>#467: beside library.json, the games of stores taken out for now as they last were, so last played comes back with them.</summary>
+    public string TakenOutFile { get; } = Path.Combine(Path.GetDirectoryName(Path.GetFullPath(cacheFile))!, "taken-out-games.json");
+
+    /// <summary>#467: true once a sync has let games of Epic or GOG go: the player gets one notice.</summary>
+    public bool HadTakenOutGames => File.Exists(TakenOutFile);
+
+    private async Task KeepTakenOutAsync(GameLibrary previous, CancellationToken ct)
+    {
+        var gone = previous.Games.Where(g => !Supported.Contains(g.Store)).ToList();
+        if (gone.Count == 0 || HadTakenOutGames) return;
+        try { await Json.WriteAsync(TakenOutFile, new GameLibrary { Games = gone, SyncedAt = previous.SyncedAt }, GameAtlasJson.Default.GameLibrary, ct); }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException) { } // they leave all the same
+    }
+
     private async Task<GameLibrary> RunSync(GameAtlasSettings settings, CancellationToken ct)
     {
         var previous = await LoadAsync(ct);
+        await KeepTakenOutAsync(previous, ct);
         var enabled = scanners.Where(s => settings.IsEnabled(s.Store)).ToList();
         var scans = enabled.Select(async s =>
         {
@@ -144,26 +160,11 @@ public sealed class LibraryService(string cacheFile, IReadOnlyList<IStoreScanner
         };
         await SetAsync(library, ct);
 
-        // Show the library first, then fill in what needs the network: the stores' own art saved on this PC (pass 1),
-        // then SteamGridDB for installed games, one at a time (pass 2, #64).
+        // Show the library first, then save the stores' own art on this PC (#64).
         if (enricher is not null)
         {
             try { await enricher.SaveStoreArtAsync(library.Games, ct); }
             catch (Exception e) when (e is not OperationCanceledException) { } // shown from the network until next time
-            try
-            {
-                if (await enricher.FetchMissingAsync(library.Games, ct) is { } enriched)
-                {
-                    var byId = enriched.ToDictionary(g => g.Id);
-                    // Keep anything that changed meanwhile (e.g. a game was launched), take only the art.
-                    library = _library with
-                    {
-                        Games = _library.Games.Select(g => byId.TryGetValue(g.Id, out var e) ? g with { Art = e.Art, DefaultArt = e.DefaultArt } : g).ToList(),
-                    };
-                    await SetAsync(library, ct);
-                }
-            }
-            catch (Exception e) when (e is not OperationCanceledException) { } // artwork is best-effort
         }
         return library;
     }
@@ -175,7 +176,7 @@ public sealed class LibraryService(string cacheFile, IReadOnlyList<IStoreScanner
         await SetAsync(_library with { Games = games }, ct);
     }
 
-    /// <summary>#287: new artwork for many games at once (the square-art sync), saved in one write.</summary>
+    /// <summary>#468: new artwork for several games at once (the store answered), saved in one write.</summary>
     public async Task UpdateArtAsync(IReadOnlyList<Game> updated, CancellationToken ct = default)
     {
         var byId = updated.GroupBy(g => g.Id).ToDictionary(x => x.Key, x => x.First());
@@ -222,13 +223,12 @@ public sealed class LibraryService(string cacheFile, IReadOnlyList<IStoreScanner
         return order.Select(id => byId[id]).ToList();
     }
 
-    /// <summary>One entry per store for Settings › Accounts. Epic and Xbox come later (#27).</summary>
+    /// <summary>One entry per store for Settings › Accounts. Xbox's owned games come later (#27).</summary>
     public static IReadOnlyList<StoreAccount> Accounts(IEnumerable<StoreAccount> fromSources)
     {
         var list = fromSources.ToDictionary(a => a.Store);
-        foreach (var store in new[] { StoreId.Epic, StoreId.Xbox })
-            list.TryAdd(store, new StoreAccount(store, AccountState.ComingLater, Detail: "Owned games coming later. Installed games show now."));
-        return Enum.GetValues<StoreId>().Where(list.ContainsKey).Select(s => list[s]).ToList();
+        list.TryAdd(StoreId.Xbox, new StoreAccount(StoreId.Xbox, AccountState.ComingLater, Detail: "Owned games coming later. Installed games show now."));
+        return Enum.GetValues<StoreId>().Where(s => Supported.Contains(s) && list.ContainsKey(s)).Select(s => list[s]).ToList();
     }
 
     /// <summary>Most recently played first, then alphabetical.</summary>

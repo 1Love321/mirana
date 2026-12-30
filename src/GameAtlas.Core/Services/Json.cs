@@ -2,7 +2,6 @@ using System.Text.Json;
 using System.Text.Json.Serialization;
 using System.Text.Json.Serialization.Metadata;
 using GameAtlas.Core.Models;
-using GameAtlas.Core.Stores;
 
 namespace GameAtlas.Core.Services;
 
@@ -11,7 +10,6 @@ namespace GameAtlas.Core.Services;
 [JsonSerializable(typeof(GameLibrary))]
 [JsonSerializable(typeof(GameAtlasSettings))]
 [JsonSerializable(typeof(KeptLists))]
-[JsonSerializable(typeof(EpicScanner.EpicManifest))]
 [JsonSerializable(typeof(Dictionary<string, GameArt>))]
 [JsonSerializable(typeof(Dictionary<string, Art.AutoArt>))]
 [JsonSerializable(typeof(Dictionary<string, int>))]

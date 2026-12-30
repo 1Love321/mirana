@@ -109,7 +109,7 @@ public class GameExeTests
     }
 
     [Fact]
-    public void Xbox_epic_and_gog_read_their_own_files()
+    public void Xbox_games_name_their_program()
     {
         using var t = new TempDir();
         t.Write("Xbox/Content/MicrosoftGame.config", """
@@ -119,11 +119,5 @@ public class GameExeTests
         var xbox = GameExeLookup.Prefill(G(StoreId.Xbox, "x", Path.Combine(t.Path, "Xbox", "Content")), T0)!;
         Assert.Equal("Halo.exe", xbox.Name);
         Assert.Equal(ExeSource.Guessed, xbox.Source);
-
-        t.Write("Epic/Manifests/abc.item", $$"""{ "AppName": "Fortnite", "InstallLocation": "{{Path.Combine(t.Path, "EG").Replace("\\", "\\\\")}}", "LaunchExecutable": "FortniteGame/Binaries/Win64/FortniteLauncher.exe" }""");
-        Assert.Equal("FortniteLauncher.exe", GameExeLookup.Prefill(G(StoreId.Epic, "Fortnite", null), T0, Path.Combine(t.Path, "Epic", "Manifests"))!.Name);
-
-        t.Write("Gog/goggame-1207658924.info", """{ "playTasks": [ { "category": "document", "path": "manual.pdf" }, { "isPrimary": true, "category": "game", "path": "bin/witcher3.exe" } ] }""");
-        Assert.Equal("witcher3.exe", GameExeLookup.Prefill(G(StoreId.Gog, "1207658924", Path.Combine(t.Path, "Gog")), T0)!.Name);
     }
 }

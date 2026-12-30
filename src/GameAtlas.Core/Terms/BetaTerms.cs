@@ -53,7 +53,7 @@ public static class BetaTerms
             "Game Atlas is still being built. Features may change, move or be removed, and you may find bugs. We may update the beta, pause it or end it at any time.\n\n" +
             "Game Atlas is provided \"as is\" and \"as available\", without warranties of any kind, as far as the law allows. Keep your own backups of anything that matters to you."),
         new("3. What Game Atlas does on your PC",
-            "Game Atlas lists the games you have in Steam, the Xbox app, Epic Games and GOG, shows their artwork and starts them through each store's own app. It doesn't install, buy or change games itself; installing, updating and uninstalling are handed to the store.\n\n" +
+            "Game Atlas lists the games you have in Steam and the Xbox app, shows their artwork and starts them through each store's own app. It doesn't install, buy or change games itself; installing, updating and uninstalling are handed to the store.\n\n" +
             "When you ask, Game Atlas can also clean up files and help with Windows settings for gaming. Clean up removes only the kinds of files it lists (leftovers from uninstalled games, old temporary files, crash dumps and, if you tick them, shader caches and Game Atlas's own artwork cache) and never your saves, screenshots or personal files. For Windows settings it opens the matching Windows Settings page, or makes a change only after you say OK. It always asks first."),
         new("4. Other apps and services",
             "Game stores, online games, and anti-cheat systems each have their own terms, and those still apply to you. Game Atlas isn't made by, or affiliated with, any of them. It's up to you to follow each game's rules."),

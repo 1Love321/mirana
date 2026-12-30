@@ -2,7 +2,7 @@ using GameAtlas.Core.Models;
 
 namespace GameAtlas.Core.Navigation;
 
-/// <summary>An entry in the Apps tab (#73, #74): a store app (Steam, Epic) or one the user added.</summary>
+/// <summary>An entry in the Apps tab (#73, #74): a store app (Steam) or one the user added.</summary>
 public sealed record AppEntry(string Id, string Name, LaunchTarget Launch, string? Icon, StoreId? Store, bool AddedForYou, Game? Game);
 
 /// <summary>Splits the library into games and apps, and keeps the user's own apps (#73, #74).</summary>

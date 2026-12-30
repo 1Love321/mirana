@@ -15,7 +15,8 @@ public sealed record Candidate(
     string? Image,
     string? Rating,
     int? Metacritic,
-    string? Slug = null);
+    string? Slug = null,
+    int? SteamAppId = null);
 
 /// <summary>
 /// One game the player owns, as the recommender sees it: what it is (genres, tags, studio) and how it went (minutes,

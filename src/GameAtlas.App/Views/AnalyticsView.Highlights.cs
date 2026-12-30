@@ -234,16 +234,12 @@ public sealed partial class AnalyticsView
     }
 
     /// <summary>
-    /// The game's portrait poster from SteamGridDB, else the colour block (#285: no other source). The demo's invented
+    /// Steam's own poster for a game Steam sells (#466), else the colour block. The demo's invented
     /// games keep their colour blocks.
     /// </summary>
     private static async Task LoadPoster(Image img, Candidate game, int decode)
     {
-        string? src = null;
-        if (App.Services.Analytics.Demo is null)
-        {
-            try { src = await App.Services.Posters.PosterAsync(game.Title); } catch (Exception) { }
-        }
+        var src = App.Services.Analytics.Demo is null && game.SteamAppId is { } id ? GameAtlas.Core.Details.SteamStore.Poster(id) : null;
         if (src is not null) await LoadInto(img, src, decode);
     }
 

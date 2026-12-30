@@ -3,7 +3,7 @@ using GameAtlas.Core.Services;
 
 namespace GameAtlas.Core.Art;
 
-/// <summary>Artwork found automatically on SteamGridDB, and when it was last looked up.</summary>
+/// <summary>#466: artwork an earlier version looked up and saved. Nothing adds to it any more.</summary>
 public sealed record AutoArt
 {
     public GameArt Art { get; init; } = new();
@@ -56,44 +56,8 @@ public sealed class ArtStore(string overridesFile, string autoFile)
             await Json.WriteAsync(overridesFile, _overrides, GameAtlasJson.Default.DictionaryStringGameArt);
     }
 
-    public async Task SetAutoAsync(IReadOnlyDictionary<string, AutoArt> updates)
-    {
-        await LoadAsync();
-        foreach (var (id, art) in updates) _auto![id] = art;
-        await Json.WriteAsync(autoFile, _auto!, GameAtlasJson.Default.DictionaryStringAutoArt);
-    }
-
-    /// <summary>Forgets everything the automatic artwork pass found (Clear saved artwork, #64). The user's picks stay.</summary>
-    public async Task ClearAutoAsync()
-    {
-        await LoadAsync();
-        _auto!.Clear();
-        await Json.WriteAsync(autoFile, _auto!, GameAtlasJson.Default.DictionaryStringAutoArt);
-    }
-
     /// <summary>
-    /// One-time repair (#46): older versions saved games as "checked, no art" when a lookup failed, which kept them
-    /// from being looked up for 14 days. Entries with no art and no SteamGridDB game are dropped once, so they're
-    /// looked up again on the next sync.
-    /// </summary>
-    public async Task RepairAsync()
-    {
-        var marker = autoFile + ".repaired";
-        if (File.Exists(marker)) return;
-        await LoadAsync();
-        var stuck = _auto!.Where(e => e.Value.Art.IsEmpty && e.Value.SgdbGameId is null).Select(e => e.Key).ToList();
-        foreach (var id in stuck) _auto.Remove(id);
-        if (stuck.Count > 0) await Json.WriteAsync(autoFile, _auto, GameAtlasJson.Default.DictionaryStringAutoArt);
-        try
-        {
-            Directory.CreateDirectory(Path.GetDirectoryName(Path.GetFullPath(marker))!);
-            await File.WriteAllTextAsync(marker, $"{stuck.Count}");
-        }
-        catch (IOException) { } // tried again next time
-    }
-
-    /// <summary>
-    /// #92: earlier syncs saved SteamGridDB square art into the Cover slot, which hid the store's poster in the Library.
+    /// #92: earlier syncs saved square art into the Cover slot, which hid the store's poster in the Library.
     /// A saved cover that isn't 2:3 is moved to the Square slot (or dropped if there is one), so the store poster shows
     /// again with no re-sync. Runs once; covers the user picked (overrides) are left alone.
     /// </summary>

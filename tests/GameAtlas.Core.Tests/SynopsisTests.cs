@@ -217,7 +217,7 @@ public class SynopsisLookupTests : IDisposable
         : url.Contains("wikidata") ? """{"entities":{"Q1":{"claims":{"P31":[{"mainsnak":{"datavalue":{"value":{"id":"Q7889"}}}}]}}}}"""
         : null;
 
-    private static Game G(string title) => new() { Id = "g-" + title, Store = StoreId.Steam, StoreGameId = title, Title = title, Launch = new UriLaunch("x:") };
+    private static Game G(string title) => new() { Id = "g-" + title, Store = StoreId.Steam, StoreGameId = "my-" + title, Title = title, Launch = new UriLaunch("x:") };
 
     [Fact]
     public async Task A_store_title_reaches_the_article_through_redirects()

@@ -19,7 +19,7 @@ namespace GameAtlas.App.Views;
 /// <item>Wall of Fame: a poster grid of every Home game, recently played first then A–Z, under a slim strip with the
 /// focused game's name, last session and play time; the backdrop blurred and dimmed (MainWindow).</item>
 /// <item>#348 Stage Left: the focused game's details on the left 1/3 (logo, facts, Your sessions, the Wikipedia line,
-/// Play and Options), and the Wall of Fame's grid filling the right 2/3 (about 5 posters or 4 squares across).</item>
+/// Play and Options), and the Wall of Fame's grid filling the right 2/3 (about 5 posters across).</item>
 /// </list>
 /// Switching keeps the focused game, cross-fades in 250 ms (at once with Reduce motion), and each layout keeps its own
 /// place: the row its index, the wall its scroll position.
@@ -214,7 +214,7 @@ public sealed partial class HomeView
         var tile = new GameTile
         {
             FocusScale = FocusScale, Width = _wallTile, Height = WallTileHeight, DecodeWidth = (int)_wallTile,
-            Shape = _square ? TileShape.Square : TileShape.Poster, // #331: square artwork on Home applies to the wall too
+            Shape = TileShape.Poster,
             ShowStoreIcon = App.Services.CurrentSettings.StoreIconsOnHome, // #309
         };
         tile.SetGame(game);
@@ -242,18 +242,9 @@ public sealed partial class HomeView
         WallCanvas.Children.Add(tile);
     }
 
-    /// <summary>#331: the wall's tiles follow Square artwork on Home: square, else 2:3 posters.</summary>
-    private double WallTileHeight => _square ? _wallTile : TileGrid.PosterHeight(_wallTile);
+    private double WallTileHeight => TileGrid.PosterHeight(_wallTile);
 
-    /// <summary>#331: Square artwork on Home turned on or off: the wall's tiles change shape and the grid lays out again.</summary>
-    private void ApplyWallShape()
-    {
-        foreach (var t in _wallTiles) t.Shape = _square ? TileShape.Square : TileShape.Poster;
-        if (XamlRoot is not null && _wallTiles.Count > 0) LayoutWall(XamlRoot.Size.Width);
-        if (IsWall) BringWallIntoView(animate: false);
-    }
-
-    /// <summary>Seven 2:3 columns (#347: or fewer, larger square tiles) filling the page's width at the 224 : 40 rule, rows 48 apart, room for the focus glow.</summary>
+    /// <summary>2:3 columns filling the page's width at the 224 : 40 rule, rows 48 apart, room for the focus glow.</summary>
     private void LayoutWall(double vw)
     {
         var raster = XamlRoot?.RasterizationScale ?? 1;
@@ -268,22 +259,9 @@ public sealed partial class HomeView
         // #360: Stage Left's scroller starts at the top bar; the grid's first row stays on the content line inside it.
         _wallTop = IsStage ? Math.Max(0, PageLayout.ContentY - _wallPad) : 0;
         if (IsStage && WallScroller.ActualHeight > 0) height = Math.Max(0, height - _wallTop);
-        if (!_wallSizeHooked)
-        {
-            // The scroller's real height arrives after the first layout: square columns may change with it.
-            _wallSizeHooked = true;
-            WallScroller.SizeChanged += (_, e) =>
-            {
-                if (_square && Math.Abs(e.NewSize.Height - e.PreviousSize.Height) > 1 && _wallTiles.Count > 0 && XamlRoot is { } r)
-                {
-                    LayoutWall(r.Size.Width);
-                    if (IsWall) BringWallIntoView(animate: false);
-                }
-            };
-        }
         WallColumns = IsStage
-            ? GameAtlas.Core.Navigation.WallGrid.StageColumns(_square, inner, height, _scale, _wallPad, TileGrid.Spacing)
-            : GameAtlas.Core.Navigation.WallGrid.Columns(_square, inner, height, _wallPad, TileGrid.Spacing);
+            ? GameAtlas.Core.Navigation.WallGrid.StageColumns(false, inner, height, _scale, _wallPad, TileGrid.Spacing)
+            : GameAtlas.Core.Navigation.WallGrid.Columns(false, inner, height, _wallPad, TileGrid.Spacing);
         (_wallTile, _wallGap) = TileGrid.Fit(inner, WallColumns, raster);
         _wallRowGap = TileGrid.RowGapFor(_wallGap);
         var h = WallTileHeight;

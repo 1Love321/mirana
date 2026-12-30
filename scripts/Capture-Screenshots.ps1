@@ -124,7 +124,7 @@ function Assert-Chrome([string] $name, [string[]] $hints) {
             if (-not $c -or $c.IsOffscreen -or -not $c.Name -or $c.BoundingRectangle.Right -gt $screen.Width) { $missing += $id }
         }
         # #382: every main page has the sidebar; these are pages of their own.
-        if ($name -notin '22-art-picker', '43-font-style', '55-tuning' -and -not $byId['SidebarProfile']) { $missing += 'sidebar' }
+        if ($name -notin '43-font-style', '55-tuning' -and -not $byId['SidebarProfile']) { $missing += 'sidebar' }
         foreach ($h in $hints) {
             $found = $texts | Where-Object { $_.Name -eq $h -and $_.BoundingRectangle.Bottom -gt $screen.Height * 0.85 -and $_.BoundingRectangle.Bottom -le $screen.Height }
             if (-not $found) { $missing += "hint '$h'" }
@@ -164,15 +164,6 @@ if (-not $process) {
 }
 [Display]::SetForegroundWindow($process.MainWindowHandle) | Out-Null
 Start-Sleep 1
-
-# Whether SteamGridDB filled in the square tiles (the demo's covers are Steam's portrait posters).
-$artCheck = Join-Path $env:LOCALAPPDATA "Packages\$($pkg.PackageFamilyName)\LocalState\art-check.txt"
-if (Test-Path $artCheck) {
-    Write-Host '--- SteamGridDB square art ---'
-    $lines = Get-Content $artCheck
-    $lines | Write-Host
-    if (-not ($lines -match 'square: \d+ found, saved |lookups are paused')) { Write-Host '::warning::SteamGridDB returned no square art: Home tiles show the portrait posters' }
-} else { Write-Host '::warning::No art-check.txt: the SteamGridDB lookup did not finish before the screenshots' }
 
 Save-Screen '01-home'
 Assert-Chrome '01-home' @('Search', 'Play')
@@ -239,20 +230,6 @@ Show-LayoutLog 'Top Shelf'
 
 Send 'f' 2500                    # X (F): Game options (Menu's game drawer is gone)
 Save-Screen '06-game-options-home'
-Send '{UP}' 400                  # Up from Play: the icons on the art (#279)
-Send '{RIGHT}' 400               # Change artwork (#56): the picker, then each type with RB
-Send '~' 8000
-Save-Screen '22-art-picker'
-Assert-Chrome '22-art-picker' @('Use this', 'Full screen')
-Send 'e' 5000
-Save-Screen '23-art-picker-poster'
-Send 'e' 5000
-Save-Screen '24-art-picker-background'
-Send 'e' 5000
-Save-Screen '25-art-picker-logo'
-Send 'f' 3000                    # X (F): full screen
-Save-Screen '26-art-picker-full'
-Send '{ESC}' 800
 Send '{ESC}' 1200
 
 # Bright art, for readability checks (#16)
@@ -283,10 +260,8 @@ Save-Screen '110-library-rail'
 Send '{ESC}' 700                 # B: back to the games
 Send 'f' 2500                    # X (F): Game options, the right drawer (#62)
 Save-Screen '36-game-options'
-Send '{UP}' 600                  # #279: Up from Play: Favourite, Change artwork, Reset artwork on the art
+Send '{UP}' 600                  # #279: Up from Play: Favourite (and Reset artwork) on the art
 Save-Screen '37-game-options-icons'
-Send '{RIGHT}' 600               # Change artwork, its label under it
-Save-Screen '37b-game-options-icon-label'
 Send '{DOWN}' 400                # back to Play
 Send '{DOWN}' 250                # Play, Tuning (#97)
 Send '~' 3000                    # A: Tuning, "Find the sweet spot" with the demo frame logs
@@ -700,10 +675,6 @@ try {
         Assert-Chrome '30-home-1280' @('Search', 'Play')
         Send 'f' 2500                    # X (F): Game options
         Save-Screen '31-game-options-1280'
-        Send '{UP}' 400              # the icons on the art (#279)
-        Send '{RIGHT}' 400           # Change artwork
-        Send '~' 8000
-        Save-Screen '34-art-picker-1280'
         Send '{ESC}' 1200
         Send '^,' 2500                   # Game Atlas Settings
         1..12 | ForEach-Object { Send '{UP}' 150 }

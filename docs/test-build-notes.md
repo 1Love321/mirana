@@ -28,7 +28,37 @@ Install over the build you have. Do this on a device where Lossless Scaling was 
 4. In a game, hold **View + LB**. **Check:** the sound goes off, again and it's on. **View + RB** does nothing now.
 - **Not visible:** your frame generation values stay in the settings file, unused.
 
-Steps further down about frame generation, scaling, View + RB, Settings › Game improvements and Lossless Scaling no longer apply.
+### DN. Epic Games and GOG are taken out for now (#467)
+Best on a device that had Epic or GOG games in Game Atlas, with one of them a favourite or in a collection.
+1. Open Game Atlas and wait on Home. **Check:** when the first sync is done, the Epic and GOG games are gone from Home, Library, Search and For You.
+2. **Check:** one message, with both stores' logos: "These stores aren't supported for now. Your games are still installed." **A** or **B** closes it.
+   Start Game Atlas again. **Check:** it doesn't come back. On a device that never had those games it doesn't show at all.
+3. **Settings › Accounts.** **Check:** only Steam and Xbox. **Library**, press **Left** twice for the categories. **Check:** no Epic or GOG.
+4. **Library › Installed › Add a game**, pick the program of one of those games. **Check:** two steps (program, details), then **Add**; it shows a card with its name
+   and starts with **A**. **Game options › Edit details** and **Remove** still work.
+5. **Check:** Epic's and GOG's own apps still have the games.
+
+### DO. Artwork without SteamGridDB (#466)
+1. **Home, Library, Search, For You** and the pause screen. **Check:** games with art look as before; every game without art has a coloured card with its name.
+2. A game whose cover you picked yourself in an earlier build. **Check:** it still shows your cover. **Game options**, **Up** from Play. **Check:** the icons are
+   Favourite and **Reset artwork** (only on such a game); there is no Change artwork.
+3. If you used **Square artwork on Home**: **Check:** Home shows posters now, in all four layouts.
+4. **Settings › Appearance** and **System**. **Check:** no rows about SteamGridDB, an API key or square artwork.
+- **Not visible:** Game Atlas no longer contacts SteamGridDB, and a key you had entered is deleted from Windows.
+
+### DP. Each game's details from its own store (#468)
+Be online, and give it a few minutes on Home after the first sync: games are looked up one at a time.
+1. A **Steam** game on Home. **Check:** a description in Windows' language, with "From" and the Steam logo under it. **Game options › About this game.** **Check:** the
+   whole text, genre, year and developer.
+2. An **Xbox** game (Game Pass or bought). **Check:** the same, with the Xbox logo, and a poster and background from the Microsoft Store when it has them.
+   Please note one Xbox game that stays without text or art, if there is one.
+3. A game from **Other platforms**. **Check:** "From Wikipedia".
+4. **Game options › Description**, write a line. **Check:** Home shows your words, without a source. On the same row press **X**. **Check:** the store's text is back.
+5. Turn on airplane mode and start Game Atlas again. **Check:** what was found is still there.
+- **Not visible:** answers are kept for half a year, nothing is looked up while a game is in front, and the IGDB service is no longer asked about games.
+
+Steps further down about frame generation, scaling, View + RB, Settings › Game improvements, Lossless Scaling, SteamGridDB, Change artwork, Wrong game?,
+square artwork, Epic and GOG no longer apply.
 
 ## New in 0.29.825: the Game Bar widget is gone (#378)
 

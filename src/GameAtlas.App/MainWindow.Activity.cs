@@ -173,8 +173,8 @@ public sealed partial class MainWindow
 
     /// <summary>
     /// #267: asks first (focus on Cancel, hold A), then uninstalls inside Game Atlas: Steam games by deleting what Steam's
-    /// own records name (#265), GOG games with their own silent uninstaller (#266). Xbox games open in Windows Settings,
-    /// where the player confirms (#373). Epic, and anything that can't be done safely here, is handed to the store.
+    /// own records name (#265). Xbox games open in Windows Settings,
+    /// where the player confirms (#373). Anything that can't be done safely here, is handed to the store.
     /// </summary>
     private async Task UninstallAsync(Game game)
     {
@@ -210,18 +210,6 @@ public sealed partial class MainWindow
                 var manifest = GameAtlas.Core.Stores.SteamUninstall.Resolve(steamRoot!, game.StoreGameId)?.Manifest;
                 await RunUninstallAsync(game, p => GameUninstaller.RemoveSteamAsync(game, steamRoot!, p));
                 if (storeOpen && manifest is not null) _ = CheckSteamManifestGoneAsync(game, manifest);
-                break;
-            case StoreId.Gog:
-                if (!GameUninstaller.StartGogUninstaller(game))
-                {
-                    ShowToast("This game has no uninstaller: finish in the store", game.Store);
-                    await HandUninstallToStoreAsync(game);
-                    return;
-                }
-                // The uninstaller runs on its own; the poll below sees its folder go.
-                _uninstalling[game.Id] = (game, DateTimeOffset.Now);
-                SetUninstallActivity(game, "The game's uninstaller is running", null);
-                StartActivityPolling();
                 break;
         }
     }

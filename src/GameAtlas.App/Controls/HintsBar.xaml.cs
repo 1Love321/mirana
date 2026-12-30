@@ -19,17 +19,12 @@ public sealed partial class HintsBar : UserControl
 {
     private (string Button, string Label)[] _hints = [];
 
-    /// <summary>Library sync progress (#64), shared by every screen's hint bar. Null when no sync is running.</summary>
-    public sealed record SyncState(string? Game, int Done, int Total);
-
     /// <summary>#237: every activity running now, by key, shared by every screen's bar. UI thread only.</summary>
     private static readonly Dictionary<string, ActivityItem> Activities = [];
     private static event Action? ActivitiesChanged;
 
-    /// <summary>Shows (or, with null, hides) the library sync as an activity on the left of every hint bar. UI thread only.</summary>
-    public static void SetSync(SyncState? s) => SetActivity("sync", s is null ? null : new ActivityItem("sync", ActivityKind.Sync,
-        s.Game is null ? "Syncing library…" : $"Syncing library · artwork for {s.Game}",
-        s.Total > 0 ? $"{s.Done} of {s.Total}" : "A few seconds", s.Total > 0 ? Math.Clamp((double)s.Done / s.Total, 0, 1) : null));
+    /// <summary>Shows or hides the library sync as an activity on the left of every hint bar. UI thread only.</summary>
+    public static void SetSyncing(bool on) => SetActivity("sync", on ? new ActivityItem("sync", ActivityKind.Sync, "Syncing library…", "A few seconds", null) : null);
 
     /// <summary>Adds, changes or (with null) ends one activity. UI thread only.</summary>
     public static void SetActivity(string key, ActivityItem? item)

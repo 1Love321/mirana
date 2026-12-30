@@ -17,6 +17,8 @@ public static class AboutTexts
         "A sidebar on every page: Home, Library, Apps, For You, Settings and your profile picture. Press Left from the first column to open it with names, or LB and RB (L1 and R1) to change page from anywhere, Settings included.",
         "The Library has more room: the categories open when you need them. LT and RT (L2 and R2) step through them, with the previous and next shown beside the heading; choose Library in the sidebar again, or tap the heading, for the whole list with your collections.",
         "Pause screen: while a game you started from Game Atlas is running, hold View and Menu (Create and Options) for half a second, or press the Library button on a ROG Xbox Ally. The game minimises and Game Atlas shows Resume and Quit. Online games keep running while minimised.",
+        "Each game's description, genre, release year and artwork now come from its own store: Steam or the Microsoft Store. A game without artwork shows a card with its name.",
+        "Epic Games and GOG aren't supported for now. Your games are still installed, and you can add one from its program: Library, Installed, Add a game.",
         "The Game Bar widget is gone; the pause screen works on every device. The widget's picture (brightness, contrast, colour) controls are in AMD Software.",
         "Sound shortcut: hold View and LB (Create and L1) to turn the sound off or on without leaving the game.",
         "Collections: make your own groups of games. Name one with the controller, tick the games in it, or use Add to collection in Game options.",
@@ -29,8 +31,7 @@ public static class AboutTexts
     [
         new("Trademarks",
             "Steam and the Steam logo are trademarks and/or registered trademarks of Valve Corporation. " +
-            "Xbox is a trademark of the Microsoft group of companies. Epic Games is a trademark of Epic Games, Inc. " +
-            "GOG and GOG.com are trademarks of CD PROJEKT S.A."),
+            "Xbox is a trademark of the Microsoft group of companies."),
         new("Not affiliated",
             "Game Atlas is not affiliated with or endorsed by these companies. Game names and artwork belong to their owners."),
     ];
@@ -41,11 +42,11 @@ public static class AboutTexts
     [
         new("Stays on this handheld",
             "Your game list, play time, settings, artwork and profile picture are kept in Game Atlas's own folder on this device. " +
-            "Game Atlas reads the stores' own files on this PC to list your games; it never asks for a store password and doesn't sign in to any store. " +
-            "Your own SteamGridDB key, if you add one, is kept encrypted in Windows' Credential Locker."),
+            "Game Atlas reads the stores' own files on this PC to list your games; it never asks for a store password and doesn't sign in to any store."),
         new("What Game Atlas sends",
-            "Nothing about you: no account, no analytics, no ads, no tracking. The only requests it makes are for public artwork " +
-            "(Steam's image servers and SteamGridDB, with the game's title or Steam app ID), a short description of each game from Steam's store, the Game Atlas metadata service (IGDB data) and Wikipedia (with its title or Steam app ID), " +
+            "Nothing about you: no account, no analytics, no ads, no tracking. The only requests it makes are for each game's public description and artwork from its own store " +
+            "(Steam, with the game's app ID; the Microsoft Store, with the game's package name; both with your Windows language and region), " +
+            "a short description from Wikipedia for games no store knows (with the title), " +
             "your public Steam profile picture if you choose it, " +
             "and update checks (the Microsoft Store and Windows Update; test builds also read the public list of test builds on GitHub)."),
         new("Crash reports",

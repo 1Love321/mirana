@@ -61,23 +61,6 @@ jobs:
           Export-Certificate -Cert $cert -FilePath artifacts\GameAtlas-Test.cer | Out-Null
           "CERT_THUMBPRINT=$($cert.Thumbprint)" >> $env:GITHUB_ENV
 
-      # Fails the build if SteamGridDB rejects the key, so a bad key never ships. The key is never printed.
-      - name: Check the SteamGridDB key works
-        shell: pwsh
-        env:
-          STEAMGRIDDB_API_KEY: ${{ secrets.STEAMGRIDDB_API_KEY }}
-        run: |
-          if (-not $env:STEAMGRIDDB_API_KEY) { Write-Host '::warning::No STEAMGRIDDB_API_KEY secret'; exit 0 }
-          try {
-            $r = Invoke-WebRequest -Uri 'https://www.steamgriddb.com/api/v2/games/steam/620' -Headers @{ Authorization = "Bearer $env:STEAMGRIDDB_API_KEY" } -UseBasicParsing
-            Write-Host "SteamGridDB key: accepted (HTTP $($r.StatusCode))"
-          } catch {
-            $code = $_.Exception.Response.StatusCode.value__
-            if ($code -eq 429) { Write-Host '::warning::SteamGridDB is rate-limiting this key (HTTP 429)'; exit 0 }
-            if ($code -in 401, 403) { throw "SteamGridDB rejected the STEAMGRIDDB_API_KEY secret (HTTP $code). Update the secret." }
-            Write-Host "::warning::Couldn't verify the SteamGridDB key (HTTP $code)"
-          }
-
       # Every build gets a higher version (<major>.<minor>.<run number>.0), even for small changes: installing it over
       # an earlier build is then an in-place update (with the same version Windows refuses it, 0x80073CFB), and each
       # Store upload is newer than the last. Major and minor come from Package.appxmanifest.
@@ -96,10 +79,7 @@ jobs:
       - name: Build MSIX (x64)
         shell: pwsh
         env:
-          # Built into the app; never printed. Empty (artwork features off) when the secret isn't set, e.g. on forks.
-          STEAMGRIDDB_API_KEY: ${{ secrets.STEAMGRIDDB_API_KEY }}
-          STEAMGRIDDB_PROXY_URL: ${{ vars.STEAMGRIDDB_PROXY_URL }}
-          METADATA_SERVICE_URL: ${{ vars.METADATA_SERVICE_URL }}
+          # Built into the app; never printed. Empty (no crash reports) when the secret isn't set, e.g. on forks.
           SENTRY_DSN: ${{ secrets.SENTRY_DSN }}
         run: >
           msbuild src/GameAtlas.App/GameAtlas.App.csproj /restore /m /v:minimal
@@ -115,12 +95,8 @@ jobs:
           $file = Get-ChildItem src\GameAtlas.App\obj -Recurse -Filter BuildSecrets.g.cs | Select-Object -First 1
           if (-not $file) { throw 'BuildSecrets.g.cs was not generated' }
           $text = Get-Content $file.FullName -Raw
-          if ($text -match 'SteamGridDbApiKey = "[A-Za-z0-9_-]+"') { Write-Host 'SteamGridDB key: built in' }
-          else { Write-Host '::warning::No STEAMGRIDDB_API_KEY secret: artwork features need a user key in this build' }
           if ($text -match 'SentryDsn = "https://[^"]+@[^"]+/\d+"') { Write-Host 'Crash reports: built in' }
           else { Write-Host '::warning::No SENTRY_DSN secret: crash reports are off in this build' }
-          if ($text -match 'MetadataServiceUrl = "https://[^"]+"') { Write-Host 'Metadata service (IGDB): built in' }
-          else { Write-Host '::warning::No METADATA_SERVICE_URL variable: game descriptions come from Steam and Wikipedia only in this build' }
 
 
       - name: Check crash reports reach Sentry
@@ -313,9 +289,6 @@ jobs:
       - name: Build MSIX (x64, Native AOT)
         shell: pwsh
         env:
-          STEAMGRIDDB_API_KEY: ${{ secrets.STEAMGRIDDB_API_KEY }}
-          STEAMGRIDDB_PROXY_URL: ${{ vars.STEAMGRIDDB_PROXY_URL }}
-          METADATA_SERVICE_URL: ${{ vars.METADATA_SERVICE_URL }}
           SENTRY_DSN: ${{ secrets.SENTRY_DSN }}
         run: >
           msbuild src/GameAtlas.App/GameAtlas.App.csproj /restore /m /v:minimal
@@ -384,23 +357,6 @@ jobs:
           global-json-file: global.json
       - uses: microsoft/setup-msbuild@v2
 
-      # Fails the build if SteamGridDB rejects the key, so a bad key never ships. The key is never printed.
-      - name: Check the SteamGridDB key works
-        shell: pwsh
-        env:
-          STEAMGRIDDB_API_KEY: ${{ secrets.STEAMGRIDDB_API_KEY }}
-        run: |
-          if (-not $env:STEAMGRIDDB_API_KEY) { Write-Host '::warning::No STEAMGRIDDB_API_KEY secret'; exit 0 }
-          try {
-            $r = Invoke-WebRequest -Uri 'https://www.steamgriddb.com/api/v2/games/steam/620' -Headers @{ Authorization = "Bearer $env:STEAMGRIDDB_API_KEY" } -UseBasicParsing
-            Write-Host "SteamGridDB key: accepted (HTTP $($r.StatusCode))"
-          } catch {
-            $code = $_.Exception.Response.StatusCode.value__
-            if ($code -eq 429) { Write-Host '::warning::SteamGridDB is rate-limiting this key (HTTP 429)'; exit 0 }
-            if ($code -in 401, 403) { throw "SteamGridDB rejected the STEAMGRIDDB_API_KEY secret (HTTP $code). Update the secret." }
-            Write-Host "::warning::Couldn't verify the SteamGridDB key (HTTP $code)"
-          }
-
       # Every build gets a higher version (<major>.<minor>.<run number>.0), even for small changes: installing it over
       # an earlier build is then an in-place update (with the same version Windows refuses it, 0x80073CFB), and each
       # Store upload is newer than the last. Major and minor come from Package.appxmanifest.
@@ -419,9 +375,6 @@ jobs:
       - name: Build .msixupload
         shell: pwsh
         env:
-          STEAMGRIDDB_API_KEY: ${{ secrets.STEAMGRIDDB_API_KEY }}
-          STEAMGRIDDB_PROXY_URL: ${{ vars.STEAMGRIDDB_PROXY_URL }}
-          METADATA_SERVICE_URL: ${{ vars.METADATA_SERVICE_URL }}
           SENTRY_DSN: ${{ secrets.SENTRY_DSN }}
         run: >
           msbuild src/GameAtlas.App/GameAtlas.App.csproj /restore /m /v:minimal

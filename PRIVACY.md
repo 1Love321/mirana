@@ -1,35 +1,33 @@
 # Game Atlas privacy policy
 
-*Last updated: 26 December 2026*
+*Last updated: 30 December 2026*
 
 Game Atlas is a game launcher that runs entirely on your device. There are two versions: the app for Windows, which the
 next three sections are about, and the plugin for SteamOS, which has [a section of its own](#game-atlas-for-steamos).
 
 ## What Game Atlas reads
 
-To build your library, Game Atlas reads the install information that Steam, Epic Games, GOG and the Xbox app
-already keep on your PC: their registry entries, library folders and install manifests. It reads only what is
+To build your library, Game Atlas reads the install information that Steam and the Xbox app already
+keep on your PC: their registry entries, library folders and install manifests. It reads only what is
 needed to list your installed games, show their artwork and launch them.
 
 **Games you own but haven't installed.** Unless you turn it off in *Settings › Accounts*, Game Atlas also lists
-games you own in Steam and GOG. It reads them from those apps' own files on your PC, never from the internet:
+games you own in Steam. It reads them from the Steam app's own files on your PC, never from the internet:
 
 - **Steam:** the account signed in to the Steam app (`config\loginusers.vdf`), the app IDs in Steam's library cache
   (`appcache\librarycache`) and your local config (`userdata\<id>\config\localconfig.vdf`), and those games'
   names from Steam's app cache (`appcache\appinfo.vdf`).
-- **GOG:** GOG Galaxy's local library database (`%ProgramData%\GOG.com\Galaxy\storage\galaxy-2.0.db`), opened
-  read-only.
 
 Game Atlas never asks for a store password and doesn't sign in to any store; it has no store tokens to store.
-Turning a store's owned games off removes them from the list at the next sync. Installing hands off to the store's
-own app (`steam://install/<appid>`, or the game's page in GOG Galaxy).
+Turning owned games off removes them from the list at the next sync. Installing hands off to the store's
+own app (`steam://install/<appid>`).
 
 ## What Game Atlas stores
 
 Your game list, the time you last played each game, your settings, downloaded artwork and a
 copy of your chosen profile picture are saved in Game Atlas's own app data folder on your device. Uninstalling
-Game Atlas removes them. If you enter your own SteamGridDB API key, it is stored encrypted in Windows'
-Credential Locker for your user account.
+Game Atlas removes them. An API key you entered in an earlier version is deleted from Windows' Credential Locker the
+first time this version starts.
 
 When you agree to the [Beta Terms](BETA-TERMS.md) on first launch, Game Atlas saves which version you agreed to, when,
 and the Game Atlas version, in its settings on your device, so it doesn't ask again. It isn't sent anywhere.
@@ -46,22 +44,18 @@ library or any personal information anywhere. The one thing it can send, only if
 
 The only network requests it makes are:
 
-- **Artwork:** for Steam games without local artwork, it downloads the game's public artwork from Steam's image
-  servers (`shared.steamstatic.com`), using the game's public Steam app ID.
-- **Wikipedia synopsis:** to show a short synopsis of a game's story on Home, Game Atlas asks Wikipedia
-  (`en.wikipedia.org`) and Wikidata (`www.wikidata.org`) about the game, once per game. These requests contain only
-  the game's title and Game Atlas's version and support address; the answer is kept on your handheld. A description
-  you write yourself stays on your handheld.
-- **Game descriptions from Steam and IGDB:** for a Steam game, Game Atlas first reads the short description on its
-  public Steam store page (`store.steampowered.com`, with the game's public Steam app ID). It also asks the Game Atlas
-  metadata service, a small service run for Game Atlas on Cloudflare Workers, for the game's description and genre from
-  IGDB (`igdb.com`); that request contains only the game's public Steam app ID, or else its title, and Game Atlas's
-  version and support address. The service keeps a shared copy of each game's public details so IGDB is asked less
-  often; it keeps nothing about you. Game Atlas never contacts IGDB or Twitch itself. The answer is kept on your handheld.
-- **SteamGridDB artwork:** to fill in missing artwork, and when you browse artwork for a game, Game Atlas asks
-  SteamGridDB (`steamgriddb.com`) for images. These requests contain only the game's title or its public Steam
-  app ID, plus Game Atlas's API key, and it downloads the chosen images from SteamGridDB's image servers. You can
-  turn automatic fill-in off in *Settings › Artwork*.
+- **Steam games:** the game's public store page (`store.steampowered.com`) for its description, genre, release year and
+  developer, and its public artwork from Steam's image servers (`shared.steamstatic.com` and Steam's other image
+  addresses). These requests contain the game's public Steam app ID and your Windows language and region.
+- **Xbox games:** the Microsoft Store's public catalogue (`displaycatalog.mp.microsoft.com`) for the same details, and the
+  game's artwork from Microsoft's image servers (`store-images.s-microsoft.com`). These requests contain the game's package
+  name or store ID and your Windows language and region.
+- **Games no store knows** (Other platforms, and games you add yourself): a short synopsis from Wikipedia
+  (`en.wikipedia.org`) and Wikidata (`www.wikidata.org`). These requests contain only the game's title and Game Atlas's
+  version and support address.
+
+  All these answers are kept on your handheld and asked again after about half a year at the earliest. Nothing is asked while
+  another app is in front. A description you write yourself stays on your handheld.
 - **Steam profile picture:** only if you choose Steam as your profile picture and Steam hasn't saved your avatar on
   this PC, Game Atlas downloads your public Steam profile (`steamcommunity.com/profiles/<your Steam ID>?xml=1`) to
   get the picture's address, then the picture itself.
@@ -83,7 +77,7 @@ The only network requests it makes are:
   also share crash data with Microsoft (and through it with us, as Partner Center health reports) according to
   your Windows diagnostic data settings.
 
-These services have their own privacy policies (Valve, SteamGridDB, the Wikimedia Foundation, IGDB and Twitch, Cloudflare, Sentry and Microsoft).
+These services have their own privacy policies (Valve, Microsoft, the Wikimedia Foundation and Sentry).
 
 ## Game Atlas for SteamOS
 

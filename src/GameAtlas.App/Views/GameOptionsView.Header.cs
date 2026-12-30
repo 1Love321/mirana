@@ -9,7 +9,7 @@ using Windows.UI;
 namespace GameAtlas.App.Views;
 
 /// <summary>
-/// #279: Favourite, Change artwork and Reset artwork as round icon buttons (44 px) at the top right of the art header,
+/// #279: Favourite and Reset artwork as round icon buttons (44 px) at the top right of the art header,
 /// instead of rows. ▲ from the first row moves focus up to them; ◀ ▶ moves between them; ▼ goes back to the list; A
 /// uses one; B closes the drawer as from any row. The focused one has the white ring and its label under it. Reset
 /// only shows when the art was changed. Y toggles Favourite from anywhere in the drawer.
@@ -47,7 +47,6 @@ public sealed partial class GameOptionsView
         _icons =
         [
             new("favourite", favourite ? "" : "", favourite ? "Unpin from Home" : "Favourite", favourite, () => FavouriteToggled?.Invoke(game)),
-            new("art", "", "Change artwork", false, () => ArtworkRequested?.Invoke(game)),
         ];
         if (_hasOverride) _icons.Add(new("resetArt", "", "Reset artwork", false, () => ResetArtworkRequested?.Invoke(game)));
         if (_iconFocus is { } f) _iconFocus = Math.Clamp(f, 0, _icons.Count - 1);

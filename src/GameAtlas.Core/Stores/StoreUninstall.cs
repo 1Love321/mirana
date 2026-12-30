@@ -52,41 +52,6 @@ public static partial class SteamUninstall
     private static partial Regex AppIdPattern();
 }
 
-/// <summary>#266: a GOG game's own uninstaller, run silently.</summary>
-public static partial class GogUninstall
-{
-    public static readonly string[] SilentArgs = ["/VERYSILENT", "/SUPPRESSMSGBOXES", "/NORESTART"];
-
-    /// <summary>
-    /// The uninstaller in the game's folder (unins000.exe, the lowest number when there are several), only when the
-    /// folder is the game's: it holds goggame-&lt;id&gt;.info. Null otherwise (the fallback is GOG Galaxy).
-    /// </summary>
-    public static string? FindUninstaller(string? installDir, string? gameId)
-    {
-        if (string.IsNullOrEmpty(installDir) || string.IsNullOrEmpty(gameId) || !GameIdPattern().IsMatch(gameId)) return null;
-        try
-        {
-            if (!Directory.Exists(installDir) || !File.Exists(Path.Combine(installDir, $"goggame-{gameId}.info"))) return null;
-            return Directory.EnumerateFiles(installDir, "unins*.exe", SearchOption.TopDirectoryOnly)
-                .Where(f => UninstallerName().IsMatch(Path.GetFileName(f)))
-                .OrderBy(f => Path.GetFileName(f), StringComparer.OrdinalIgnoreCase)
-                .FirstOrDefault();
-        }
-        catch (Exception e) when (e is IOException or UnauthorizedAccessException) { return null; }
-    }
-
-    /// <summary>Gone when its folder is, or the folder no longer holds the game's info file (only saves were left).</summary>
-    public static bool IsGone(string? installDir, string? gameId) =>
-        string.IsNullOrEmpty(installDir) || !Directory.Exists(installDir) ||
-        (!string.IsNullOrEmpty(gameId) && !File.Exists(Path.Combine(installDir, $"goggame-{gameId}.info")));
-
-    [GeneratedRegex(@"^\d{1,20}$")]
-    private static partial Regex GameIdPattern();
-
-    [GeneratedRegex(@"^unins\d{3}\.exe$", RegexOptions.IgnoreCase)]
-    private static partial Regex UninstallerName();
-}
-
 /// <summary>#263, #373: an Xbox game's page in Windows Settings, from its package family name.</summary>
 public static partial class XboxUninstall
 {

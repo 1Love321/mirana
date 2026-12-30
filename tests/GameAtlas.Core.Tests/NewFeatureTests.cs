@@ -9,29 +9,6 @@ using GameAtlas.Core.Navigation;
 
 namespace GameAtlas.Core.Tests;
 
-public class SgdbStatusTests
-{
-    [Fact]
-    public async Task ReportsARejectedKeyUntilTheKeyChanges()
-    {
-        var http = new FakeHttp { Respond = _ => new HttpResponseMessage(HttpStatusCode.Unauthorized) };
-        var client = new SteamGridDbClient(new HttpClient(http), () => "bad");
-        Assert.Null(await client.GameBySteamAppIdAsync("620"));
-        Assert.Equal(SgdbStatus.InvalidKey, client.LastStatus);
-        Assert.Empty(await client.SearchAsync("x")); // backed off, still reported
-        Assert.Equal(SgdbStatus.InvalidKey, client.LastStatus);
-        Assert.Single(http.Requests);
-
-        client.ResetBackoff();
-        http.Respond = _ => FakeHttp.Json("""{"success":true,"data":[]}""");
-        Assert.Empty(await client.SearchAsync("x"));
-        Assert.Equal(SgdbStatus.Ok, client.LastStatus);
-
-        Assert.Equal(SgdbStatus.NoKey, await Status(new SteamGridDbClient(new HttpClient(http), () => "")));
-        static async Task<SgdbStatus> Status(SteamGridDbClient c) { await c.SearchAsync("x"); return c.LastStatus; }
-    }
-}
-
 public class SteamAccountTests
 {
     private const string LoginUsers = """
@@ -283,163 +260,6 @@ public class SquareArtTests
         Assert.Equal("mine.png", art.With(ArtKind.Square, "square.png").Overlay(new GameArt(Cover: "mine.png", Square: "mine.png")).Tile);
     }
 
-    [Fact]
-    public async Task FetchesASquareGridWhenTheCoverIsntSquare()
-    {
-        using var t = new TempDir();
-        var fake = new FakeSgdb();
-        var inner = fake.Http.Respond;
-        fake.Http.Respond = r => r.RequestUri!.AbsolutePath == "/api/v2/grids/game/11"
-            ? FakeHttp.Json("""{"success":true,"data":[{"id":7,"style":"white_logo","url":"https://cdn2.steamgriddb.com/grid/w.png","thumb":"t","width":512,"height":512},{"id":8,"style":"official","url":"https://cdn2.steamgriddb.com/grid/o.png","thumb":"t","width":512,"height":512}]}""")
-            : inner(r);
-        var http = new HttpClient(fake.Http);
-        var service = new ArtworkService(new SteamGridDbClient(http, () => "k"), new ArtCache(http, Path.Combine(t.Path, "art")),
-            new ArtStore(Path.Combine(t.Path, "o.json"), Path.Combine(t.Path, "a.json")), () => new ArtworkSettings { SquareTiles = true }, pace: TimeSpan.Zero);
-        var squareCover = t.Write("square.png", "");
-        File.WriteAllBytes(squareCover, Png(512, 512));
-        Game Steam(string id, string cover) => new()
-        {
-            Id = $"steam:{id}", Store = StoreId.Steam, StoreGameId = id, Title = "Portal 2", Launch = new UriLaunch("x:"),
-            Art = new GameArt(cover, "h", "l"),
-        };
-        IReadOnlyList<Game> games = [Steam("620", @"C:\Steam\appcache\librarycache\620\library_600x900.jpg"), Steam("400", squareCover)];
-
-        var result = await service.FetchMissingAsync(await service.ApplyKnownAsync(games, default), default);
-
-        var portal = result!.Single(g => g.Id == "steam:620");
-        Assert.Equal("png:https://cdn2.steamgriddb.com/grid/o.png", File.ReadAllText(portal.Art.Tile!)); // official style preferred
-        Assert.EndsWith("library_600x900.jpg", portal.Art.Cover); // the portrait cover is kept
-        Assert.Null(result!.Single(g => g.Id == "steam:400").Art.Square); // already square: nothing fetched
-        Assert.DoesNotContain(fake.Http.Requests, r => r.RequestUri!.AbsolutePath.Contains("/400"));
-
-        // Checked once: a later sync doesn't ask again.
-        Assert.Null(await service.FetchMissingAsync(result, default));
-    }
-
-    [Fact]
-    public async Task PickingACoverAlsoSetsTheTileAndResetClearsBoth()
-    {
-        using var t = new TempDir();
-        var fake = new FakeSgdb();
-        var http = new HttpClient(fake.Http);
-        var service = new ArtworkService(new SteamGridDbClient(http, () => "k"), new ArtCache(http, Path.Combine(t.Path, "art")),
-            new ArtStore(Path.Combine(t.Path, "o.json"), Path.Combine(t.Path, "a.json")), () => new ArtworkSettings(), pace: TimeSpan.Zero);
-        var game = new Game
-        {
-            Id = "epic:hk", Store = StoreId.Epic, StoreGameId = "hk", Title = "Hollow Knight", Launch = new UriLaunch("x:"),
-            Art = new GameArt("cover", Square: "auto-square"),
-        };
-        var choices = await service.ChoicesAsync(game, SgdbCategory.PortraitGrid, null);
-        var picked = await service.ApplyAsync(game, SgdbCategory.PortraitGrid, choices[0]);
-        Assert.Equal(picked!.Art.Cover, picked.Art.Tile);
-        Assert.False(await service.HasOverrideAsync(game.Id, ArtKind.Hero)); // #294: Reset shows only on the changed tab
-        Assert.True(await service.HasOverrideAsync(game.Id, ArtKind.Cover));
-        var reset = await service.ResetAsync(picked, ArtKind.Cover);
-        Assert.Equal("auto-square", reset.Art.Tile);
-        Assert.False(await service.HasOverrideAsync(game.Id, ArtKind.Cover));
-    }
-}
-
-/// <summary>#287: posters on Home by default; square art only with the setting, after a sync that finishes.</summary>
-public class SquareSettingTests
-{
-    private static (ArtworkService Service, FakeSgdb Fake, ArtworkSettings Settings) Create(TempDir t, Func<HttpRequestMessage, HttpResponseMessage?>? before = null)
-    {
-        var fake = new FakeSgdb();
-        var inner = fake.Http.Respond;
-        fake.Http.Respond = r =>
-        {
-            if (before?.Invoke(r) is { } early) return early;
-            return r.RequestUri!.AbsolutePath == "/api/v2/grids/game/11"
-                ? FakeHttp.Json("""{"success":true,"data":[{"id":8,"style":"official","url":"https://cdn2.steamgriddb.com/grid/o.png","thumb":"t","width":512,"height":512}]}""")
-                : inner(r);
-        };
-        var http = new HttpClient(fake.Http);
-        var settings = new ArtworkSettings();
-        var service = new ArtworkService(new SteamGridDbClient(http, () => "k"), new ArtCache(http, Path.Combine(t.Path, "art")),
-            new ArtStore(Path.Combine(t.Path, "o.json"), Path.Combine(t.Path, "a.json")), () => settings, pace: TimeSpan.Zero);
-        return (service, fake, settings);
-    }
-
-    private static Game Portal() => new()
-    {
-        Id = "steam:620", Store = StoreId.Steam, StoreGameId = "620", Title = "Portal 2", Launch = new UriLaunch("x:"),
-        Art = new GameArt(@"C:\Steam\appcache\librarycache\620\library_600x900.jpg", "h", "l"),
-    };
-
-    [Fact]
-    public async Task ByDefaultASyncAsksForNoSquareArt()
-    {
-        using var t = new TempDir();
-        var (service, fake, _) = Create(t);
-        await service.FetchMissingAsync(await service.ApplyKnownAsync([Portal()], default), default);
-        Assert.DoesNotContain(fake.Http.Requests, r => r.RequestUri!.AbsolutePath.Contains("/grids/"));
-        Assert.False(ArtworkService.NeedsLookup(Portal(), null, DateTimeOffset.UtcNow, square: false));
-    }
-
-    [Fact]
-    public async Task TheSquareSyncFindsEveryInstalledGameThenNeedsNoRequests()
-    {
-        using var t = new TempDir();
-        var (service, fake, _) = Create(t);
-        var games = await service.ApplyKnownAsync([Portal()], default);
-        var seen = new List<SquareSyncProgress>();
-
-        var result = await service.SquareSyncAsync(games, new SyncProgress(seen), default);
-
-        Assert.Equal(SquareSyncOutcome.Complete, result.Outcome);
-        Assert.Equal((1, 1), (result.Done, result.Total));
-        Assert.NotNull(result.Games!.Single().Art.Square);
-        Assert.EndsWith("library_600x900.jpg", result.Games!.Single().Art.Cover); // the poster stays the poster
-        Assert.Contains(seen, p => p.Done == 1 && p.Total == 1);
-
-        // Turned off and on again: everything is cached, nothing is asked.
-        var before = fake.Http.Requests.Count;
-        var again = await service.SquareSyncAsync(result.Games!, null, default);
-        Assert.Equal(SquareSyncOutcome.Complete, again.Outcome);
-        Assert.Equal(before, fake.Http.Requests.Count);
-    }
-
-    [Fact]
-    public async Task OfflineStopsTheSyncAndSavesNothingForThatGame()
-    {
-        using var t = new TempDir();
-        var (service, _, _) = Create(t, r => r.RequestUri!.AbsolutePath == "/api/v2/grids/game/11"
-            ? throw new HttpRequestException("offline") : null);
-        var games = await service.ApplyKnownAsync([Portal()], default);
-
-        var result = await service.SquareSyncAsync(games, null, default);
-
-        Assert.Equal(SquareSyncOutcome.Interrupted, result.Outcome);
-        Assert.Equal(0, result.Done);
-    }
-
-    [Fact]
-    public async Task CancellingEndsAsCancelled()
-    {
-        using var t = new TempDir();
-        var (service, _, _) = Create(t);
-        using var cts = new CancellationTokenSource();
-        cts.Cancel();
-        var result = await service.SquareSyncAsync(await service.ApplyKnownAsync([Portal()], default), null, cts.Token);
-        Assert.Equal(SquareSyncOutcome.Cancelled, result.Outcome);
-    }
-
-    [Fact]
-    public async Task ANotInstalledGameIsNotPartOfTheSync()
-    {
-        using var t = new TempDir();
-        var (service, fake, _) = Create(t);
-        var game = Portal() with { Install = InstallState.NotInstalled };
-        var result = await service.SquareSyncAsync([game], null, default);
-        Assert.Equal((SquareSyncOutcome.Complete, 0, 0), (result.Outcome, result.Done, result.Total));
-        Assert.Empty(fake.Http.Requests);
-    }
-
-    private sealed class SyncProgress(List<SquareSyncProgress> into) : IProgress<SquareSyncProgress>
-    {
-        public void Report(SquareSyncProgress value) => into.Add(value);
-    }
 }
 
 public class DemoLibraryTests
@@ -450,9 +270,9 @@ public class DemoLibraryTests
         var now = DateTimeOffset.Parse("2026-12-05T12:00:00Z");
         var lib = GameAtlas.Core.Demo.DemoLibrary.Create(now);
         Assert.True(lib.Games.Count >= 6);
-        // Two GOG games deliberately have no art (#34) or art that doesn't load (#109); every other demo game is a
+        // Two Xbox games deliberately have no art (#34) or art that doesn't load (#109); every other demo game is a
         // Steam game with art.
-        Assert.All(lib.Games.Where(g => g.Store != StoreId.Gog), g =>
+        Assert.All(lib.Games.Where(g => g.Store != StoreId.Xbox), g =>
         {
             Assert.Equal(StoreId.Steam, g.Store);
             Assert.StartsWith("https://", g.Art.Cover);
@@ -471,9 +291,9 @@ public class DemoStoreTests
     public void Store_demo_has_no_test_tiles()
     {
         var lib = GameAtlas.Core.Demo.DemoLibrary.Create(Now, testTiles: false);
-        Assert.DoesNotContain(lib.Games, g => g.Store == StoreId.Gog);
+        Assert.DoesNotContain(lib.Games, g => g.Store == StoreId.Xbox);
         Assert.All(lib.Games, g => Assert.StartsWith("https://", g.Art.Cover));
-        Assert.True(GameAtlas.Core.Demo.DemoLibrary.Create(Now).Games.Count(g => g.Store == StoreId.Gog) == 2);
+        Assert.True(GameAtlas.Core.Demo.DemoLibrary.Create(Now).Games.Count(g => g.Store == StoreId.Xbox) == 2);
     }
 
     [Fact]
@@ -650,7 +470,7 @@ public class LibraryGridTests
 
     private static readonly Game[] Games =
     [
-        G("Zeta", StoreId.Steam, 1, 60), G("Alpha", StoreId.Gog, null, 600), G("Mid", StoreId.Steam, 5, null, InstallState.NotInstalled),
+        G("Zeta", StoreId.Steam, 1, 60), G("Alpha", StoreId.Xbox, null, 600), G("Mid", StoreId.Steam, 5, null, InstallState.NotInstalled),
         G("Beta", StoreId.Xbox, 3, 30),
     ];
 
@@ -658,7 +478,7 @@ public class LibraryGridTests
     public void Filters_list_all_installed_and_each_store_with_counts()
     {
         var f = LibraryGrid.Filters(Games).Select(x => $"{x.Filter.Label} {x.Count}");
-        Assert.Equal(["All 4", "Installed 3", "Steam 2", "Xbox 1", "GOG 1"], f);
+        Assert.Equal(["All 4", "Installed 3", "Steam 2", "Xbox 2"], f);
     }
 
     [Fact]

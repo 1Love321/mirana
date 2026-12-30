@@ -29,11 +29,11 @@ All your games, at last. A controller-first launcher for Windows handhelds.
 Game Atlas brings every game on your PC into one clean, controller-first home screen, built for Windows
 handhelds like the ROG Ally, Legion Go and MSI Claw.
 
-• One library from Steam, Xbox / PC Game Pass, Epic Games and GOG, found automatically.
+• One library from Steam and Xbox / PC Game Pass, found automatically.
 • A centred home screen: your recent games in a carousel, the selected one always in the middle.
 • All Games grid with store filters and sorting.
 • The selected game's artwork fills the screen, and a splash shows while a game starts.
-• Missing covers filled in from SteamGridDB, or pick your own cover, background, logo and icon per game.
+• Descriptions, genres and artwork from each game's own store.
 • Subtle navigation sounds, with volume control.
 • Set it as your Home app in the Xbox full screen experience on Windows 11.
 • Fully navigable with a controller or keyboard.
@@ -44,10 +44,10 @@ It has no account, no ads and no tracking.
 
 **Features (one per line):**
 
-Steam, Xbox, Epic Games and GOG games in one library
+Steam and Xbox games in one library
 Controller-first, centred home screen
 Full-screen game artwork and launch splash
-Custom artwork from SteamGridDB
+Game details from each game's own store
 Works as the Xbox full screen experience Home app
 All Games grid with store filters
 Near-zero power use while you play
@@ -62,6 +62,8 @@ Paste into the submission's *What's new in this version* field:
 • A sidebar on every page: Home, Library, Apps, For You, Settings and your profile picture. Press Left from the first column to open it with names, or LB and RB (L1 and R1) to change page from anywhere, Settings included.
 • The Library has more room: the categories open when you need them. LT and RT (L2 and R2) step through them, with the previous and next shown beside the heading; choose Library in the sidebar again, or tap the heading, for the whole list with your collections.
 • Pause screen: while a game you started from Game Atlas is running, hold View and Menu (Create and Options) for half a second, or press the Library button on a ROG Xbox Ally. The game minimises and Game Atlas shows Resume and Quit. Online games keep running while minimised.
+• Each game's description, genre, release year and artwork now come from its own store: Steam or the Microsoft Store. A game without artwork shows a card with its name.
+• Epic Games and GOG aren't supported for now. Your games are still installed, and you can add one from its program: Library, Installed, Add a game.
 • The Game Bar widget is gone; the pause screen works on every device. The widget's picture (brightness, contrast, colour) controls are in AMD Software.
 • Sound shortcut: hold View and LB (Create and L1) to turn the sound off or on without leaving the game.
 • Collections: make your own groups of games. Name one with the controller, tick the games in it, or use Add to collection in Game options.
@@ -224,7 +226,7 @@ runFullTrust is the only one the package asks for (#377; a test checks the manif
 boxes for unvirtualizedResources, packageQuery and packageManagement if Partner Center still shows them:
 
 ```
-runFullTrust: desktop game launcher; reads Steam, Epic, GOG and Xbox install records and launches games. No personal data collected.
+runFullTrust: desktop game launcher; reads Steam and Xbox install records and launches games. No personal data collected.
 ```
 
 Longer explanation, for certification questions:
@@ -232,7 +234,7 @@ Longer explanation, for certification questions:
 ## Restricted capability justification (runFullTrust)
 
 Game Atlas is a desktop game launcher built with WinUI 3 and the Windows App SDK. runFullTrust is required for
-the packaged desktop (Win32) app model, and to read the install records that Steam, Epic Games, GOG and the
+the packaged desktop (Win32) app model, and to read the install records that Steam and the
 Xbox app keep in the registry and in their own data folders, then launch those games through their store
 clients. Game Atlas reads only game install information, stores everything locally and collects no personal data.
 It also finds the running game's program, to show that it's playing and to close it when the player asks.
@@ -255,7 +257,7 @@ update takes the widget out of Game Bar. While a game started from Game Atlas ru
 for the pause screen that replaces it.
 
 Game Atlas is a launcher for games the user already has installed. To see a populated library, install any free
-game from Steam, Epic Games, GOG or the Xbox app before testing; with no stores installed the app shows an empty
+game from Steam or the Xbox app before testing; with no stores installed the app shows an empty
 library with a short explanation, which is expected.
 
 Controls: D-pad / left stick or arrow keys to move, A / Enter to select, B / Escape to go back, X / F for a game's

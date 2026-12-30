@@ -98,7 +98,6 @@ public sealed partial class MainWindow : Window
         HintsBar.FindGame = id => AllGames.FirstOrDefault(g => g.Id == id); // #276: the activity's picture
         StartTicker(); // #334
         Home.SelectionChanged += game => { if (ReferenceEquals(_current, Home)) Backdrop.Show(game); };
-        Home.ArtworkRequested += game => { ArtPicker.SetGame(game); OpenForGame(game, ArtPicker); };
         Home.SearchRequested += OpenSearch;
         Search.LaunchRequested += Launch;
         Search.OptionsRequested += OpenGameOptions;
@@ -125,14 +124,9 @@ public sealed partial class MainWindow : Window
         Settings.PerformanceRequested += () => _ = ShowPerformanceAsync(); // #315
         Settings.PerformanceDetail = PerformanceRowDetail;
         Settings.ClearArtworkRequested += () => _ = ClearArtworkAsync();
-        // Library sync (#64): the artwork pass waits while a game has the screen, and shows its progress in the hint bar.
-        _services.Artwork.Paused = () => !_windowActive;
-        _services.Artwork.Progress += p => DispatcherQueue.TryEnqueue(() =>
-            HintsBar.SetSync(p.Finished ? (_syncing ? new HintsBar.SyncState(null, 0, 0) : null) : new HintsBar.SyncState(p.Game, p.Done, p.Total)));
         Settings.ExitRequested += Close;
         Settings.SettingsChanged += s => _ = ChangeSettingsAsync(s);
         Settings.Toast += ShowToast;
-        Settings.ApiKeyRequested += service => _ = AskForApiKeyAsync(service);
         Settings.UpdatesSource = Updates; // #324: Updates is a Settings category
         Settings.SheetRequested += (title, sections) => { _services.Sounds.Play(UiSound.Open); TextSheet.Show(title, sections); }; // #325
         Settings.FontLicenceRequested += ShowFontLicences;
@@ -140,7 +134,7 @@ public sealed partial class MainWindow : Window
         TextSheet.Sound += sound => _services.Sounds.Play(sound);
         Updates.NotesRequested += () => Settings.ShowWhatsNew();
         Updates.Changed += () => HintsBar.SetActivity("ga-update", Updates.TestActivity); // #324: the download in the bottom bar
-        Settings.SquareArtRequested += OnSquareArtRequested; // #287
+        SetupStoreData(); // #468
         SetupOtherPlatforms(); // #306
         SetupAddGame(); // #339
         SetupCleanup(); // #344/#345
@@ -163,10 +157,8 @@ public sealed partial class MainWindow : Window
         InitUpdates(); // #310
         InitSteamInstall(); // #281
         GameOptions.LaunchRequested += game => { CloseGameOptions(); Launch(game); };
-        GameOptions.ArtworkRequested += game => { CloseGameOptions(); ArtPicker.SetGame(game); OpenForGame(game, ArtPicker); };
         GameOptions.ResetArtworkRequested += game => _ = ResetArtworkAsync(game);
-        // #285: Wrong game? picks the right SteamGridDB game for the art (the game database is gone for now).
-        GameOptions.DetailsRequested += game => { CloseGameOptions(); ArtPicker.SetGame(game); OpenForGame(game, ArtPicker); ArtPicker.ShowMatch(); };
+
         GameOptions.AboutRequested += game => _ = ShowAboutGameAsync(game); // #358: over Game options; B goes back to it
         GameOptions.FavouriteToggled += game => _ = ToggleFavouriteAsync(game);
         GameOptions.HideRequested += game => _ = ToggleHiddenAsync(game);
@@ -212,10 +204,6 @@ public sealed partial class MainWindow : Window
                     OpenUpdates);
         };
         Updates.WindowHandle = _hwnd;
-        ArtPicker.BackRequested += GoBack;
-        ArtPicker.Library = () => (_demoLibrary ?? _services.Library.Current).Games;
-        ArtPicker.Toast += ShowToast;
-        ArtPicker.GameUpdated += game => _ = OnArtworkChangedAsync(game);
 
         _services.Library.Changed += (_, lib) => _dispatcher.TryEnqueue(() => ApplyLibrary(lib));
         Activated += OnActivated;
@@ -262,7 +250,6 @@ public sealed partial class MainWindow : Window
         _settings = await _services.Settings.LoadAsync();
         _settingsLoaded = true;
         Step("Beta Terms", RestoreTermsConsent); // #289
-        Step("Square artwork", RestoreSquareTiles); // #302
         if (!_settings.AppsSeeded || _services.Settings.Restored is not null)
         {
             // Apps starts with the Microsoft Store in it, marked "Added for you" (#74). Once: removing it sticks.
@@ -273,12 +260,6 @@ public sealed partial class MainWindow : Window
         }
         _services.CurrentSettings = _settings;
         Controls.TileGrid.Spacing = TileSpacings.Gap(_settings.TileSpacing); // #350: before any grid lays out
-        // #328: Home's tile shape from the settings just read, before any game is shown, never from defaults.
-        Step("Square artwork", () =>
-        {
-            Home.SetSquare(_settings.Artwork.SquareTiles, animate: false);
-            CrashLog.Note("Square artwork", $"Home opens with {(_settings.Artwork.SquareTiles ? "square tiles" : "posters")}");
-        });
         Step("Home layout", () =>
         {
             Home.SetLayout(_settings.HomeLayout, animate: false); // #331
@@ -308,6 +289,7 @@ public sealed partial class MainWindow : Window
         await terms;
         Step("Activity", () => _ = InitActivityAsync()); // #237
         Step("Lossless Scaling start task", () => _ = LookForLsTaskAsync()); // #465
+        Step("Old artwork key", RemoveOldArtKey); // #466
         Step("Crash report", MaybeOfferCrashReport);
         Step("Widget leftovers", () => _ = CleanUpWidgetAsync()); // #378
         Step("Sync", () => _ = SyncAsync(announce: false)); // refresh in the background on every start
@@ -396,26 +378,13 @@ public sealed partial class MainWindow : Window
             };
             _ = SteamInstall.AskAsync(installGame, new GameAtlas.Core.Stores.SteamInstallModel(installGame.Title, "0", 74 * gb, null, libraries));
         }
-        try
-        {
-            // Square tiles and descriptions, the same way a real sync fills them in.
-            var withArt = await Task.Run(() => _services.Artwork.FetchMissingAsync(games, CancellationToken.None));
-            // CI prints this, so a build shows whether SteamGridDB filled in the square tiles.
-            var tiles = (withArt ?? games).Select(g => $"tile {g.Title}: {(g.Art.Square is not null && g.Art.Tile == g.Art.Square ? "square art" : "cover poster")}");
-            try { File.WriteAllLines(Path.Combine(_services.DataDir, "art-check.txt"), _services.Artwork.LastReport.Concat(tiles)); }
-            catch (IOException) { }
-            if (withArt is not null) { games = withArt; ShowGames(games); }
-            Home.SetGames(AppsCatalog.Games(games, _settings.KindOverrides));
-        }
-        catch (Exception ex) { CrashLog.Write("Demo", ex); }
         RestyleAfterStart();
         if (Environment.GetCommandLineArgs().Any(a => a.StartsWith("--demo-ingame", StringComparison.OrdinalIgnoreCase)) && games.FirstOrDefault(g => g.IsInstalled) is { } running)
             _ = DemoInGameAsync(running); // #367-#370: CI screenshots
         if (Environment.GetCommandLineArgs().Any(a => a.Equals("--demo-sync", StringComparison.OrdinalIgnoreCase)))
         {
             // CI screenshots of the library sync progress (#64): a sync frozen part-way, so the bar can be captured.
-            var game = games.FirstOrDefault(g => g.IsInstalled) ?? games.FirstOrDefault();
-            HintsBar.SetSync(new HintsBar.SyncState(game?.Title, 3, 10));
+            HintsBar.SetSyncing(true);
             Home.SetSyncing(true);
         }
         if (IsFontCheck) await RunFontCheckAsync(); // #227
@@ -443,6 +412,7 @@ public sealed partial class MainWindow : Window
         // While a game is in front, toasts wait and play when you're back (#110).
         if (!active && _launchedSinceActive) Toasts.GameRunning = true;
         else if (active) Toasts.GameRunning = false;
+        _fillPaused = !active; // #468: nothing is looked up while a game is in front
         AiArtwork.GameRunning = Toasts.GameRunning; // #336: no AI work while a game is in front
         Backdrop.SetActive(active && !_launching && _paused is null); // hidden behind the pause screen
         if (active && _paused is null) PauseScreen.LiftCurtain();
@@ -572,7 +542,7 @@ public sealed partial class MainWindow : Window
         _current.OnAction(action);
     }
 
-    private IEnumerable<UIElement> AllViews => [Home, Library, Apps, Analytics, Settings, ArtPicker, Updates, Search, CrashReport, FontStylePage, TuningPage, AddLauncherPage, AddGamePage, CleanupPage];
+    private IEnumerable<UIElement> AllViews => [Home, Library, Apps, Analytics, Settings, Updates, Search, CrashReport, FontStylePage, TuningPage, AddLauncherPage, AddGamePage, CleanupPage];
 
     /// <summary>#277: Home's prompts sit on the backdrop's bottom fade; other pages (or no backdrop) keep their bar's scrim.</summary>
     private void UpdateHintsScrim() => Home.BackdropShades = _settings.Backdrop != BackdropMode.Off;
@@ -594,15 +564,13 @@ public sealed partial class MainWindow : Window
         if (ReferenceEquals(view, Settings)) RefreshSettings();
         UpdateSidebar();
         PlaceTopBar();
-        // Artwork behind the home screen and a game's own pages (darkened there, so text stays readable);
-        // plain background elsewhere.
+        // Artwork behind the home screen; plain background elsewhere.
         if (view is HomeView) DimForHome(_settings.HomeLayout); // #331: dimmed so the wall reads
         else { Backdrop.DimLevel = 0.72; Backdrop.Dimmed = true; }
         UpdateHintsScrim();
         Backdrop.Show(view switch
         {
             HomeView => Home.Selected,
-            ArtPickerView => _gamePageFor,
             _ => null,
         }, immediately: !ReferenceEquals(view, Home));
         view.OnShown();
@@ -610,8 +578,6 @@ public sealed partial class MainWindow : Window
         // rows, Home tiles) after it was last restyled.
         if (view is DependencyObject page) TypeScale.Sync(page, force: true);
     }
-
-    private Game? _gamePageFor;
 
     /// <summary>
     /// #235: the saved font style is applied as soon as settings load, but Home, Library and Apps are filled after that,
@@ -639,7 +605,6 @@ public sealed partial class MainWindow : Window
 
     private void Open(IInputView view)
     {
-        if (view is not ArtPickerView) _gamePageFor = null;
         if (!ReferenceEquals(view, _current)) _history.Push(_current); // #382: the profile picture opens Settings from Settings too
         Show(view);
     }
@@ -648,7 +613,6 @@ public sealed partial class MainWindow : Window
     private void OpenForGame(Game game, IInputView view)
     {
         _history.Push(_current);
-        _gamePageFor = game;
         Show(view);
     }
 
@@ -770,7 +734,7 @@ public sealed partial class MainWindow : Window
     private IReadOnlyList<Game> AllGames => _demoLibrary?.Games ?? _services.Library.Current.Games;
 
     /// <summary>
-    /// Everything the stores found, split (#73): games go to Home, the Library and Search; apps (Steam's and Epic's
+    /// Everything the stores found, split (#73): games go to Home, the Library and Search; apps (Steam's
     /// "application" type, anything moved to Apps) and the apps you added go to the Apps tab.
     /// </summary>
     private void ShowGames(IReadOnlyList<Game> all)
@@ -883,7 +847,6 @@ public sealed partial class MainWindow : Window
 
     private async Task ChangeSettingsAsync(GameAtlasSettings next)
     {
-        next = KeepSquareChoice(next); // #328
         var profileChanged = next.Profile != _settings.Profile;
         var categoriesChanged = next.Favourites != _settings.Favourites || next.Collections != _settings.Collections;
         _settings = next;
@@ -892,7 +855,6 @@ public sealed partial class MainWindow : Window
         Toasts.Position = next.NotificationPosition;
         ApplyLook(next);
         if (profileChanged) _ = RefreshProfileAsync();
-        Home.SetSquare(next.Artwork.SquareTiles, animate: false); // #287: turning it off switches at once
         Home.SetStoreIcons(next.StoreIconsOnHome); // #309: at once, no restart
         if (TileSpacings.Gap(next.TileSpacing) != Controls.TileGrid.Spacing) // #350: every grid at once, the same game focused
         {
@@ -944,57 +906,6 @@ public sealed partial class MainWindow : Window
         var updated = await _services.Artwork.ResetAsync(game);
         await OnArtworkChangedAsync(updated);
         ShowToast($"Artwork reset for {game.Title}");
-    }
-
-    private async Task AskForApiKeyAsync(OnlineService service)
-    {
-        var (vault, name, where) = (ApiKeyVault.SteamGridDb, "SteamGridDB", "steamgriddb.com › Preferences › API");
-        var box = new PasswordBox { PlaceholderText = $"{name} API key", Width = 420 };
-        var panel = new StackPanel { Spacing = 12 };
-        panel.Children.Add(new TextBlock
-        {
-            Text = $"Get a free key at {where}. It's stored encrypted on this PC and never shown again.",
-            TextWrapping = TextWrapping.Wrap,
-            MaxWidth = 420,
-        });
-        panel.Children.Add(box);
-        _dialog = new ContentDialog
-        {
-            XamlRoot = Shell.XamlRoot,
-            Title = $"Your {name} API key",
-            Content = panel,
-            PrimaryButtonText = "Save",
-            SecondaryButtonText = vault.HasUserKey ? "Remove my key" : "",
-            CloseButtonText = "Cancel",
-            DefaultButton = ContentDialogButton.Primary,
-        };
-        box.Loaded += (_, _) => box.Focus(FocusState.Programmatic);
-        try
-        {
-            var result = await _dialog.ShowAsync();
-            if (result == ContentDialogResult.Primary && !string.IsNullOrWhiteSpace(box.Password))
-            {
-                vault.SetUserKey(box.Password);
-                ShowToast($"Saved. Game Atlas now uses your {name} key.");
-            }
-            else if (result == ContentDialogResult.Secondary)
-            {
-                vault.SetUserKey(null);
-                ShowToast($"Your {name} key was removed.");
-            }
-            // Try again straight away with the new key.
-            _services.Artwork.Client.ResetBackoff();
-        }
-        catch (Exception)
-        {
-            ShowToast("Couldn't save the key.");
-        }
-        finally
-        {
-            _dialog = null;
-            Shell.Focus(FocusState.Programmatic);
-            RefreshSettings();
-        }
     }
 
     private async Task ConfirmRestartAsync()
@@ -1092,33 +1003,16 @@ public sealed partial class MainWindow : Window
         catch (Exception) { } // keep the cached picture
     }
 
-    /// <summary>
-    /// Back online after an artwork lookup was cut short (started before Wi-Fi was up, or rate-limited): sync again
-    /// so those games get their art now rather than on the next start (#46).
-    /// </summary>
-    private void RetryArtworkWhenOnline()
-    {
-        if (_demoLibrary is not null || _syncing || !_services.Artwork.LastRunInterrupted) return;
-        try
-        {
-            var level = NetworkInformation.GetInternetConnectionProfile()?.GetNetworkConnectivityLevel();
-            if (level != NetworkConnectivityLevel.InternetAccess) return;
-        }
-        catch (Exception) { return; }
-        _ = SyncAsync(announce: false);
-    }
-
     private async Task SyncAsync(bool announce)
     {
         if (_syncing) return;
         _syncing = true;
         Home.SetSyncing(true);
-        HintsBar.SetSync(new HintsBar.SyncState(null, 0, 0));
+        HintsBar.SetSyncing(true);
         RefreshSettings();
         try
         {
-            // Pass 1 saves the details and the stores' own art on this PC; pass 2 gets SteamGridDB art for installed
-            // games one at a time (#64). Home and the Library only ever read what's saved.
+            // The details and the stores' own art, saved on this PC (#64): Home and the Library only ever read what's saved.
             PerfSyncStarted(); // #315
             var library = await _services.Library.SyncAsync(_settings);
             PerfSyncFinished(library.Games.Count, ok: true);
@@ -1132,10 +1026,11 @@ public sealed partial class MainWindow : Window
                 if (!_syncRetried) { _syncRetried = true; _ = RetrySyncAsync(); }
             }
             var failed = library.Results.Count(r => !r.Ok && !r.Error!.Contains("not installed", StringComparison.OrdinalIgnoreCase));
-            var art = _services.Artwork.LastNewArtworks;
-            if (announce || art > 0)
+            _ = FillStoreDetailsAsync(); // #468: what the store says about each game, quietly afterwards
+            _ = ShowStoresOutAsync(); // #467
+            if (announce)
             {
-                var summary = $"Library synced · {Count(library.Games.Count, "game")}, {Count(art, "new artwork")}";
+                var summary = $"Library synced · {Count(library.Games.Count, "game")}";
                 ShowToast(failed > 0 ? $"{summary} · {failed} store(s) had errors" : summary);
             }
         }
@@ -1147,7 +1042,7 @@ public sealed partial class MainWindow : Window
         {
             PerfSyncFinished(0, ok: false); // stops the peak watch if the sync failed (a finished one is already recorded)
             _syncing = false;
-            HintsBar.SetSync(null);
+            HintsBar.SetSyncing(false);
             Home.SetSyncing(false);
             RefreshSettings();
         }
@@ -1164,7 +1059,7 @@ public sealed partial class MainWindow : Window
 
     private static string Count(int n, string noun) => n == 1 ? $"1 {noun}" : $"{n} {noun}s";
 
-    /// <summary>Settings › Library › Clear saved artwork (#64): the user's own picks stay; the next sync saves the rest again.</summary>
+    /// <summary>Settings › Library › Clear saved artwork (#64): the player's own picks and what can't be fetched again stay; the next sync saves the rest again.</summary>
     private async Task ClearArtworkAsync()
     {
         if (_syncing) { ShowToast("Wait for the sync to finish, then clear the artwork."); return; }
@@ -1181,8 +1076,7 @@ public sealed partial class MainWindow : Window
     private bool _installHandedOff;
 
     /// <summary>
-    /// A game you own but haven't installed (#27): hand off to the store's own installer (steam://install, GOG Galaxy's
-    /// game page). The library re-syncs when Game Atlas is back in front, so the tile updates without a restart.
+    /// A game you own but haven't installed (#27): hand off to the store's own installer (steam://install). The library re-syncs when Game Atlas is back in front, so the tile updates without a restart.
     /// </summary>
     private async void Install(Game game)
     {
@@ -1280,7 +1174,7 @@ public sealed partial class MainWindow : Window
     {
         ShowToast("Library synced", StoreId.Steam);
         ShowToast("Wait for the sync to finish, then try again");
-        ShowToast("Couldn't reach SteamGridDB. Check your connection and try again");
+        ShowToast("Couldn't reach the store. Check your connection and try again");
         ShowToast(new GameAtlas.Core.Notifications.Toast("Test notification: a game you're waiting for is out now", GameAtlas.Core.Notifications.ToastKind.Big,
             "For You", HasAction: true), () => { CloseGameOptions(); SwitchSection(Analytics); });
     }
@@ -1336,7 +1230,7 @@ public sealed partial class MainWindow : Window
         NetworkInformation.NetworkStatusChanged += _ => _dispatcher.TryEnqueue(() =>
         {
             Refresh();
-            RetryArtworkWhenOnline();
+            _ = FillStoreDetailsAsync(); // #468: back online: what's still missing
         });
         Refresh();
     }

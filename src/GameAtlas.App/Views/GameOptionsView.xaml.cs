@@ -22,10 +22,10 @@ public sealed partial class GameOptionsView : UserControl, IInputView
 
     public event Action? BackRequested;
     public event Action<Game>? LaunchRequested;
-    public event Action<Game>? ArtworkRequested;
     public event Action<Game>? ResetArtworkRequested;
-    /// <summary>"Wrong game?": choose which SteamGridDB game the art comes from (#285).</summary>
-    public event Action<Game>? DetailsRequested;
+    /// <summary>#332: Description: the player's own words for the game, or (X) the found ones again.</summary>
+    public event Action<Game>? DescriptionRequested;
+    public event Action<Game>? FoundDescriptionRequested;
     /// <summary>#358: About this game: the whole description, genre · year · developer, and its source.</summary>
     public event Action<Game>? AboutRequested;
     /// <summary>Game Tuning (#97): frame rate by power limit and the profile to use.</summary>
@@ -228,10 +228,10 @@ public sealed partial class GameOptionsView : UserControl, IInputView
         BuildHeaderIcons(game, favourite);
         if (!game.IsInstalled)
         {
-            // Not installed: Install, then Library (Wrong game?, Move to Apps). Nothing to improve or manage yet.
+            // Not installed: Install, then Library (About, Description, Move to Apps). Nothing to improve or manage yet.
             rows.Add(new("start", "Install") { Primary = true, Glyph = "\uE896", Detail = "The store installs it", Activate = () => LaunchRequested?.Invoke(game) });
             rows.Add(AddToCollection(game, settings));
-            rows.AddRange([AboutGame(game), WrongGame(game)]);
+            rows.AddRange([AboutGame(game), Description(game)]);
             rows.Add(MoveToApps(game));
             List.SetRows(rows, resetFocus);
             return;
@@ -270,21 +270,21 @@ public sealed partial class GameOptionsView : UserControl, IInputView
                     Detail = direct ? "Starts the program itself, without Steam Input or the Steam overlay" : "Off: Steam starts it, with your Steam Input layout and overlay",
                     Activate = () => LaunchDirectlyToggled?.Invoke(game), Adjust = _ => LaunchDirectlyToggled?.Invoke(game),
                 });
-            rows.AddRange([AboutGame(game), WrongGame(game)]);
+            rows.AddRange([AboutGame(game), Description(game)]);
             rows.Add(MoveToApps(game));
             List.SetRows(rows, resetFocus);
             return;
         }
         if (game.Other is { IsAdded: true })
         {
-            // #339: added by the user: Edit details, Change artwork, Move to Apps, Remove (the entry only).
+            // #339: added by the user: Edit details, Move to Apps, Remove (the entry only).
             rows.Add(new OptionRow("editAdded", "Edit details")
             {
                 Section = "Library", Glyph = "\uE70F", Opens = true,
                 Detail = "Name, program, start in and launch options",
                 Activate = () => EditAddedRequested?.Invoke(game),
             });
-            rows.AddRange([AboutGame(game), WrongGame(game)]);
+            rows.AddRange([AboutGame(game), Description(game)]);
             rows.Add(MoveToApps(game));
             rows.Add(new OptionRow("removeAdded", "Remove from Game Atlas")
             {
@@ -298,12 +298,12 @@ public sealed partial class GameOptionsView : UserControl, IInputView
         if (game.Other is not null)
         {
             // #307: no store to update or uninstall through; the game files stay the user's own.
-            rows.AddRange([AboutGame(game), WrongGame(game)]);
+            rows.AddRange([AboutGame(game), Description(game)]);
             List.SetRows(rows, resetFocus);
             return;
         }
         rows.Add(MoveToApps(game));
-        rows.AddRange([AboutGame(game), WrongGame(game)]);
+        rows.AddRange([AboutGame(game), Description(game)]);
         // #238: the store uninstalls when Game Atlas can't; the store is shown by its logo. #310: Check for updates is
         // gone: Update now (under Play) shows when an update is waiting.
         rows.Add(new OptionRow("uninstall", "Uninstall")
@@ -408,8 +408,15 @@ public sealed partial class GameOptionsView : UserControl, IInputView
         Activate = () => AboutRequested?.Invoke(game),
     };
 
-    private OptionRow WrongGame(Game game) => new("details", "Wrong game?")
+    private OptionRow Description(Game game)
     {
-        Section = "Library", Glyph = "\uE897", Opens = true, Detail = "Pick the right game for its art", Activate = () => DetailsRequested?.Invoke(game),
-    };
+        var own = App.Services.Synopses.Own(game);
+        return new("description", "Description")
+        {
+            Section = "Library", Glyph = "\uE70F", Opens = true,
+            Detail = string.IsNullOrWhiteSpace(own) ? "Write your own for Home" : own, Activate = () => DescriptionRequested?.Invoke(game),
+            Secondary = string.IsNullOrWhiteSpace(own) ? null : () => FoundDescriptionRequested?.Invoke(game),
+            SecondaryHint = "Use the found one",
+        };
+    }
 }

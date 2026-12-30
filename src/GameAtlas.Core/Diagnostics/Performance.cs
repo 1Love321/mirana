@@ -44,7 +44,7 @@ public static class Performance
         new(IdleWorkingSet, "Idle on Home: working set", "MB", 350, "Working set at the end of that sample."),
         new(ScrollSlow, "Scrolling: frames over 16.7 ms", "%", 2, "While a direction is held on Home or in the Library."),
         new(ScrollWorst, "Scrolling: slowest frame", "ms", 50, "The single slowest frame of that hold."),
-        new(SyncTime, "Library sync", "s", 60, "Time for a full sync (details and store art; SteamGridDB art comes after)."),
+        new(SyncTime, "Library sync", "s", 60, "Time for a full sync (details and store art)."),
         new(SyncPeak, "Library sync: peak working set", "MB", 600, "The highest working set during the sync."),
         new(GameCpu, "While a game runs: CPU", "%", 0.5, "10 s sampled after 60 s with a game in front."),
         new(GameWorkingSet, "While a game runs: working set", "MB", 250, "Working set at the end of that sample."),

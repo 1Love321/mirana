@@ -61,8 +61,7 @@ public sealed class DiskProbe : IPathProbe
 
 /// <summary>
 /// #267: the rules every uninstall Game Atlas does itself goes through. A folder may be deleted only when it's strictly
-/// inside a store library that store's own records name (Steam's steamapps\common, the XboxGames folder, the GOG install
-/// path), isn't a drive root, a protected folder (the user folder, Program Files, Windows, Game Atlas's own) or a folder
+/// inside a store library that store's own records name (Steam's steamapps\common, the XboxGames folder), isn't a drive root, a protected folder (the user folder, Program Files, Windows, Game Atlas's own) or a folder
 /// that holds one, and no folder from the library down to it is a link or junction (no escapes).
 /// </summary>
 public static class UninstallSafety

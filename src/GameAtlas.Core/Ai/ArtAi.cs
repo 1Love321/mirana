@@ -53,7 +53,7 @@ public static class ArtAi
         return (target, (int)Math.Round(height * (double)target / width));
     }
 
-    /// <summary>User-chosen art (Change artwork) is never altered: the slot differs from the store's and SteamGridDB's.</summary>
+    /// <summary>User-chosen art is never altered: the slot differs from the store's.</summary>
     public static bool IsUserPick(Game game, ArtKind kind) =>
         game.DefaultArt is { } d && game.Art.Get(kind) is { } shown && d.Get(kind) != shown;
 

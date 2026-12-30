@@ -98,6 +98,7 @@ public sealed partial class TextSheetView : UserControl
     }
 
     private TextBlock? _gameText, _gameFacts, _gameCredit;
+    private StackPanel? _gameCreditRow;
     private FrameworkElement? _gameBody;
     private string? _gameFor;
 
@@ -118,7 +119,9 @@ public sealed partial class TextSheetView : UserControl
         var body = new StackPanel { Spacing = 18, Padding = new Thickness(0, 0, 18, 0) };
         body.Children.Add(_gameText);
         body.Children.Add(_gameFacts);
-        body.Children.Add(_gameCredit);
+        _gameCreditRow = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 10 };
+        _gameCreditRow.Children.Add(_gameCredit);
+        body.Children.Add(_gameCreditRow);
         _gameBody = body;
         _scroller = new ScrollViewer
         {
@@ -155,13 +158,15 @@ public sealed partial class TextSheetView : UserControl
 
     private void Fill(GameAtlas.Core.Details.GameDetails d, bool loading, bool fade)
     {
-        if (_gameText is null || _gameFacts is null || _gameCredit is null || _gameBody is null) return;
+        if (_gameText is null || _gameFacts is null || _gameCredit is null || _gameCreditRow is null || _gameBody is null) return;
         _gameText.Text = d.Text ?? (loading ? "" : "No description yet");
         _gameText.Foreground = new SolidColorBrush(d.Text is null ? Overline : Text);
         _gameFacts.Text = d.Facts;
         _gameFacts.Visibility = d.Facts.Length > 0 ? Visibility.Visible : Visibility.Collapsed;
         _gameCredit.Text = d.Credit ?? "";
-        _gameCredit.Visibility = d.Credit is null ? Visibility.Collapsed : Visibility.Visible;
+        while (_gameCreditRow.Children.Count > 1) _gameCreditRow.Children.RemoveAt(1);
+        if (d.CreditStore is { } store) _gameCreditRow.Children.Add(StoreIcons.Logo(store, TypeScale.Scaled(26))); // #468
+        _gameCreditRow.Visibility = d.Credit is null ? Visibility.Collapsed : Visibility.Visible;
         if (!fade || !Motion.Allowed) { _gameBody.Opacity = 1; return; }
         _gameBody.Opacity = 0;
         var animation = new Microsoft.UI.Xaml.Media.Animation.DoubleAnimation { To = 1, Duration = new Duration(Motion.Focus) };

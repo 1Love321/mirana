@@ -68,84 +68,6 @@ public class SteamTests
     }
 }
 
-public class EpicTests
-{
-    private static EpicScanner.EpicManifest Fortnite() => new()
-    {
-        DisplayName = "Fortnite", AppName = "Fortnite", CatalogNamespace = "fn", CatalogItemId = "abc",
-        InstallLocation = @"C:\Epic\Fortnite", AppCategories = ["public", "games", "applications"],
-    };
-
-    [Fact]
-    public void BuildsLauncherUri()
-    {
-        var g = EpicScanner.ToGame(Fortnite())!;
-        Assert.Equal("epic:Fortnite", g.Id);
-        Assert.Equal(new UriLaunch("com.epicgames.launcher://apps/fn%3Aabc%3AFortnite?action=launch&silent=true"), g.Launch);
-    }
-
-    [Fact]
-    public void SkipsDlcNonGamesAndIncompleteInstalls()
-    {
-        var dlc = Fortnite(); dlc.AppName = "dlc1"; dlc.MainGameAppName = "Fortnite";
-        var plugin = Fortnite(); plugin.AppCategories = ["plugins"];
-        var partial = Fortnite(); partial.IsIncompleteInstall = true;
-        Assert.Null(EpicScanner.ToGame(dlc));
-        Assert.Null(EpicScanner.ToGame(plugin)); // applications are kept as apps now (#73)
-        Assert.Null(EpicScanner.ToGame(partial));
-    }
-
-    [Fact]
-    public async Task ReadsItemFiles()
-    {
-        using var t = new TempDir();
-        t.Write("m/A.item", """{ "DisplayName": "Alan Wake 2", "AppName": "Dill", "CatalogNamespace": "n", "CatalogItemId": "i", "AppCategories": ["games"], "bIsIncompleteInstall": false }""");
-        t.Write("m/B.item", "not json");
-        var games = await new EpicScanner(System.IO.Path.Combine(t.Path, "m")).ScanAsync();
-        Assert.Equal("Alan Wake 2", Assert.Single(games).Title);
-    }
-}
-
-public class GogTests
-{
-    private const string Games = @"SOFTWARE\WOW6432Node\GOG.com\Games";
-
-    private static FakeRegistry Registry(bool galaxy)
-    {
-        var r = new FakeRegistry();
-        r.Keys[$@"{Games}\1207658924"] = new()
-        {
-            ["gameID"] = "1207658924", ["gameName"] = "The Witcher 3: Wild Hunt",
-            ["exe"] = @"D:\GOG\Witcher3\bin\x64\witcher3.exe", ["path"] = @"D:\GOG\Witcher3",
-            ["workingDir"] = @"D:\GOG\Witcher3\bin\x64", ["launchParam"] = "-debug \"a b\"",
-        };
-        r.Keys[$@"{Games}\1640424747"] = new() { ["gameID"] = "1640424747", ["gameName"] = "DLC", ["dependsOn"] = "1207658924" };
-        if (galaxy) r.Keys[@"SOFTWARE\WOW6432Node\GOG.com\GalaxyClient\paths"] = new() { ["client"] = @"C:\GOG Galaxy" };
-        return r;
-    }
-
-    [Fact]
-    public async Task LaunchesExeDirectlyWithoutGalaxyAndSkipsDlc()
-    {
-        var g = Assert.Single(await new GogScanner(Registry(galaxy: false)).ScanAsync());
-        Assert.Equal(new ExeLaunch(@"D:\GOG\Witcher3\bin\x64\witcher3.exe", ["-debug", "a b"], @"D:\GOG\Witcher3\bin\x64"), g.Launch);
-    }
-
-    [Fact]
-    public async Task LaunchesThroughGalaxyWhenInstalled()
-    {
-        var g = Assert.Single(await new GogScanner(Registry(galaxy: true)).ScanAsync());
-        var exe = Assert.IsType<ExeLaunch>(g.Launch);
-        Assert.Equal(["/command=runGame", "/gameId=1207658924", @"/path=D:\GOG\Witcher3"], exe.Arguments);
-    }
-
-    [Fact]
-    public async Task ThrowsNotInstalledWhenNoGogKeys()
-    {
-        await Assert.ThrowsAsync<StoreNotInstalledException>(() => new GogScanner(new FakeRegistry()).ScanAsync());
-    }
-}
-
 public class XboxTests
 {
     [Fact]
@@ -226,18 +148,18 @@ public class LibraryServiceTests
         IStoreScanner[] scanners =
         [
             new FakeScanner(StoreId.Steam, () => [G("steam:1", "b"), G("steam:2", "a", DateTimeOffset.UnixEpoch.AddDays(1))]),
-            new FakeScanner(StoreId.Epic, () => throw new InvalidOperationException("boom")),
-            new FakeScanner(StoreId.Gog, () => throw new StoreNotInstalledException(StoreId.Gog)),
-            new FakeScanner(StoreId.Xbox, () => throw new Exception("disabled; never called")),
+            new FakeScanner(StoreId.Xbox, () => throw new InvalidOperationException("boom")),
+            new FakeScanner(StoreId.Other, () => throw new StoreNotInstalledException(StoreId.Other)),
+            new FakeScanner(StoreId.Gog, () => throw new Exception("disabled; never called")),
         ];
         var settings = new GameAtlasSettings();
-        settings.EnabledStores[StoreId.Xbox] = false;
+        settings.EnabledStores[StoreId.Gog] = false;
 
         var lib = await new LibraryService(cache, scanners).SyncAsync(settings);
 
         Assert.Equal(["a", "b"], lib.Games.Select(g => g.Title)); // played first
         Assert.Equal(3, lib.Results.Count);
-        Assert.Contains(lib.Results, r => r is { Store: StoreId.Epic, Ok: false, Error: "boom" });
+        Assert.Contains(lib.Results, r => r is { Store: StoreId.Xbox, Ok: false, Error: "boom" });
 
         // Reload from disk, including the polymorphic launch target.
         var reloaded = await new LibraryService(cache, []).LoadAsync();
@@ -280,6 +202,33 @@ public class LibraryServiceTests
         lib = await svc.SyncAsync(new GameAtlasSettings());
         Assert.DoesNotContain(lib.Games, g => g.Id == "xbox:halo");
         Assert.Equal(0, lib.Results.Single().Kept);
+    }
+
+    [Fact]
+    public async Task Epic_and_GOG_games_leave_at_the_first_sync_and_everything_about_them_is_kept() // #467
+    {
+        using var t = new TempDir();
+        var cache = System.IO.Path.Combine(t.Path, "library.json");
+        var epic = G("epic:hk", "Hollow Knight", DateTimeOffset.UnixEpoch.AddDays(9)) with { Store = StoreId.Epic, PlaytimeMinutes = 90 };
+        await Json.WriteAsync(cache, new GameLibrary { Games = [G("steam:1", "a"), epic, G("gog:1", "w") with { Store = StoreId.Gog }] }, GameAtlasJson.Default.GameLibrary, default);
+        var svc = new LibraryService(cache, [new FakeScanner(StoreId.Steam, () => [G("steam:1", "a")])]);
+        Assert.False(svc.HadTakenOutGames);
+
+        var lib = await svc.SyncAsync(new GameAtlasSettings { Favourites = ["epic:hk", "steam:1"] });
+
+        Assert.Equal(["steam:1"], lib.Games.Select(g => g.Id));
+        Assert.True(svc.HadTakenOutGames);
+        var kept = await new LibraryService(svc.TakenOutFile, []).LoadAsync();
+        Assert.Equal(["epic:hk", "gog:1"], kept.Games.Select(g => g.Id).Order());
+        Assert.Equal(epic, kept.Games.Single(g => g.Id == "epic:hk"));
+
+        await svc.SyncAsync(new GameAtlasSettings()); // later syncs leave the file alone
+        Assert.Equal(2, (await new LibraryService(svc.TakenOutFile, []).LoadAsync()).Games.Count);
+
+        // A library that never had any gets no file and no notice.
+        var fresh = new LibraryService(System.IO.Path.Combine(t.Path, "other", "library.json"), [new FakeScanner(StoreId.Steam, () => [G("steam:1", "a")])]);
+        await fresh.SyncAsync(new GameAtlasSettings());
+        Assert.False(fresh.HadTakenOutGames);
     }
 
     [Fact]

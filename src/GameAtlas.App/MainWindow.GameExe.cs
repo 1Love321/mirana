@@ -78,7 +78,7 @@ public sealed partial class MainWindow
             {
                 try
                 {
-                    if (GameExeLookup.Prefill(g, now, EpicScanner.DefaultManifestDir) is { } exe) result[g.Id] = exe;
+                    if (GameExeLookup.Prefill(g, now) is { } exe) result[g.Id] = exe;
                 }
                 catch (Exception) { } // an unreadable folder: learned at the first launch instead
             }

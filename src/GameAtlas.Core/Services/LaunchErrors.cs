@@ -30,7 +30,6 @@ public static class LaunchErrors
     /// <summary>The store a game starts through, shown on the splash by its logo (#32, #38); null for a plain program.</summary>
     public static StoreId? Via(Game game) => game.Launch switch
     {
-        ExeLaunch e when e.Path.EndsWith("GalaxyClient.exe", StringComparison.OrdinalIgnoreCase) => StoreId.Gog,
         ExeLaunch => null,
         _ => game.Store,
     };

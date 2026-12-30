@@ -168,7 +168,7 @@ public sealed partial class MainWindow
             if (_windowActive && !_idleMeasured && _current == Home && !_syncing && (now - _lastInputAt).TotalSeconds >= 60)
             {
                 _idleMeasured = true;
-                var note = $"smoke {(_settings.BackdropMotion ? "on" : "off")}, grain {(_settings.BackdropGrain ? "on" : "off")}, square art {(_settings.Artwork.SquareTiles ? "on" : "off")}";
+                var note = $"smoke {(_settings.BackdropMotion ? "on" : "off")}, grain {(_settings.BackdropGrain ? "on" : "off")}";
                 var (cpu, priv, ws, stillIdle) = await SampleAsync(() => _windowActive && _current == Home && (DateTime.UtcNow - _lastInputAt).TotalSeconds >= 60);
                 if (stillIdle)
                 {

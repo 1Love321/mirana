@@ -1,4 +1,6 @@
+using System.Collections.Concurrent;
 using System.Globalization;
+using System.Net;
 using System.Text;
 using System.Text.Json;
 using System.Text.Json.Serialization;
@@ -122,6 +124,16 @@ public static partial class SynopsisText
         var start = 0;
         for (var i = 0; i < text.Length; i++)
         {
+            // #468: Chinese and Japanese end a sentence with these, and no space follows.
+            if (text[i] is '。' or '！' or '？')
+            {
+                var stop = i + 1;
+                while (stop < text.Length && text[stop] is '」' or '』' or '”' or '）') stop++;
+                list.Add(text[start..stop].Trim());
+                start = stop;
+                i = stop - 1;
+                continue;
+            }
             if (text[i] is not ('.' or '!' or '?')) continue;
             var end = i + 1;
             while (end < text.Length && text[end] is '"' or '\'' or '”' or '’' or ')') end++;
@@ -195,7 +207,7 @@ public static partial class SynopsisText
     private static partial Regex Disambiguation();
 }
 
-/// <summary>One game's synopsis as remembered: Wikipedia's trimmed text (or none), the article, and the player's own.</summary>
+/// <summary>One game's details as remembered: the trimmed text (or none), where it came from, what else the store said, and the player's own words.</summary>
 public sealed record SynopsisEntry
 {
     /// <summary>The trimmed text; null when the game has no plot section or the match wasn't certain.</summary>
@@ -203,63 +215,80 @@ public sealed record SynopsisEntry
     /// <summary>The Wikipedia article it came from, for the credit and a later refresh.</summary>
     public string? Article { get; init; }
     public DateTimeOffset CheckedAt { get; init; }
-    /// <summary>The player's own description (Wrong game? › Description): replaces Wikipedia's for this game.</summary>
+    /// <summary>The player's own description (Game options): replaces the looked-up one for this game.</summary>
     public string? Own { get; init; }
-    /// <summary>The title the lookup used; a different title (Wrong game? changed the match) looks up again.</summary>
+    /// <summary>The title the lookup used; a different title (an added game was renamed) looks up again.</summary>
     public string? ForTitle { get; init; }
     /// <summary>#342: the lookup rules the answer came from; an empty answer from older rules is looked up again.</summary>
     public int Rules { get; init; }
-    /// <summary>#349: the main genre from Wikidata, shortened for Home ("Action role-playing", "Platform").</summary>
+    /// <summary>The main genre as words, when there is no tag for it: Wikidata's, or the Microsoft Store's category.</summary>
     public string? Genre { get; init; }
-    /// <summary>#356: where Text came from: "Steam", "IGDB" or "Wikipedia" (null in older answers: Wikipedia).</summary>
+    /// <summary>Where Text came from: "Steam", "Xbox" or "Wikipedia" (null in older answers: Wikipedia; "IGDB" in answers saved before #468).</summary>
     public string? Source { get; init; }
     /// <summary>#358: the whole description from the same source, for the details sheet (Home shows the short Text).</summary>
     public string? Full { get; init; }
-    /// <summary>#358: from IGDB: the first release date ("2020-09-17") and the developer.</summary>
+    /// <summary>#358: the year (or a date that starts with it) and the developer.</summary>
     public string? Released { get; init; }
     public string? Developer { get; init; }
+    /// <summary>#468: an Xbox game's genres as Steam's tag numbers, and its poster and background on the store's image servers.</summary>
+    public IReadOnlyList<int>? Tags { get; init; }
+    public string? Cover { get; init; }
+    public string? Hero { get; init; }
 }
 
 /// <summary>#358: what the details sheet shows: the whole text, its credit, and genre · year · developer.</summary>
-public sealed record GameDetails(string? Text, string? Credit, string? Genre, string? Year, string? Developer)
+public sealed record GameDetails(string? Text, string? Credit, string? Genre, string? Year, string? Developer, StoreId? CreditStore = null)
 {
     /// <summary>Genre · year · developer, leaving out what isn't known; empty when none is.</summary>
     public string Facts => string.Join(" · ", new[] { Genre, Year, Developer }.Where(f => !string.IsNullOrWhiteSpace(f)));
 }
 
-/// <summary>What Home shows: the text, and the credit under it (null for the player's own words).</summary>
-public sealed record Synopsis(string Text, string? Credit)
+/// <summary>What Home shows: the text, and the credit under it (null for the player's own words). #468: with a store, its logo follows the credit.</summary>
+public sealed record Synopsis(string Text, string? Credit, StoreId? CreditStore = null)
 {
     /// <summary>#356: the line under the description, by where it came from.</summary>
     public static string CreditFor(string? source) => source switch
     {
-        "Steam" => "From Steam",
-        "IGDB" => "Data from IGDB",
+        "Steam" or "Xbox" => "From",
+        "IGDB" => "Data from IGDB", // saved by an earlier version; replaced once the store answers
         _ => "From Wikipedia",
     };
+
+    public static StoreId? StoreFor(string? source) => source switch { "Steam" => StoreId.Steam, "Xbox" => StoreId.Xbox, _ => null };
 }
 
 /// <summary>
-/// #332: looks each game up on Wikipedia once (search, then the article's plain text and its Wikidata item) and
-/// remembers the answer for good, refreshed every half year. Only a certain match is used: the article's title is the
-/// game's, Wikidata says it's a video game, and for Other platforms the article names the platform. Requests carry a
-/// contactable User-Agent, as Wikimedia asks. Nothing is sent but the game's title.
-/// #356: Wikipedia is now the last source: the game's own Steam store description first, then the Game Atlas metadata
-/// service (IGDB), then Wikipedia. The genre comes from IGDB when it has one, else Wikidata.
+/// #468: looks each game up once with its own store and remembers the answer, refreshed every half year: Steam's public
+/// store data for Steam's games, the Microsoft Store's catalogue for Xbox games (with its poster and background). Neither
+/// store knows a game from Other platforms, an added game or a shortcut the player made, so those ask Wikipedia (#332):
+/// only a certain match is used (the article's title is the game's, Wikidata says it's a video game, and for Other
+/// platforms the article names the platform). Nothing is sent but the game's app ID, package name or title, and the
+/// language and region; requests to Wikimedia carry a contactable User-Agent, as it asks.
 /// </summary>
-public sealed class SynopsisService(HttpClient http, string cacheFile, string userAgent, GameMetadataClient? metadata = null)
+public sealed class SynopsisService(HttpClient http, string cacheFile, string userAgent, StoreLocale? locale = null)
 {
     /// <summary>How long a looked-up answer (text or none) is kept before it's checked again.</summary>
     public static readonly TimeSpan Refresh = TimeSpan.FromDays(180);
 
     /// <summary>#342: raised when the lookup finds more than before (2: the lead, redirects; 3: the genre, #349).</summary>
-    public const int CurrentRules = 5; // #356: Steam and IGDB first; #358: the whole text, year and developer
+    public const int CurrentRules = 6; // #468: everything from the game's own store
+
+    /// <summary>#468: Steam's store allows about 200 requests in 5 minutes.</summary>
+    public static readonly TimeSpan Pace = TimeSpan.FromSeconds(1.6), WaitAfterRefusal = TimeSpan.FromMinutes(5);
+
+    /// <summary>#468: a store gave a game a new poster or background. Raised on whatever thread looked it up.</summary>
+    public event Action<Game>? ArtFound;
+
+    private readonly Lock _saving = new();
+    private readonly StoreLocale _locale = locale ?? StoreLocale.English;
+    /// <summary>A store that refused for now, and when it may be asked again.</summary>
+    private readonly ConcurrentDictionary<StoreId, DateTimeOffset> _refused = [];
 
     /// <summary>Wikidata classes taken as "a video game": video game, remake, remaster, expansion.</summary>
     private static readonly HashSet<string> VideoGame = ["Q7889", "Q4393107", "Q65963104", "Q209163"];
 
     private readonly SemaphoreSlim _gate = new(1, 1);
-    private Dictionary<string, SynopsisEntry>? _cache;
+    private ConcurrentDictionary<string, SynopsisEntry>? _cache;
 
     public Action<string>? Log { get; init; }
 
@@ -269,10 +298,10 @@ public sealed class SynopsisService(HttpClient http, string cacheFile, string us
         var cache = _cache ??= Load();
         if (!cache.TryGetValue(game.Id, out var e)) return null;
         if (!string.IsNullOrWhiteSpace(e.Own)) return new Synopsis(e.Own.Trim(), null);
-        return e.Text is { Length: > 0 } t ? new Synopsis(t, Synopsis.CreditFor(e.Source)) : null;
+        return e.Text is { Length: > 0 } t ? new Synopsis(t, Synopsis.CreditFor(e.Source), Synopsis.StoreFor(e.Source)) : null;
     }
 
-    /// <summary>The player's own description, or null to use Wikipedia's again.</summary>
+    /// <summary>The player's own description, or null to use the looked-up one again.</summary>
     public void SetOwn(Game game, string? text)
     {
         var cache = _cache ??= Load();
@@ -291,16 +320,61 @@ public sealed class SynopsisService(HttpClient http, string cacheFile, string us
     /// <summary>#358: everything the details sheet shows, from the cache only (the player's own words first, no credit).</summary>
     public GameDetails Details(Game game)
     {
-        if (!(_cache ??= Load()).TryGetValue(game.Id, out var e)) return new GameDetails(null, null, null, null, null);
+        if (!(_cache ??= Load()).TryGetValue(game.Id, out var e)) return new GameDetails(null, null, Genre(game), null, null);
         var year = e.Released is { Length: >= 4 } r && r[..4].All(char.IsAsciiDigit) ? r[..4] : null;
         var own = string.IsNullOrWhiteSpace(e.Own) ? null : e.Own.Trim();
         var text = own ?? (e.Full is { Length: > 0 } f ? f : e.Text);
         var credit = own is null && text is not null ? Synopsis.CreditFor(e.Source) : null;
-        return new GameDetails(text, credit, e.Genre, year, e.Developer);
+        return new GameDetails(text, credit, Genre(game), year, e.Developer, credit is null ? null : Synopsis.StoreFor(e.Source));
     }
 
-    /// <summary>#349: the game's main genre, from the cache only; null when unknown.</summary>
-    public string? Genre(Game game) => (_cache ??= Load()).TryGetValue(game.Id, out var e) ? e.Genre : null;
+    /// <summary>The game's main genre, from what's on the device only; null when unknown.</summary>
+    public string? Genre(Game game) => Genres(game) is [var first, ..] ? GameGenres.Name(first)
+        : (_cache ??= Load()).TryGetValue(game.Id, out var e) ? e.Genre : null;
+
+    /// <summary>#468: every genre of the game as Steam's tag numbers, from what's on the device only: Steam's files, else what the store said.</summary>
+    public IReadOnlyList<int> Genres(Game game) =>
+        GameGenres.Of(game.Tags ?? ((_cache ??= Load()).TryGetValue(game.Id, out var e) ? e.Tags : null));
+
+    /// <summary>#468: the store's own poster and background, for a game whose files don't have them (Xbox); null when there are none.</summary>
+    public GameArt? Art(Game game) => (_cache ??= Load()).TryGetValue(game.Id, out var e) && (e.Cover ?? e.Hero) is not null ? new GameArt(e.Cover, e.Hero) : null;
+
+    /// <summary>#468: whether the game's own store is asked (not Wikipedia).</summary>
+    public static bool FromStore(Game game) => SteamStore.AppId(game) is not null || game.Store == StoreId.Xbox && game.Other is null;
+
+    /// <summary>
+    /// #468: looks up every game of a store that needs it, one at a time: installed games first, the last played before the
+    /// others. Waits while <paramref name="paused"/> says so (a game runs). While a store refuses, the other store's
+    /// games go on. A store that gives no answer three times in a row (offline) is left until next time. <paramref name="found"/> gets each game whose answer is new.
+    /// </summary>
+    public async Task FillAsync(IReadOnlyList<Game> games, Func<bool> paused, Action<Game> found, CancellationToken ct = default, TimeSpan? pace = null)
+    {
+        var todo = games.Where(g => FromStore(g) && Needs(g, DateTimeOffset.UtcNow)).OrderByDescending(g => g.IsInstalled)
+            .ThenByDescending(g => g.LastPlayed ?? DateTimeOffset.MinValue).ToList();
+        var failures = new Dictionary<StoreId, int>();
+        while (todo.Count > 0)
+        {
+            var game = todo.FirstOrDefault(g => !Refused(g.Store));
+            if (game is null || paused()) { await Task.Delay(TimeSpan.FromSeconds(5), ct); continue; }
+            if (!Needs(game, DateTimeOffset.UtcNow)) { todo.Remove(game); continue; } // the player looked at it meanwhile
+            await LookupAsync(game, ct);
+            await Task.Delay(pace ?? Pace, ct);
+            if (!Needs(game, DateTimeOffset.UtcNow))
+            {
+                failures[game.Store] = 0;
+                todo.Remove(game);
+                found(game);
+                continue;
+            }
+            // A refusal keeps the game for after the wait; anything else leaves it for next time.
+            if (!Refused(game.Store)) todo.Remove(game);
+            if ((failures[game.Store] = failures.GetValueOrDefault(game.Store) + 1) < 3) continue;
+            Log?.Invoke($"{game.Store}: no answer three times in a row, the rest next time");
+            todo.RemoveAll(g => g.Store == game.Store);
+        }
+    }
+
+    private bool Refused(StoreId store) => _refused.TryGetValue(store, out var until) && DateTimeOffset.UtcNow < until;
 
     /// <summary>The player's own description for the game, if any.</summary>
     public string? Own(Game game) => (_cache ??= Load()).TryGetValue(game.Id, out var e) ? e.Own : null;
@@ -310,7 +384,7 @@ public sealed class SynopsisService(HttpClient http, string cacheFile, string us
     {
         var cache = _cache ??= Load();
         return !cache.TryGetValue(game.Id, out var e) || e.ForTitle != game.Title || now - e.CheckedAt > Refresh
-            || e.Rules < CurrentRules; // #342/#349/#356: newer rules find more (the genre; Steam and IGDB), so look again once
+            || e.Rules < CurrentRules; // newer rules find more, so look again once
     }
 
     /// <summary>Looks the game up if it needs it. True when the answer changed what Home shows.</summary>
@@ -323,16 +397,26 @@ public sealed class SynopsisService(HttpClient http, string cacheFile, string us
             if (!Needs(game, DateTimeOffset.UtcNow)) return false;
             var before = For(game);
             var beforeGenre = Genre(game);
-            var (reached, text, source, article, genre, full, released, developer) = await FindAllAsync(game, ct);
-            if (!reached) return false; // couldn't reach any source: try again later
+            var beforeArt = Art(game);
+            var (reached, a, source, article) = FromStore(game) ? await AskStoreAsync(game, ct) : await AskWikipediaAsync(game, ct);
+            if (!reached) return false; // no answer: try again later
             var cache = _cache!;
             cache.TryGetValue(game.Id, out var e);
-            cache[game.Id] = (e ?? new SynopsisEntry()) with { Text = text, Article = article, CheckedAt = DateTimeOffset.UtcNow, ForTitle = game.Title, Rules = CurrentRules, Genre = genre, Source = source, Full = full, Released = released, Developer = developer };
+            // A game that left its store keeps the words and pictures saved before.
+            var keep = a.Text is null && FromStore(game) && e?.ForTitle == game.Title ? e : null;
+            cache[game.Id] = (e ?? new SynopsisEntry()) with
+            {
+                Text = a.Text ?? keep?.Text, Full = a.Full ?? keep?.Full, Source = a.Text is null && keep?.Text is not null ? keep.Source : source,
+                Article = article, CheckedAt = DateTimeOffset.UtcNow, ForTitle = game.Title, Rules = CurrentRules,
+                Genre = a.Category ?? keep?.Genre, Released = a.Year ?? keep?.Released, Developer = a.Developer ?? keep?.Developer,
+                Tags = a.Tags is { Count: > 0 } ? a.Tags : keep?.Tags, Cover = a.Cover ?? keep?.Cover, Hero = a.Hero ?? keep?.Hero,
+            };
             Save(cache);
-            Log?.Invoke($"{game.Title}: {(text is null ? "no synopsis" : "synopsis from " + source)}{(genre is null ? "" : ", genre")}");
-            return For(game) != before || genre != beforeGenre;
+            Log?.Invoke($"{game.Title}: {(a.Text is null ? "no text" : "text from " + source)}{(Genre(game) is null ? "" : ", genre")}{(a.Cover is null ? "" : ", cover")}{(a.Hero is null ? "" : ", background")}");
+            if (Art(game) != beforeArt) ArtFound?.Invoke(game);
+            return For(game) != before || Genre(game) != beforeGenre;
         }
-        catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException or JsonException or InvalidOperationException)
+        catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException or JsonException or InvalidOperationException or KeyNotFoundException)
         {
             Log?.Invoke($"{game.Title}: lookup failed ({ex.GetType().Name})");
             return false;
@@ -341,56 +425,48 @@ public sealed class SynopsisService(HttpClient http, string cacheFile, string us
     }
 
     /// <summary>
-    /// #356: every source in order. Reached is true when at least one answered (found or not), so the answer is kept;
-    /// a source that can't be reached is simply skipped this time.
+    /// #468: the game's own store. In the player's language and region; then in English when that has no text (Steam answers
+    /// in English by itself). Reached is false when it couldn't be asked, so the game is tried again later.
     /// </summary>
-    private async Task<(bool Reached, string? Text, string? Source, string? Article, string? Genre, string? Full, string? Released, string? Developer)> FindAllAsync(Game game, CancellationToken ct)
+    private async Task<(bool Reached, StoreAnswer Answer, string? Source, string? Article)> AskStoreAsync(Game game, CancellationToken ct)
     {
-        bool reached = false;
-        string? text = null, source = null, article = null, genre = null, full = null, released = null, developer = null;
-
-        if (GameMetadataClient.SteamAppId(game) is { } app)
+        var steam = SteamStore.AppId(game);
+        var source = steam is not null ? "Steam" : "Xbox";
+        if (Refused(game.Store)) return (false, new(), null, null);
+        async Task<(bool Reached, StoreAnswer? Answer)> Ask(StoreLocale l)
         {
-            try
+            var (status, json) = await FetchAsync(steam is not null ? SteamStore.Url(steam, l) : MicrosoftCatalogue.Url(game.StoreGameId, l), ct);
+            if (status is HttpStatusCode.TooManyRequests or HttpStatusCode.Forbidden)
             {
-                if (await GetAsync(SteamDescription.Url(app), ct) is { } store)
+                _refused[game.Store] = DateTimeOffset.UtcNow + WaitAfterRefusal;
+                Log?.Invoke($"The store asked to wait ({(int)status}); going on in {WaitAfterRefusal.TotalMinutes:0} minutes");
+                return (false, null);
+            }
+            if (status == HttpStatusCode.NotFound) return (true, null);
+            // "null" is Steam's answer to a request it doesn't want to serve now.
+            if (json is null || json.Trim() is "" or "null") return (false, null);
+            return (true, steam is not null ? SteamStore.Parse(json, steam) : MicrosoftCatalogue.Parse(json, game.StoreGameId));
+        }
+        var (reached, answer) = await Ask(_locale);
+        if (reached && steam is null && _locale != StoreLocale.English && answer is not { Text: not null, Cover: not null, Tags.Count: > 0 })
+        {
+            var (again, english) = await Ask(StoreLocale.English);
+            if (again && english is not null)
+                answer = answer is null ? english : answer with
                 {
-                    reached = true;
-                    if (SteamDescription.Parse(store.GetRawText(), app) is { } t)
-                        (text, source, full) = (t, "Steam", SteamDescription.Whole(store.GetRawText(), app));
-                }
-            }
-            catch (Exception ex) when (ex is HttpRequestException or JsonException or InvalidOperationException) { }
+                    Text = answer.Text ?? english.Text, Full = answer.Full ?? english.Full, Year = answer.Year ?? english.Year,
+                    Developer = answer.Developer ?? english.Developer, Category = english.Category ?? answer.Category,
+                    Tags = answer.Tags is { Count: > 0 } ? answer.Tags : english.Tags, Cover = answer.Cover ?? english.Cover, Hero = answer.Hero ?? english.Hero,
+                };
+            else if (!again && answer is null) reached = false;
         }
+        return (reached, answer ?? new(), source, null);
+    }
 
-        if (metadata is { Enabled: true })
-        {
-            var (ok, found) = await metadata.GetAsync(game, ct);
-            reached |= ok;
-            if (found is not null)
-            {
-                genre = GameMetadataClient.Genre(found.Genres);
-                (released, developer) = (found.Released, found.Developer);
-                if (text is null && SynopsisText.Trim(found.Synopsis) is { } t) (text, source, full) = (t, "IGDB", SynopsisText.Plain(found.Synopsis!));
-            }
-        }
-
-        if (text is null || genre is null)
-        {
-            try
-            {
-                var wiki = await FindAsync(game, ct);
-                if (wiki.Certain || wiki.Text is not null || wiki.Article is not null) reached = true;
-                article = wiki.Article;
-                if (text is null && wiki.Text is not null) (text, source) = (wiki.Text, "Wikipedia");
-                genre ??= wiki.Genre;
-            }
-            catch (Exception ex) when (ex is HttpRequestException or JsonException or InvalidOperationException or KeyNotFoundException)
-            {
-                if (!reached) throw;
-            }
-        }
-        return (reached, text, source, article, genre, full, released, developer);
+    private async Task<(bool Reached, StoreAnswer Answer, string? Source, string? Article)> AskWikipediaAsync(Game game, CancellationToken ct)
+    {
+        var wiki = await FindAsync(game, ct);
+        return (wiki.Certain || wiki.Text is not null || wiki.Article is not null, new(wiki.Text, Category: wiki.Genre), "Wikipedia", wiki.Article);
     }
 
     /// <summary>(text, article, certain): certain is true when Wikipedia answered, whether or not there was a synopsis.</summary>
@@ -458,28 +534,33 @@ public sealed class SynopsisService(HttpClient http, string cacheFile, string us
         return false;
     }
 
-    private async Task<JsonElement?> GetAsync(string url, CancellationToken ct)
+    private async Task<(HttpStatusCode Status, string? Body)> FetchAsync(string url, CancellationToken ct)
     {
         using var request = new HttpRequestMessage(HttpMethod.Get, url);
         request.Headers.TryAddWithoutValidation("User-Agent", userAgent);
         using var response = await http.SendAsync(request, ct);
-        if (!response.IsSuccessStatusCode) return null;
-        using var doc = JsonDocument.Parse(await response.Content.ReadAsStringAsync(ct));
+        return (response.StatusCode, response.IsSuccessStatusCode ? await response.Content.ReadAsStringAsync(ct) : null);
+    }
+
+    private async Task<JsonElement?> GetAsync(string url, CancellationToken ct)
+    {
+        if ((await FetchAsync(url, ct)).Body is not { } body) return null;
+        using var doc = JsonDocument.Parse(body);
         return doc.RootElement.Clone();
     }
 
-    private Dictionary<string, SynopsisEntry> Load()
+    private ConcurrentDictionary<string, SynopsisEntry> Load()
     {
-        try { return File.Exists(cacheFile) ? JsonSerializer.Deserialize(File.ReadAllText(cacheFile), SynopsisJson.Default.DictionaryStringSynopsisEntry) ?? [] : []; }
+        try { return File.Exists(cacheFile) ? new(JsonSerializer.Deserialize(File.ReadAllText(cacheFile), SynopsisJson.Default.DictionaryStringSynopsisEntry) ?? []) : []; }
         catch (Exception e) when (e is IOException or JsonException or UnauthorizedAccessException) { return []; }
     }
 
-    private void Save(Dictionary<string, SynopsisEntry> cache)
+    private void Save(ConcurrentDictionary<string, SynopsisEntry> cache)
     {
         try
         {
             Directory.CreateDirectory(Path.GetDirectoryName(cacheFile)!);
-            File.WriteAllText(cacheFile, JsonSerializer.Serialize(cache, SynopsisJson.Default.DictionaryStringSynopsisEntry));
+            lock (_saving) File.WriteAllText(cacheFile, JsonSerializer.Serialize(new Dictionary<string, SynopsisEntry>(cache), SynopsisJson.Default.DictionaryStringSynopsisEntry));
         }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException) { }
     }

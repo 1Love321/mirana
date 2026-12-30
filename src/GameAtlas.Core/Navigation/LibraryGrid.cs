@@ -24,7 +24,7 @@ public sealed record LibraryFilter(string Key, string Label, StoreId? Store = nu
 /// </summary>
 public static class LibraryGrid
 {
-    private static readonly StoreId[] StoreOrder = [StoreId.Steam, StoreId.Xbox, StoreId.Epic, StoreId.Gog, StoreId.Other];
+    private static readonly StoreId[] StoreOrder = [StoreId.Steam, StoreId.Xbox, StoreId.Other];
 
     public static IReadOnlyList<(LibraryFilter Filter, int Count)> Filters(IReadOnlyCollection<Game> games)
     {

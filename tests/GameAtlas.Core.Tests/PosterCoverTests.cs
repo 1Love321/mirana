@@ -32,12 +32,12 @@ public class PosterCoverTests
         var wide = Path.Combine(t.Path, "w.png"); File.WriteAllBytes(wide, Png(920, 430));
         var autoFile = Path.Combine(t.Path, "art-auto.json");
         var store = new ArtStore(Path.Combine(t.Path, "art-overrides.json"), autoFile);
-        await store.SetAutoAsync(new Dictionary<string, AutoArt>
+        await GameAtlas.Core.Services.Json.WriteAsync(autoFile, new Dictionary<string, AutoArt>
         {
             ["steam:1"] = new() { Art = new GameArt(Cover: square, Hero: "h.png"), CoverAspect = 1, SquareChecked = true },
             ["steam:2"] = new() { Art = new GameArt(Cover: poster), CoverAspect = 600.0 / 900, SquareChecked = true },
             ["steam:3"] = new() { Art = new GameArt(Cover: wide, Square: square), SquareChecked = true },
-        });
+        }, GameAtlas.Core.Services.GameAtlasJson.Default.DictionaryStringAutoArt);
         await store.SetOverrideAsync("steam:4", ArtKind.Cover, square); // the user's own choice is left alone
 
         await store.FixNonPosterCoversAsync(p => File.Exists(p) ? ImageSize.Aspect(p) : null);

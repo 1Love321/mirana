@@ -2,7 +2,6 @@ using System.Text;
 using GameAtlas.Core.Models;
 using GameAtlas.Core.Services;
 using GameAtlas.Core.Stores;
-using Microsoft.Data.Sqlite;
 
 namespace GameAtlas.Core.Tests;
 
@@ -114,71 +113,6 @@ public class OwnedGamesTests
         Assert.Empty(owned.Games);
     }
 
-    internal static string GalaxyDb(string path, bool withProperties = true)
-    {
-        using var db = new SqliteConnection(new SqliteConnectionStringBuilder { DataSource = path, Pooling = false }.ToString());
-        db.Open();
-        var sql = """
-            CREATE TABLE LibraryReleases (releaseKey TEXT, userId INTEGER);
-            CREATE TABLE GamePieceTypes (id INTEGER, type TEXT);
-            CREATE TABLE GamePieces (releaseKey TEXT, gamePieceTypeId INTEGER, value TEXT);
-            INSERT INTO GamePieceTypes VALUES (1, 'originalTitle'), (2, 'title'), (3, 'meta');
-            INSERT INTO LibraryReleases VALUES ('gog_1207658924', 1), ('gog_2', 1), ('gog_3', 1), ('steam_620', 1);
-            INSERT INTO GamePieces VALUES
-              ('gog_1207658924', 1, '{"title":"The Witcher (original)"}'),
-              ('gog_1207658924', 2, '{"title":"The Witcher: Enhanced Edition"}'),
-              ('gog_2', 1, '{"title":"Some DLC"}'),
-              ('gog_3', 1, '{"title":"Disco Elysium"}'),
-              ('gog_3', 3, '{"x":1}'),
-              ('steam_620', 2, '{"title":"Portal 2"}');
-            """;
-        if (withProperties)
-            sql += """
-                CREATE TABLE ReleaseProperties (releaseKey TEXT, isDlc INTEGER, isVisibleInLibrary INTEGER);
-                INSERT INTO ReleaseProperties VALUES ('gog_1207658924', 0, 1), ('gog_2', 1, 1), ('gog_3', 0, 1);
-                """;
-        using var c = db.CreateCommand();
-        c.CommandText = sql;
-        c.ExecuteNonQuery();
-        return path;
-    }
-
-    [Fact]
-    public async Task GogOwnedGamesComeFromGalaxysDatabaseWithoutDlc()
-    {
-        using var t = new TempDir();
-        var owned = await new GogOwnedSource(GalaxyDb(Path.Combine(t.Path, "galaxy-2.0.db"))).ReadAsync();
-        Assert.Equal(AccountState.Connected, owned.Account.State);
-        Assert.Equal(["Disco Elysium", "The Witcher: Enhanced Edition"], owned.Games.Select(g => g.Title));
-        Assert.Equal("gog:1207658924", owned.Games[1].Id);
-        Assert.Equal(new UriLaunch("goggalaxy://openGameView/1207658924"), owned.Games[1].Launch);
-        Assert.All(owned.Games, g => Assert.Equal(InstallState.NotInstalled, g.Install));
-    }
-
-    [Fact]
-    public async Task GogWithoutGalaxyOrWithAnEmptyLibrarySaysSo()
-    {
-        using var t = new TempDir();
-        Assert.Equal(AccountState.AppNotInstalled, (await new GogOwnedSource(Path.Combine(t.Path, "none.db")).ReadAsync()).Account.State);
-
-        var empty = Path.Combine(t.Path, "empty.db");
-        using (var db = new SqliteConnection($"Data Source={empty};Pooling=False"))
-        {
-            db.Open();
-            using var c = db.CreateCommand();
-            c.CommandText = "CREATE TABLE LibraryReleases (releaseKey TEXT); CREATE TABLE GamePieces (releaseKey TEXT, gamePieceTypeId INTEGER, value TEXT); CREATE TABLE GamePieceTypes (id INTEGER, type TEXT);";
-            c.ExecuteNonQuery();
-        }
-        Assert.Equal(AccountState.NotSignedIn, (await new GogOwnedSource(empty).ReadAsync()).Account.State);
-    }
-
-    [Theory]
-    [InlineData("{\"title\":\"  Gwent \"}", "Gwent")]
-    [InlineData("{\"title\":\"\"}", null)]
-    [InlineData("not json", null)]
-    [InlineData("[1]", null)]
-    public void ParsesGalaxyTitles(string json, string? expected) => Assert.Equal(expected, GogOwnedSource.ParseTitle(json));
-
     private static Game G(string id, InstallState state = InstallState.Installed, int? minutes = null) => new()
     {
         Id = id, Store = StoreId.Steam, StoreGameId = id, Title = id, Launch = new UriLaunch("x"), Install = state, PlaytimeMinutes = minutes,
@@ -197,12 +131,12 @@ public class OwnedGamesTests
     }
 
     [Fact]
-    public void AccountsListEveryStoreWithEpicAndXboxComingLater()
+    public void AccountsListSteamAndXboxOnly()
     {
-        var accounts = LibraryService.Accounts([new StoreAccount(StoreId.Gog, AccountState.Connected, Owned: 2), new StoreAccount(StoreId.Steam, AccountState.NotSignedIn)]);
-        Assert.Equal([StoreId.Steam, StoreId.Epic, StoreId.Gog, StoreId.Xbox], accounts.Select(a => a.Store));
+        var accounts = LibraryService.Accounts([new StoreAccount(StoreId.Gog, AccountState.Connected, Owned: 2), // saved by an older version
+            new StoreAccount(StoreId.Steam, AccountState.NotSignedIn)]);
+        Assert.Equal([StoreId.Steam, StoreId.Xbox], accounts.Select(a => a.Store));
         Assert.Equal(AccountState.ComingLater, accounts[1].State);
-        Assert.Equal(AccountState.ComingLater, accounts[3].State);
     }
 
     private sealed class FakeOwned(OwnedGames result) : IOwnedGamesSource
@@ -250,13 +184,13 @@ public class OwnedGamesInTheLibraryTests
     public void FiltersAndSortsHandleOwnedGamesWithNoArtInstallFolderOrPlayTime()
     {
         var games = GameAtlas.Core.Demo.DemoLibrary.Create(DateTimeOffset.UnixEpoch).Games;
-        var bare = games.Single(g => g.Id == "gog:demo-no-art");
+        var bare = games.Single(g => g.Id == "xbox:demo-no-art");
         Assert.True(bare.Art.IsEmpty);
         Assert.Null(bare.InstallDir);
         Assert.False(bare.IsInstalled);
 
         var filters = GameAtlas.Core.Navigation.LibraryGrid.Filters(games);
-        Assert.Contains(filters, f => f.Filter.Store == StoreId.Gog && f.Count == 2);
+        Assert.Contains(filters, f => f.Filter.Store == StoreId.Xbox && f.Count == 2);
         foreach (var sort in Enum.GetValues<GameAtlas.Core.Navigation.LibrarySort>())
         foreach (var (filter, count) in filters)
             Assert.Equal(count, GameAtlas.Core.Navigation.LibraryGrid.Apply(games, filter, sort).Count);

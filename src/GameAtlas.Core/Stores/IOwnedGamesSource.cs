@@ -5,7 +5,7 @@ namespace GameAtlas.Core.Stores;
 /// <summary>
 /// Games the user owns in a store, installed or not (#27), read from the store's own app on this PC. Nothing here
 /// signs in or calls a web API: Steam's games come from the Steam app's local cache for the account signed in to it,
-/// GOG's from GOG Galaxy's local database.
+/// others may follow.
 /// </summary>
 public interface IOwnedGamesSource
 {

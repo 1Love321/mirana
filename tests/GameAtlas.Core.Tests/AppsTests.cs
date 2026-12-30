@@ -42,16 +42,6 @@ public class AppsTests
     }
 
     [Fact]
-    public void EpicApplicationsAreApps()
-    {
-        var app = EpicScanner.ToGame(new EpicScanner.EpicManifest { AppName = "a", DisplayName = "Unreal Editor", AppCategories = ["applications"] });
-        var game = EpicScanner.ToGame(new EpicScanner.EpicManifest { AppName = "b", DisplayName = "Fortnite", AppCategories = ["games", "applications"] });
-        Assert.Equal(GameKind.App, app!.Kind);
-        Assert.Equal(GameKind.Game, game!.Kind);
-        Assert.Null(EpicScanner.ToGame(new EpicScanner.EpicManifest { AppName = "c", DisplayName = "Plugin", AppCategories = ["plugins"] }));
-    }
-
-    [Fact]
     public void AppsLeaveTheLibraryAndOverridesWin()
     {
         var all = new[] { G("game"), G("app", GameKind.App), G("moved", GameKind.App), G("notinstalled", GameKind.App, InstallState.NotInstalled) };

@@ -21,8 +21,7 @@ public sealed partial class MainWindow
         AddGamePage.Confirm = (title, text, primary) => ConfirmAsync(title, text, primary);
         AddGamePage.EditText = PromptTextAsync;
         AddGamePage.Games = () => AllGames;
-        AddGamePage.HasSteamGridDb = () => _services.Artwork.Client.IsAvailable;
-        AddGamePage.Saved += (game, cover) => _ = SaveAddedGameAsync(game, cover);
+        AddGamePage.Saved += game => _ = SaveAddedGameAsync(game);
         AddGamePage.ShowExisting += game => { GoBack(); OpenGameOptions(game); };
         GameOptions.EditAddedRequested += game => EditAddedGame(game, findProgram: false);
         GameOptions.RemoveAddedRequested += game => _ = RemoveAddedGameAsync(game);
@@ -39,8 +38,8 @@ public sealed partial class MainWindow
         Open(AddGamePage);
     }
 
-    /// <summary>"Add" or "Save": saved now (only now), then the Library picks it up; a SteamGridDB cover is picked next.</summary>
-    private async Task SaveAddedGameAsync(AddedGame game, bool chooseCover)
+    /// <summary>"Add" or "Save": saved now (only now), then the Library picks it up.</summary>
+    private async Task SaveAddedGameAsync(AddedGame game)
     {
         var editing = _settings.AddedGames.Any(a => a.Id == game.Id);
         var folder = AddedGames.DirectoryOf(game.ProgramPath);
@@ -54,11 +53,6 @@ public sealed partial class MainWindow
         for (var i = 0; _syncing && i < 240; i++) await Task.Delay(500);
         await SyncAsync(announce: false);
         ShowToast(editing ? $"Saved {game.Name}" : $"Added {game.Name}");
-        if (chooseCover && AllGames.FirstOrDefault(g => g.Id == AddedGames.GameId(game)) is { } added)
-        {
-            ArtPicker.SetGame(added);
-            OpenForGame(added, ArtPicker);
-        }
     }
 
     /// <summary>Remove from Game Atlas: asks first; only the entry goes, never the program or its files.</summary>

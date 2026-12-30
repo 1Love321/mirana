@@ -11,8 +11,8 @@ using Windows.UI;
 namespace GameAtlas.App.Views;
 
 /// <summary>
-/// #339: Library › Installed › Add a game. Three steps, "ADD A GAME · N OF 3": the program (.exe, with the controller
-/// folder browser and recent folders), its details (name, program, start in, launch options) and the cover. Y moves on,
+/// #339: Library › Installed › Add a game. Two steps, "ADD A GAME · N OF 2": the program (.exe, with the controller
+/// folder browser and recent folders) and its details (name, program, start in, launch options). Y moves on,
 /// B steps back (on step 1 it leaves); nothing is saved until "Add". Also edits an added game (Game options › Edit
 /// details) and finds a program that moved (Find it), as one Details page with Save.
 /// </summary>
@@ -30,7 +30,7 @@ public sealed partial class AddGameView : UserControl, IInputView
     private readonly TextBlock _disclaimer = TypeScale.Text(AddedGames.Disclaimer, TypeScale.SecondaryToken);
     private readonly HintsBar _hints = new();
 
-    /// <summary>0 program, 1 details, 2 cover.</summary>
+    /// <summary>0 program, 1 details.</summary>
     private int _step;
     private bool _editing;
     private string _id = AddedGame.NewId();
@@ -38,23 +38,20 @@ public sealed partial class AddGameView : UserControl, IInputView
     private string _name = "";
     private string? _startIn;
     private string _options = "";
-    private bool _sgdbCover = true;
     private bool _browsing;
     private bool _browsingFolder;
     private string _browsePath = "";
     private IReadOnlyList<string> _recent = [];
 
     public event Action? BackRequested;
-    /// <summary>"Add" or "Save": the game, and whether to choose its cover from SteamGridDB next.</summary>
-    public event Action<AddedGame, bool>? Saved;
+    /// <summary>"Add" or "Save": the game.</summary>
+    public event Action<AddedGame>? Saved;
     /// <summary>The program picked is already a game in the library: go to it.</summary>
     public event Action<Game>? ShowExisting;
     public Func<string, string, string, Task<bool>>? Confirm { get; set; }
     public Func<string, string, string, Task<string?>>? EditText { get; set; }
     /// <summary>Every game now, to tell a program already in the library.</summary>
     public Func<IReadOnlyList<Game>>? Games { get; set; }
-    /// <summary>Whether SteamGridDB can be searched (a key is set).</summary>
-    public Func<bool>? HasSteamGridDb { get; set; }
 
     public AddGameView()
     {
@@ -127,7 +124,6 @@ public sealed partial class AddGameView : UserControl, IInputView
         _name = existing?.Name ?? "";
         _startIn = existing?.StartIn;
         _options = existing?.LaunchOptions ?? "";
-        _sgdbCover = HasSteamGridDb?.Invoke() ?? false;
         _step = _editing ? 1 : 0;
         _title.Text = _editing ? (findProgram ? "Find the program" : "Edit details") : "Add a game";
         _browsing = false;
@@ -148,7 +144,7 @@ public sealed partial class AddGameView : UserControl, IInputView
                 else _browsePath = FolderBrowser.Parent(_browsePath) ?? "";
                 Render(resetFocus: true);
                 return;
-            case GameAction.Y when !_browsing && !_editing && _step < 2:
+            case GameAction.Y when !_browsing && !_editing && _step < 1:
                 if (Blocker() is { } why)
                 {
                     sounds.Play(UiSound.Bump);
@@ -184,12 +180,11 @@ public sealed partial class AddGameView : UserControl, IInputView
 
     private void Render(bool resetFocus)
     {
-        _progress.Text = _editing ? "" : $"ADD A GAME · {_step + 1} OF 3";
+        _progress.Text = _editing ? "" : $"ADD A GAME · {_step + 1} OF 2";
         _question.Text = _browsing ? (_browsingFolder ? "Start in" : "Pick the program") : _step switch
         {
             0 => "Which program starts the game?",
-            1 => "Check the details",
-            _ => "Pick a cover",
+            _ => "Check the details",
         };
         _help.Foreground = new SolidColorBrush(TypeScale.SecondaryColor);
         _help.Text = _browsing
@@ -197,11 +192,10 @@ public sealed partial class AddGameView : UserControl, IInputView
             : _step switch
             {
                 0 => "A game that isn't on any store: a standalone game or a PC port. Pick its .exe.",
-                1 => "Everything can be changed later in Game options › Edit details.",
-                _ => "Artwork from SteamGridDB by name, or a tile with the game's name.",
+                _ => "Everything can be changed later in Game options › Edit details. The tile shows the game's name.",
             };
         _disclaimer.Visibility = !_browsing && _step == 1 ? Visibility.Visible : Visibility.Collapsed;
-        _list.SetRows(_browsing ? BrowserRows() : _step switch { 0 => ProgramRows(), 1 => DetailRows(), _ => CoverRows() }, resetFocus);
+        _list.SetRows(_browsing ? BrowserRows() : _step == 0 ? ProgramRows() : DetailRows(), resetFocus);
         UpdateHints();
     }
 
@@ -282,47 +276,17 @@ public sealed partial class AddGameView : UserControl, IInputView
                 Render(resetFocus: false);
             },
         };
-        if (_editing)
-            yield return new OptionRow("save", "Save")
-            {
-                Primary = true,
-                Glyph = "\uE74E",
-                Enabled = _program is not null && !string.IsNullOrWhiteSpace(_name),
-                ActivateHint = "Save",
-                Activate = () => Save(chooseCover: false),
-            };
-    }
-
-    private IEnumerable<OptionRow> CoverRows()
-    {
-        var sgdb = HasSteamGridDb?.Invoke() ?? false;
-        yield return new OptionRow("cover-sgdb", "Choose from SteamGridDB")
-        {
-            Glyph = "\uE8B9",
-            Detail = sgdb ? $"Posters found for \"{_name}\": pick one after adding" : "Needs SteamGridDB. Add your key in Settings › Artwork.",
-            Value = _sgdbCover && sgdb ? "✓" : null,
-            Enabled = sgdb,
-            ActivateHint = "Choose",
-            Activate = () => { _sgdbCover = true; Render(resetFocus: false); },
-        };
-        yield return new OptionRow("cover-title", "Title tile")
-        {
-            Glyph = "\uE8D2",
-            Detail = "The game's name on a colour; SteamGridDB art fills in later when it finds some",
-            Value = !_sgdbCover || !sgdb ? "✓" : null,
-            ActivateHint = "Choose",
-            Activate = () => { _sgdbCover = false; Render(resetFocus: false); },
-        };
-        yield return new OptionRow("add", $"Add {_name}")
+        yield return new OptionRow("save", _editing ? "Save" : $"Add {_name}")
         {
             Primary = true,
-            Glyph = "\uE710",
-            ActivateHint = "Add",
-            Activate = () => Save(chooseCover: _sgdbCover && sgdb),
+            Glyph = _editing ? "\uE74E" : "\uE710",
+            Enabled = _program is not null && !string.IsNullOrWhiteSpace(_name),
+            ActivateHint = _editing ? "Save" : "Add",
+            Activate = Save,
         };
     }
 
-    private void Save(bool chooseCover)
+    private void Save()
     {
         if (_program is null || string.IsNullOrWhiteSpace(_name)) { App.Services.Sounds.Play(UiSound.Bump); return; }
         App.Services.Sounds.Play(UiSound.Confirm);
@@ -330,7 +294,7 @@ public sealed partial class AddGameView : UserControl, IInputView
         {
             Id = _id, Name = _name.Trim(), ProgramPath = _program,
             StartIn = string.IsNullOrWhiteSpace(_startIn) ? null : _startIn, LaunchOptions = _options,
-        }, chooseCover);
+        });
     }
 
     // ------------------------------------------------------------ Browser
@@ -415,7 +379,7 @@ public sealed partial class AddGameView : UserControl, IInputView
         if (_browsing) hints.Add(("B", _browsePath.Length == 0 ? "Close" : "Up a folder"));
         else
         {
-            if (!_editing && _step < 2) hints.Add(("Y", "Next"));
+            if (!_editing && _step < 1) hints.Add(("Y", "Next"));
             hints.Add(("B", _editing || _step == 0 ? "Leave" : "Previous step"));
         }
         _hints.SetHints(hints.ToArray());

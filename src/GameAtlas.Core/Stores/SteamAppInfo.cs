@@ -5,8 +5,10 @@ namespace GameAtlas.Core.Stores;
 /// <summary>
 /// An app in Steam's appinfo cache: its name and type ("game", "tool", "dlc", ...), and for the install screen (#281)
 /// its folder name under steamapps\common and the download and disk sizes of its Windows depots, when Steam lists them.
+/// #468: its store tags, the most fitting first, and where Steam keeps its cover, background and logo (newer games have a folder of their own there).
 /// </summary>
-public sealed record SteamAppInfoEntry(uint AppId, string Name, string Type, string? InstallDir = null, long? DownloadBytes = null, long? DiskBytes = null);
+public sealed record SteamAppInfoEntry(uint AppId, string Name, string Type, string? InstallDir = null, long? DownloadBytes = null, long? DiskBytes = null,
+    IReadOnlyList<int>? Tags = null, GameAtlas.Core.Models.GameArt? Assets = null);
 
 /// <summary>
 /// Reads names and types from Steam's binary app cache, only for the apps asked for; every other entry is skipped by
@@ -171,7 +173,31 @@ public static class SteamAppInfo
         var config = appinfo.GetValueOrDefault("config") as Dictionary<string, object>;
         var (download, disk) = Sizes(appinfo.GetValueOrDefault("depots") as Dictionary<string, object>);
         return new SteamAppInfoEntry(appId, name, common.GetValueOrDefault("type") as string ?? "",
-            config?.GetValueOrDefault("installdir") as string, download, disk);
+            config?.GetValueOrDefault("installdir") as string, download, disk, Tags(common), Assets(common));
+    }
+
+    /// <summary>#468: "store_tags" as Steam orders them; without them, Steam's broad genres as the same tags. Null when neither is there.</summary>
+    internal static IReadOnlyList<int>? Tags(Dictionary<string, object> common)
+    {
+        static List<int> Numbers(object? map) =>
+            (map as Dictionary<string, object>)?.Values.Select(Number).Where(n => n is > 0 and <= int.MaxValue).Select(n => (int)n!.Value).Distinct().ToList() ?? [];
+        var tags = Numbers(common.GetValueOrDefault("store_tags"));
+        if (tags.Count == 0) tags = Numbers(common.GetValueOrDefault("genres")).Select(GameAtlas.Core.Details.GameGenres.FromSteamGenre).OfType<int>().ToList();
+        return tags.Count == 0 ? null : tags;
+    }
+
+    /// <summary>#468: the paths under the app's own folder on Steam's image servers, e.g. "0a1b…/library_600x900.jpg".</summary>
+    private static GameAtlas.Core.Models.GameArt? Assets(Dictionary<string, object> common)
+    {
+        if (common.GetValueOrDefault("library_assets_full") is not Dictionary<string, object> all) return null;
+        string? Of(string kind)
+        {
+            var images = (all.GetValueOrDefault(kind) as Dictionary<string, object>)?.GetValueOrDefault("image") as Dictionary<string, object>;
+            var path = images?.GetValueOrDefault("english") as string ?? images?.Values.OfType<string>().FirstOrDefault();
+            return path is { Length: > 0 } p && !p.Contains("..") && !p.Contains(':') ? p : null;
+        }
+        var art = new GameAtlas.Core.Models.GameArt(Cover: Of("library_capsule"), Hero: Of("library_hero"), Logo: Of("library_logo"));
+        return art.IsEmpty ? null : art;
     }
 
     /// <summary>

@@ -27,7 +27,7 @@ public sealed partial class SettingsView
     private static readonly Color Row = Color.FromArgb(0x0D, 0xFF, 0xFF, 0xFF);
 
     /// <summary>The store cards' order, as in the mockup.</summary>
-    private static readonly StoreId[] CardOrder = [StoreId.Steam, StoreId.Gog, StoreId.Epic, StoreId.Xbox];
+    private static readonly StoreId[] CardOrder = [StoreId.Steam, StoreId.Xbox];
 
     /// <summary>A focusable row in the Accounts pane. Column is 0 or 1 for a store card, null for a full-width row.</summary>
     private sealed record PaneItem(string Key, Border Element, Action? Activate, Action<int>? Adjust, int? Column, string? Hint, Color Rest);
@@ -178,8 +178,6 @@ public sealed partial class SettingsView
         ProfileSource.Windows => Text("Windows account", 19, 600, TypeScale.Primary),
         ProfileSource.Custom => Text("Your picture", 19, 600, TypeScale.Primary),
         ProfileSource.Steam => StoreIcons.Logo(StoreId.Steam, 28),
-        ProfileSource.Gog => StoreIcons.Logo(StoreId.Gog, 28),
-        ProfileSource.Epic => StoreIcons.Logo(StoreId.Epic, 28),
         ProfileSource.Xbox => StoreIcons.Logo(StoreId.Xbox, 28),
         _ => Text(source.ToString()!, 19, 600, TypeScale.Primary),
     };
@@ -206,7 +204,7 @@ public sealed partial class SettingsView
     {
         var s = _settings;
         var account = _library.Accounts.FirstOrDefault(a => a.Store == store)
-            ?? new StoreAccount(store, store is StoreId.Steam or StoreId.Gog ? AccountState.Off : AccountState.ComingLater);
+            ?? new StoreAccount(store, store == StoreId.Steam ? AccountState.Off : AccountState.ComingLater);
         var later = account.State == AccountState.ComingLater && s.IsEnabled(store);
 
         var header = new Grid { Padding = new Thickness(24, 20, 24, 16), ColumnSpacing = 16 };
@@ -254,13 +252,13 @@ public sealed partial class SettingsView
                 case AccountState.NotSignedIn:
                     line = "Sign in to see games you own";
                     status = Text("Not connected", 16, 600, Muted);
-                    action = new("Sign in", "\uE8FA", null, () => Open(store == StoreId.Steam ? "steam://open/main" : "goggalaxy://openGalaxy"), null);
+                    action = new("Sign in", "\uE8FA", null, () => Open("steam://open/main"), null);
                     break;
                 case AccountState.AppNotInstalled:
                     line = "Install the app to see games you own";
                     status = Text("Not installed", 16, 600, Muted);
                     action = new("Get the app", "\uE896", null,
-                        () => Open(store == StoreId.Steam ? "https://store.steampowered.com/about/" : "https://www.gog.com/galaxy"), null);
+                        () => Open("https://store.steampowered.com/about/"), null);
                     break;
                 case AccountState.Error:
                     line = account.Detail ?? "Couldn't read your games";

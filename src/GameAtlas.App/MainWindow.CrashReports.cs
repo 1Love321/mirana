@@ -40,7 +40,7 @@ public sealed partial class MainWindow
     private void ShowActivityLog()
     {
         var sensitive = _services.Library.Current.Accounts.Select(a => (string?)a.Name).Concat([_profile?.DisplayName,
-            Environment.UserName, Environment.MachineName, Environment.UserDomainName, ApiKeyVault.SteamGridDb.EffectiveKey()]);
+            Environment.UserName, Environment.MachineName, Environment.UserDomainName]);
         var text = ActivityLog.Compose(
             $"Game Atlas {GameAtlas.Core.Navigation.VersionLabel.Format(SystemIntegration.FullVersion, SystemIntegration.BuildKind)} · Windows {Environment.OSVersion.Version}",
             CrashLog.Read("log.txt"), CrashLog.Read("crash.txt"), sensitive);
@@ -75,7 +75,7 @@ public sealed partial class MainWindow
         var now = DateTimeOffset.UtcNow;
         var report = CrashReportBuilder.Build(
             now, closedTheApp: true,
-            new ReportContext(SystemIntegration.Version, "demo", Environment.OSVersion.Version.ToString(), "ROG Ally", 1.5, 24, ["Steam", "GOG"]),
+            new ReportContext(SystemIntegration.Version, "demo", Environment.OSVersion.Version.ToString(), "ROG Ally", 1.5, 24, ["Steam", "Xbox"]),
             CrashLogReader.Parse($"[{now.AddMinutes(-3):u}] Library · Game Atlas {SystemIntegration.Version}\n" +
                 "System.InvalidOperationException: Layout cycle detected.\n   at GameAtlas.App.Views.LibraryView.SizeTiles()\n\n"),
             new WindowsErrorEvent(now.AddMinutes(-3), "0xc000027b", "Microsoft.UI.Xaml.dll", "0x00000000008a1b2c"),

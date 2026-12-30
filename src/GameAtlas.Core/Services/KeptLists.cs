@@ -7,7 +7,7 @@ namespace GameAtlas.Core.Services;
 /// #313: the apps added on the Apps tab and the launchers added under Other platforms, kept a second time beside
 /// settings.json (kept-lists.json), written with every save Game Atlas makes. A settings file that comes back from a
 /// restart without them (read as the defaults, or saved over by a start that couldn't read it) gets them back, as the
-/// Beta Terms (#289) and Square artwork (#302) already do with their markers.
+/// Beta Terms (#289) already do with their marker.
 /// </summary>
 public sealed record KeptLists
 {

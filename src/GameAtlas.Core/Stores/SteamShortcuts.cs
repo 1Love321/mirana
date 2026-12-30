@@ -137,7 +137,7 @@ public static class SteamShortcuts
 
     /// <summary>
     /// The art set in Steam for the shortcut (config\grid\&lt;id&gt;p, _hero, _logo, _icon; .png or .jpg). Missing slots
-    /// stay empty for SteamGridDB (by name) and then the generated title tile.
+    /// stay empty, for the generated title tile.
     /// </summary>
     public static GameArt GridArt(string gridDir, uint appId, Func<string, bool> fileExists)
     {

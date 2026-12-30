@@ -21,15 +21,16 @@ public sealed partial class MainWindow
             Settings.LsTaskThere = state == LsStartTask.State.Found;
             if (!LsStartTask.ShouldAsk(state, _settings.LsStartTaskAsked)) return;
             // On a quiet Home or Library: never over a game, a page or another question. Not in this run otherwise.
-            for (var i = 0; i < 120 && !CanAskAboutLsTask; i++) await Task.Delay(1000);
-            if (!CanAskAboutLsTask) return;
+            for (var i = 0; i < 120 && !IsQuiet; i++) await Task.Delay(1000);
+            if (!IsQuiet) return;
             await ChangeSettingsAsync(_settings with { LsStartTaskAsked = _settings.LsStartTaskAsked + 1 });
             await RemoveLsTaskAsync();
         }
         catch (Exception ex) { CrashLog.Write("Lossless Scaling start task", ex); }
     }
 
-    private bool CanAskAboutLsTask => !TermsOpen && !_launching && !_launchedSinceActive && _windowActive && _dialog is null
+    /// <summary>Home or the Library with nothing over it: a question or notice can come up.</summary>
+    private bool IsQuiet => !TermsOpen && !_launching && !_launchedSinceActive && _windowActive && _dialog is null
         && _current is HomeView or LibraryView && !GameOptions.IsOpen;
 
     private async Task RemoveLsTaskAsync()

@@ -12,7 +12,7 @@ public static class StoreNames
     public static string Display(this StoreId store) => store switch
     {
         StoreId.Steam => "Steam",
-        StoreId.Epic => "Epic Games",
+        StoreId.Epic => "Epic Games", // #467: Epic and GOG are out for now; the names stay for the notice and for saved settings
         StoreId.Gog => "GOG",
         StoreId.Xbox => "Xbox",
         StoreId.Other => "Other platforms",
@@ -118,11 +118,13 @@ public sealed record Game
     public required LaunchTarget Launch { get; init; }
     /// <summary>The artwork shown: <see cref="DefaultArt"/> with the user's overrides on top.</summary>
     public GameArt Art { get; init; } = new();
-    /// <summary>Artwork from the store (plus automatic SteamGridDB fill-in), before user overrides.</summary>
+    /// <summary>Artwork from the store (plus what earlier versions looked up and saved), before the player's own picks.</summary>
     public GameArt? DefaultArt { get; init; }
     public DateTimeOffset? LastPlayed { get; init; }
     /// <summary>Total play time from the store, where the store records it locally (Steam).</summary>
     public int? PlaytimeMinutes { get; init; }
+    /// <summary>#468: Steam's tag numbers, the most fitting first, from Steam's files on this PC. Null when not known; Xbox games get theirs from the store.</summary>
+    public IReadOnlyList<int>? Tags { get; init; }
     public InstallState Install { get; init; } = InstallState.Installed;
     /// <summary>0–1 while <see cref="Install"/> is Updating or Installing, when the store reports it.</summary>
     public double? InstallProgress { get; init; }
@@ -143,7 +145,7 @@ public sealed record Game
 /// <param name="Kept">#329: installed games this scan didn't return but that are still on disk (kept from the last sync).</param>
 public sealed record StoreSyncResult(StoreId Store, bool Ok, int Count, string? Error = null, int Kept = 0);
 
-/// <summary>How a store's account is linked (#31). Steam and GOG are read from their own apps on this PC.</summary>
+/// <summary>How a store's account is linked (#31). Steam's is read from its own app on this PC.</summary>
 public enum AccountState { Connected, NotSignedIn, AppNotInstalled, Error, Off, ComingLater }
 
 /// <summary>A store account as Settings › Accounts shows it: state, account name and how many games it owns.</summary>
@@ -183,14 +185,9 @@ public sealed record SoundSettings
 
 public sealed record ArtworkSettings
 {
-    /// <summary>Fill in missing covers, heroes and logos from SteamGridDB during sync.</summary>
+    // #466: AutoFill, HideFlagged and SquareTiles aren't used while artwork comes from the stores only; kept for when a look-up returns.
     public bool AutoFill { get; set; } = true;
-    /// <summary>Hide images SteamGridDB flags as NSFW, humor or epilepsy-triggering.</summary>
     public bool HideFlagged { get; set; } = true;
-    /// <summary>
-    /// #287: Settings › Appearance › Square artwork on Home. Off by default (Home shows 2:3 posters); saved as On only
-    /// once its square-art sync has finished for every installed game.
-    /// </summary>
     public bool SquareTiles { get; set; }
     /// <summary>#336: square crops of posters centre on the main subject (on-device AI), instead of the top.</summary>
     public bool SmartCrops { get; set; } = true;
@@ -297,7 +294,7 @@ public sealed record GameAtlasSettings
     /// <summary>Frame-rate logging while you play (#98). Needs Performance Log Users membership or admin to work.</summary>
     public bool FrameLogging { get; set; } = true;
 
-    /// <summary>Show games the user owns but hasn't installed (#27). Steam and GOG only for now.</summary>
+    /// <summary>Show games the user owns but hasn't installed (#27). Steam only for now.</summary>
     public Dictionary<StoreId, bool> OwnedGames { get; set; } = new()
     {
         [StoreId.Steam] = true,

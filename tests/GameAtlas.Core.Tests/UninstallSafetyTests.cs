@@ -215,35 +215,6 @@ public sealed class UninstallSafetyTests : IDisposable
         Assert.Null(r!.WorkshopDir);
     }
 
-    // ---- #266: GOG's own uninstaller ----
-
-    [Fact]
-    public void Gog_uses_the_uninstaller_in_the_games_folder()
-    {
-        var dir = Path.Combine(_root.FullName, "GOG Games", "Witcher");
-        Directory.CreateDirectory(dir);
-        File.WriteAllText(Path.Combine(dir, "unins001.exe"), "");
-        File.WriteAllText(Path.Combine(dir, "unins000.exe"), "");
-        Assert.Null(GogUninstall.FindUninstaller(dir, "1207658924")); // not the game's folder yet: no info file
-        File.WriteAllText(Path.Combine(dir, "goggame-1207658924.info"), "{}");
-        Assert.Equal(Path.Combine(dir, "unins000.exe"), GogUninstall.FindUninstaller(dir, "1207658924"));
-        Assert.Null(GogUninstall.FindUninstaller(dir, "..\\1"));
-        Assert.False(GogUninstall.IsGone(dir, "1207658924"));
-        File.Delete(Path.Combine(dir, "goggame-1207658924.info")); // the uninstaller ran; only saves are left
-        Assert.True(GogUninstall.IsGone(dir, "1207658924"));
-        Assert.Contains("/VERYSILENT", GogUninstall.SilentArgs);
-    }
-
-    [Fact]
-    public void Gog_without_an_uninstaller_falls_back()
-    {
-        var dir = Path.Combine(_root.FullName, "GOG Games", "NoUninstaller");
-        Directory.CreateDirectory(dir);
-        File.WriteAllText(Path.Combine(dir, "goggame-1.info"), "{}");
-        Assert.Null(GogUninstall.FindUninstaller(dir, "1"));
-        Assert.Null(GogUninstall.FindUninstaller(null, "1"));
-    }
-
     // ---- #267: hold A to uninstall ----
 
     private static Game Dota => new() { Id = "steam:570", Store = StoreId.Steam, StoreGameId = "570", Title = "Dota 2", Launch = new UriLaunch("x://") };

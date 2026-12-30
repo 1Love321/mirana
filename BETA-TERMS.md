@@ -16,7 +16,7 @@ Game Atlas is provided "as is" and "as available", without warranties of any kin
 
 ## 3. What Game Atlas does on your PC
 
-Game Atlas lists the games you have in Steam, the Xbox app, Epic Games and GOG, shows their artwork and starts them through each store's own app. It doesn't install, buy or change games itself; installing, updating and uninstalling are handed to the store.
+Game Atlas lists the games you have in Steam and the Xbox app, shows their artwork and starts them through each store's own app. It doesn't install, buy or change games itself; installing, updating and uninstalling are handed to the store.
 
 When you ask, Game Atlas can also clean up files and help with Windows settings for gaming. Clean up removes only the kinds of files it lists (leftovers from uninstalled games, old temporary files, crash dumps and, if you tick them, shader caches and Game Atlas's own artwork cache) and never your saves, screenshots or personal files. For Windows settings it opens the matching Windows Settings page, or makes a change only after you say OK. It always asks first.
 

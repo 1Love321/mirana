@@ -60,23 +60,23 @@ public static class DemoLibrary
         })).Append(new Game
         {
             // Owned, not installed and without any artwork (#34): the fallback tile with a status badge.
-            Id = "gog:demo-no-art",
-            Store = StoreId.Gog,
+            Id = "xbox:demo-no-art",
+            Store = StoreId.Xbox,
             StoreGameId = "demo-no-art",
             Title = "A Game With No Artwork Yet",
-            Launch = new UriLaunch("goggalaxy://openGameView/demo-no-art"),
+            Launch = new UriLaunch("ms-windows-store://home"),
             Install = InstallState.NotInstalled,
         }).Append(new Game
         {
             // Installed, with a poster address that doesn't load (#109): the tile must fall back to the title.
-            Id = "gog:demo-broken-art",
-            Store = StoreId.Gog,
+            Id = "xbox:demo-broken-art",
+            Store = StoreId.Xbox,
             StoreGameId = "demo-broken-art",
             Title = "Broken Poster Test",
-            Launch = new UriLaunch("goggalaxy://openGameView/demo-broken-art"),
+            Launch = new UriLaunch("ms-windows-store://home"),
             Art = new GameArt(Cover: "https://cdn.cloudflare.steamstatic.com/steam/apps/0/library_600x900.jpg"),
             Install = InstallState.Installed,
-        }).Where(g => testTiles || g.Store != StoreId.Gog).Concat(Apps.Select(a => new Game
+        }).Where(g => testTiles || g.Store != StoreId.Xbox).Concat(Apps.Select(a => new Game
         {
             Id = $"steam:{a.Id}",
             Store = StoreId.Steam,
@@ -92,7 +92,6 @@ public static class DemoLibrary
         Accounts = Services.LibraryService.Accounts(
         [
             new StoreAccount(StoreId.Steam, AccountState.Connected, "Player One", Games.Length + Owned.Length),
-            new StoreAccount(StoreId.Gog, AccountState.Connected, "GOG Galaxy", testTiles ? 2 : 0),
         ]),
     };
 

@@ -62,10 +62,10 @@ public class LosslessGoneTests
     public void The_choice_is_kept_beside_the_marker()
     {
         using var dir = new TempDir();
-        Assert.Null(OnceMarker.Choice(dir.Path, OnceMarker.SquareTiles));
-        OnceMarker.SetChoice(dir.Path, OnceMarker.SquareTiles, true);
-        Assert.True(OnceMarker.Choice(dir.Path, OnceMarker.SquareTiles));
-        OnceMarker.SetChoice(dir.Path, OnceMarker.SquareTiles, false);
-        Assert.False(OnceMarker.Choice(dir.Path, OnceMarker.SquareTiles));
+        Assert.Null(OnceMarker.Choice(dir.Path, OnceMarker.LsTaskGone));
+        OnceMarker.SetChoice(dir.Path, OnceMarker.LsTaskGone, true);
+        Assert.True(OnceMarker.Choice(dir.Path, OnceMarker.LsTaskGone));
+        OnceMarker.SetChoice(dir.Path, OnceMarker.LsTaskGone, false);
+        Assert.False(OnceMarker.Choice(dir.Path, OnceMarker.LsTaskGone));
     }
 }

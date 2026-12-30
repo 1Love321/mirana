@@ -11,7 +11,7 @@ namespace GameAtlas.App.Services;
 /// square crops of posters centred on the subject, a title cut out of the key art when a game has no logo, and small
 /// covers upscaled to their tile. Each image is processed once, one at a time, never while a game runs, and the result
 /// is cached; anything that fails or isn't supported falls back to the normal behaviour. The player's own picks
-/// (Change artwork) are never altered: callers check <see cref="ArtAi.IsUserPick"/> first.
+/// (picked before #466) are never altered: callers check <see cref="ArtAi.IsUserPick"/> first.
 /// </summary>
 public static class AiArtwork
 {

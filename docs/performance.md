@@ -14,7 +14,7 @@ is taken on battery or plugged in and kept for both. Nothing is sent anywhere: t
 | Cold start | The first start since the device started: from the process starting to the first frame of Home with the library shown. |
 | Warm start | The same, for any later start. |
 | Resume from sleep | From Windows resuming to the first frame drawn with Game Atlas in front. |
-| Idle on Home | After 60 s on Home with nothing pressed: CPU over the next 10 s (share of all cores), then private bytes and working set. The note says whether smoke, grain and square art were on. |
+| Idle on Home | After 60 s on Home with nothing pressed: CPU over the next 10 s (share of all cores), then private bytes and working set. The note says whether smoke and grain were on. |
 | Scrolling | While a direction is held on Home or in the Library: every frame's time; the share over 16.7 ms (a missed refresh at 60 Hz) and the slowest frame. |
 | Library sync | Time for a full sync, and the highest working set during it, with the number of games. |
 | While a game runs | After 60 s with a game in front: Game Atlas's CPU over 10 s and its working set. |

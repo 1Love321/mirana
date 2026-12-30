@@ -5,6 +5,7 @@ using GameAtlas.Core.Stores;
 namespace GameAtlas.Core.Profile;
 
 [JsonConverter(typeof(JsonStringEnumConverter<ProfileSource>))]
+/// <summary>#467: Gog and Epic only so older settings still load; they give the default picture.</summary>
 public enum ProfileSource { Windows, Steam, Custom, Xbox, Gog, Epic }
 
 public sealed record ProfileSettings
@@ -74,8 +75,6 @@ public sealed class ProfileService(IRegistry registry, HttpClient http, string d
             custom is null ? "Choose an image file." : null, custom, windowsUserName));
 
         list.Add(new ProfileCandidate(ProfileSource.Xbox, "Xbox", false, "Needs Xbox sign-in. Coming in a later update.", null, null));
-        list.Add(new ProfileCandidate(ProfileSource.Gog, "GOG", false, "Needs GOG sign-in. Coming in a later update.", null, null));
-        list.Add(new ProfileCandidate(ProfileSource.Epic, "Epic Games", false, "Epic has no profile picture API. Coming in a later update.", null, null));
         return list;
     }
 
@@ -101,7 +100,7 @@ public sealed class ProfileService(IRegistry registry, HttpClient http, string d
     public async Task<ProfileInfo> RefreshAsync(ProfileSettings settings, CancellationToken ct = default)
     {
         var candidates = Candidates(settings);
-        IEnumerable<ProfileCandidate> order = settings.Source is { } chosen
+        IEnumerable<ProfileCandidate> order = settings.Source is { } chosen and not (ProfileSource.Gog or ProfileSource.Epic)
             ? candidates.Where(c => c.Source == chosen)
             : candidates.Where(c => c.Source is ProfileSource.Windows or ProfileSource.Steam);
         foreach (var c in order.Where(c => c.Available && c.Image is not null))

@@ -6,7 +6,7 @@ namespace GameAtlas.Core.Art;
 
 /// <summary>
 /// Downloads artwork once into a local folder; the app then decodes it at display size like any local file.
-/// Store artwork (Steam, Epic, GOG covers and heroes) goes through here too, so the app only fetches an image
+/// Store artwork (Steam and Xbox covers and backgrounds) goes through here too, so the app only fetches an image
 /// the first time it is shown, and still shows it offline afterwards.
 /// </summary>
 public sealed class ArtCache(HttpClient http, string folder)

@@ -343,7 +343,7 @@ public sealed partial class GameTile : UserControl
         CoverImage.Visibility = Visibility.Visible;
         _cropAspect = null;
         PlaceCrop();
-        // Posters (#63): the user's pick, then the store's poster (Steam's own on this PC first), never SteamGridDB's
+        // Posters (#63): the user's pick, then the store's poster (Steam's own on this PC first)
         // square art. Squares (Home): the square version when there is one, otherwise the cover.
         var source = _shape == TileShape.Poster ? game.Art.Cover : game.Art.Tile;
         var loading = System.Diagnostics.Stopwatch.StartNew();
@@ -467,7 +467,7 @@ public sealed partial class GameTile : UserControl
         }
     }
 
-    /// <summary>2:3 within a little: Steam's 600 × 900, Epic's tall box art and GOG's vertical covers.</summary>
+    /// <summary>2:3 within a little: Steam's 600 × 900, the Microsoft Store's 720 × 1080.</summary>
     private static bool IsPoster(double aspect) => aspect is >= 0.6 and <= 0.75;
 
     /// <summary>The poster fallback (#63): the colour at the top, darkening towards the title at the bottom.</summary>
